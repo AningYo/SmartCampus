@@ -37,6 +37,35 @@ let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus
 let failNext = false, queryVersion = 0, submitting = false, dialogOpener;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 let pageContext;
+const pixelEffects = new Set();
+let pixelMotionAllowed = false;
+function clearPixelEffects() {
+  for (const effect of pixelEffects) { effect.timeline.kill(); effect.layer.remove(); }
+  pixelEffects.clear();
+}
+// One-shot accents only. Media-query cleanup also removes an in-flight effect.
+window.gsap?.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
+  pixelMotionAllowed = true;
+  return () => { pixelMotionAllowed = false; clearPixelEffects(); };
+});
+function pixelFeedback(anchor, mode = 'recognize') {
+  clearPixelEffects();
+  if (!anchor || !pixelMotionAllowed || reduced.matches || !window.gsap) return;
+  const layer = document.createElement('span');
+  layer.className = 'pixel-feedback ' + mode;
+  layer.setAttribute('aria-hidden', 'true');
+  const offsets = [[-13,-10],[12,-13],[17,2],[7,14],[-12,11]];
+  layer.innerHTML = offsets.map(() => '<i></i>').join('');
+  anchor.append(layer);
+  const dots = [...layer.children];
+  const effect = { layer, timeline:null };
+  effect.timeline = gsap.timeline({ defaults:{ ease:'power2.out' }, onComplete:() => { layer.remove(); pixelEffects.delete(effect); } });
+  const cluster = mode === 'recognize';
+  effect.timeline.fromTo(dots, { x:i => cluster ? offsets[i][0] : offsets[i][0] * .35, y:i => cluster ? offsets[i][1] : offsets[i][1] * .35, autoAlpha:0, scale:.6 },
+    { autoAlpha:.65, scale:1, duration:.12, stagger:.012 }, 0);
+  effect.timeline.to(dots, { x:i => offsets[i][0] * (cluster ? .4 : 1.9), y:i => offsets[i][1] * (cluster ? .4 : 1.9), autoAlpha:0, scale:.65, duration:.26, stagger:.012 }, .13);
+  pixelEffects.add(effect);
+}
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const serviceById = id => services.find(s => s.id === id);
 const courseById = id => courses.find(c => c.id === id);
@@ -93,7 +122,10 @@ function taskRows(tasks, compact = false) {
     '<span class="task-meta"><span class="badge ' + (t.done ? 'green' : t.urgent ? 'amber' : '') + '">' + (t.done ? '已完成' : t.urgent ? '即将截止' : '未完成') + '</span><time>' + escape(compact ? t.relative : t.deadline) + '</time></span>' +
     '</button>').join('');
 }
-function empty(symbol, title, text) { return '<div class="empty">' + icon(symbol) + '<h3>' + title + '</h3><p>' + text + '</p></div>'; }
+function empty(symbol, title, text) {
+  const detail = symbol === 'check' ? '<path d="M14 12h2v2h2v-2h2v-2h2v2h-2v2h-2v2h-2v-2h-2Z" fill="currentColor"/>' : '<path d="M15 12h2v2h-2Zm4 0h2v2h-2Z" fill="currentColor"/>';
+  return '<div class="empty"><svg class="pixel-cloud" viewBox="0 0 36 28" aria-hidden="true" shape-rendering="crispEdges"><path d="M10 6h4V4h8v2h4v4h4v10H6V10h4Z" fill="currentColor" opacity=".13"/><path d="M10 6h4V4h8v2h4v4h4v10H6V10h4Z" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>' + detail + '<path d="M2 4h2v2H2Zm29 20h2v2h-2Z" fill="currentColor" opacity=".3"/></svg><h3>' + title + '</h3><p>' + text + '</p></div>';
+}
 function reveal(element) {
   motionEnter(element);
   if (element) element.scrollIntoView({ block:'start', behavior:reduced.matches ? 'auto' : 'smooth' });
@@ -198,6 +230,8 @@ function resultView() {
   return resultFrame('当前能力范围', '<section class="surface query-result"><h2>这件事，还不在当前支持范围内。</h2><p>' + escape(r.reason || '现在可以查询学习任务与课程状态、提交寝室报修，以及办理三类校园材料。不会处理选课、缴费、论文写作或自动审批。') + '</p><div class="result-options">' + button('查看学习任务','prompt','secondary','data-query="近期有哪些任务？"') + button('寝室报修','prompt','secondary','data-query="东西坏了"') + button('可办材料','prompt','secondary','data-query="有哪些可办理的行政服务？"') + '</div></section>');
 }
 function render(animate = true) {
+  clearPixelEffects();
+  document.body.dataset.page = route;
   header();
   $('#main').innerHTML = route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? repairPage() : route === 'admin' ? adminPage() : route === 'progress' ? progressPage() : staffPage();
   document.title = 'SmartCampus · ' + ({home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',progress:'我的事务','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
@@ -226,6 +260,7 @@ async function runQuery(text, target = 'home') {
   const container = target === 'admin' ? $('#admin-result') : $('#intent-result');
   if (!container) { navigate('home'); await wait(0); }
   const output = target === 'admin' ? $('#admin-result') : $('#intent-result');
+  clearPixelEffects();
   output.innerHTML = resultView(); output.setAttribute('aria-busy','true');
   const submit = target === 'admin' ? $('#admin-query button') : $('#intent-form button');
   if (submit) submit.disabled = true;
@@ -238,6 +273,7 @@ async function runQuery(text, target = 'home') {
   if (liveOutput) {
     liveOutput.innerHTML = resultView(); liveOutput.removeAttribute('aria-busy');
     motionEnter(liveOutput);
+    if (result.type !== 'unsupported') pixelFeedback($('.result-header .ai-badge', liveOutput));
     const liveSubmit = target === 'admin' ? $('#admin-query button') : $('#intent-form button');
     if (liveSubmit) liveSubmit.disabled = false;
   }
@@ -417,6 +453,7 @@ async function submitStudent(form, kind) {
   else if (route === 'repair') { $('.flow-main').innerHTML = successView(record); motionEnter($('.success-card'),true); }
   else if (route === 'admin') { $('#admin-result').innerHTML = successView(record); motionEnter($('.success-card'),true); }
   else render(false);
+  pixelFeedback($('.success-mark'), 'success');
   toast(kind === 'repair' ? '已创建模拟维修工单。' : '已提交模拟材料申请，等待人工审核。');
 }
 document.addEventListener('submit', async event => {
