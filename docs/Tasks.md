@@ -4,6 +4,7 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
+| S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | PO 正式批准；DeepSeek 无凭据实现／验证中，真实API、模型评测、QA与PO验收待完成；tasks/S2-M04-AI.md |
 | S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 自动测试及 PO 手动后端功能验收通过；基准 ba97b0d，未合并 |
 | S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | 实现、浏览器验证与独立 QA PASS（9c49ebd）；JS50/Python23；待 UI/UX 与 PO 验收，未合并 |
 

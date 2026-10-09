@@ -153,3 +153,8 @@ body[data-page="learning"] .intent-name strong span{background:var(--ds-brand-so
 body[data-page="learning"] .toast{position:relative}body[data-page="learning"] .toast .pixel-feedback.success{left:24px}
 @media(max-width:800px){.learning-shell .two-col{grid-template-columns:1fr;gap:var(--ds-space-6)}.learning-ai-entry{gap:var(--ds-space-4);padding:18px 20px}.learning-ai-identity{min-width:156px}}
 @media(max-width:540px){.learning-shell .page-heading h1{font-size:26px}.learning-ai-entry{padding:16px;gap:12px;flex-wrap:wrap;border-radius:20px;margin-bottom:var(--ds-space-6)}.learning-ai-identity{min-width:0;flex:1}.learning-ai-copy{order:3;flex-basis:100%;padding-top:10px;border-top:1px solid #e1eae480}.learning-ai-copy strong{font-size:13px}.learning-shell .panel-pad{padding:20px 16px}.learning-shell .tabs{max-width:100%}.learning-shell .tab{min-height:44px;padding:7px 12px}.learning-shell .task-row{gap:10px}.learning-shell .task-meta{max-width:83px}.learning-shell .task-meta time{font-size:10px}.learning-shell .course-toggle{gap:10px}.learning-shell .course-score{font-size:19px}.learning-shell .course-detail{padding-left:0}.learning-shell .course-chevron .icon{width:10px}.learning-shell .task-symbol{width:32px;height:32px}}
+/* M04 extraction provenance; intentionally confined to the approved repair UI. */
+.m04-shell .m04-source-note { color: var(--muted); font-size: .85rem; line-height: 1.7; overflow-wrap: anywhere; }
+.m04-shell .m04-source-note > span { display: block; }
+.m04-shell .m04-source-note small { font-size: inherit; }
+.m04-shell .m04-entry-actions { flex-wrap: wrap; }

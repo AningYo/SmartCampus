@@ -136,5 +136,59 @@ node --test tests/*.test.mjs
 不得把智能入口扩成可自主审批、派单或任意写数据库的 Agent。
 
 ## 本阶段未做
-真实 LLM、生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。
+生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。Sprint 2 已增加在线解析适配器，真实供应商调用／模型评测仍待凭据验证，不能视为已验收真实 LLM 能力。
 减少动态效果的系统偏好已支持；没有完整屏幕阅读器、旧浏览器、真实低端设备性能审计。
+
+## Sprint 2：M04 在线解析（无凭据阶段，未通过最终验收）
+
+DeepSeek 官方 `deepseek-flash`，关闭思考模式、JSON Object 输出。仍需 Pydantic＋业务白名单校验；不是模型自行授予权限。`POST /api/repair-parses` 只返回六字段草稿及可信来源／请求版本／计量，不访问业务库；`POST /api/repairs` 与 Staff `pending→working→done` 保持 Sprint1 原契约和确认步骤。用户主动选择在线AI、规则模拟或手工；失败保留原文，不自动切换或提交。旧Mock模式不接入在线AI。
+
+沿用 Python3.12、`backend/requirements.txt` 全部锁定版本，没有新增依赖。现有 HTTPX 实现兼容 OpenAI 格式的 Chat Completions；本工程原本没有 OpenAI Python SDK。JSON 输出、非思考参数与费用依据见 `docs/evaluation/S2-M04-AI.md`。
+
+### Windows 安全配置与启动
+
+1. 在浏览器自行前往 [DeepSeek 官方开放平台](https://platform.deepseek.com/) 注册／登录、确认可用额度并创建 API Key。请自己完成账号／付费操作；ChatGPT Plus 不能充当 DeepSeek API 凭据。不要把Key发到聊天或截图。
+2. 打开一个**新的本机 PowerShell**，切换本任务Worktree，使用隐藏输入，仅将Key存入当前进程环境，不写入命令历史、源码或 `.env`。不使用 `setx` 持久化明文。若4194已有本轮预览，在其原终端Ctrl+C后重启，或选另一个空闲端口；不停止Sprint1服务。
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-m04-online-ai'
+$env:SMARTCAMPUS_AI_PROVIDER = 'deepseek'
+$env:SMARTCAMPUS_AI_BASE_URL = 'https://api.deepseek.com'
+$env:SMARTCAMPUS_AI_MODEL = 'deepseek-flash'
+$env:SMARTCAMPUS_AI_TIMEOUT = '15'
+$env:SMARTCAMPUS_AI_MAX_TOKENS = '700'
+# 如当前终端有通用Key覆盖项，先移除它；仅影响这个终端环境。
+Remove-Item Env:SMARTCAMPUS_AI_API_KEY -ErrorAction SilentlyContinue
+$s2Secret = Read-Host '输入 DeepSeek API Key（隐藏输入）' -AsSecureString
+$s2Ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s2Secret)
+try {
+    $env:DEEPSEEK_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($s2Ptr)
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($s2Ptr)
+    $s2Secret.Dispose()
+    Remove-Variable s2Secret, s2Ptr
+}
+.\.venv\Scripts\python.exe -m backend.run --port 4194
+```
+
+服务端默认只监听 localhost。本次启动生成的Student/Staff演示码与供应商API Key是不同凭据；前者用于本地会话、后者只在服务端进程中使用。输入演示码后到 `http://127.0.0.1:4194/?backend=pilot#repair`，输入合成描述，主动点“使用在线AI整理”，核对草稿，明确确认后才创建工单。缺Key／坏配置／没额度时，普通表单和Staff功能仍可用。
+
+若 `.venv` 不存在，先 `py -3.12 -m venv .venv`，再 `.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt`；本任务Worktree已安装通过。不要复制或提交虚拟环境和SQLite。
+
+3. 使用完Ctrl+C停**本次**服务，执行 `Remove-Item Env:DEEPSEEK_API_KEY -ErrorAction SilentlyContinue`，关闭该终端。进程环境并非加密密钥库，同一用户的本机程序可访问；不要共享终端或打印环境变量。若Key泄露，应在供应商平台撤销，不靠Git删除修复。
+
+### 验证与费用边界
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+node --test tests/*.test.mjs
+.\.venv\Scripts\python.exe -m backend.evaluate_ai
+# 下行是实际付费调用；仅在本机已配置Key、通知PO并复核样本后显式执行。
+.\.venv\Scripts\python.exe -m backend.evaluate_ai --live --limit 24
+```
+
+默认评测只跑24条固定合成样本的实际旧规则，不调用供应商。样本当前为实施者预标注、待人工复核。在线原始结果和应用校验结果分开，报告位于被忽略的 `backend/.runtime/ai-evaluation.json`；不存Key／真实用户数据。真实成功、延迟、失败率、实际Tokens与费用均待实跑；不得用故障注入测试宣称在线验收通过。
+
+服务端默认15秒HTTP timeout／20秒整体上限、输出700 Tokens（可配置128–1024）、无自动重试；每Student每分钟10次／同Student1个与全服务2个并发。失败时只提示用户，普通表单不受限。更换供应商设 `SMARTCAMPUS_AI_PROVIDER=openai_compatible`、其HTTPS Base URL（含需要的/v1）、Model与 `SMARTCAMPUS_AI_API_KEY`；不发送DeepSeek专有thinking参数，需要另行兼容性验证。
+
+回退：不配置Key或显式选规则／普通表单，继续Sprint1闭环；不自动导入localStorage。代码回退用获批的任务提交revert，不删数据库、不清理Worktree。完整任务和待办见 `docs/tasks/S2-M04-AI.md`、`docs/handoffs/S2-M04-AI.md`。

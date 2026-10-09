@@ -1,0 +1,21 @@
+# S2-M04-AI — Online AI Repair Parsing
+
+状态：2026-10-09 Product Owner 本会话正式批准，实施中；主协调者为唯一主要代码实施者，独立 QA 只读审查。没有合并或启动其他模块的授权。
+
+基准：main 9b459ceef1a028c2e5872f36492ce5882607a67f（Sprint 1 PR #1 已合并）。分支 feature/S2-M04-online-ai；独立 Worktree C:/Users/77259/Documents/SmartCampus-worktrees/s2-m04-online-ai。不复用 Sprint 1 Worktree，不复制主目录未提交文档和用户文件。
+
+输入：本会话 Sprint 2 正式授权；基准的 AGENTS、Project-Index、Product-Baseline、Architecture-Baseline、Collaboration、Tasks、Decisions；docs/design/ 四份规范和 PAGE_INVENTORY；S1-M04 与 S1-UI-01 任务／交接。旧阶段限制仅被本次明确 M04 授权覆盖。
+
+需求 AI01：不超过500字，学生主动请求服务端在线结构化解析，无浏览器密钥。AI02：device/description/location 可空；missing_fields/uncertain_fields/status 经 Pydantic、原设备枚举和业务白名单校验；不以“其他”伪装确定。AI03：解析无 SQLite／历史写入，无模型工具；沿用可编辑表单和原确认创建。AI04：迟到响应不覆盖编辑、视图／身份切换；区分在线提取、规则模拟、资料补全、手工修改来源。AI05：超时／限流／网络／非法结构／未知枚举／歧义／超范围处理，原文和手工入口保留，禁止失败自动Mock。AI06：固定模拟样本，规则与真实模型原始输出比较；设备、地点、故障、缺失／不确定、编造、延迟、失败率、Token与费用；真实在线与故障注入分开报告，不预先承诺准确率。
+
+允许修改：backend/app.py（只增解析端点／配置注入，不改既有维修权限／API）、backend/run.py（服务端配置说明）、新增 backend/repair_ai*.py、backend/evaluate_ai.py、backend/tests/test_repair_ai*.py；dist/repair-pilot.js、必要dist/repair-api.js和M04作用域styles.css；tests/repair-ai*.test.mjs、tests/fixtures/repair_ai_cases.json、tests/helpers/repair-rule-baseline.mjs；必要 README、.env.example（占位说明，无密钥）、docs/tasks/S2-M04-AI.md、docs/handoffs/S2-M04-AI.md、docs/evaluation/S2-M04-AI.md、docs/Tasks.md、docs/Decisions.md、docs/Architecture-Baseline.md、docs/Project-Index.md。保留已有测试，不重写旧JS模型；HTTPX已锁定可复用，优先不增依赖。
+
+禁止修改 backend/store.py、backend/schemas.py 的既有业务契约、旧 backend/tests/test_repairs.py、其他五模块、首页/导航视觉、共享组件/令牌/动效、Sites配置；不引入RAG、Agent框架、向量库、不迁移用户数据；不提交密钥、运行演示码、数据库、环境。
+
+实现接口：POST /api/repair-parses，Student会话、同源JSON，输入 text + request_version；结果上述六字段，附可信来源／供应商模型／版本及只含计量的元数据。它不是 POST /api/repairs 的替代，解析模块不接触 RepairStore。2026-10-09 PO 明确改选 DeepSeek 官方 API、deepseek-flash、非思考模式。采用 OpenAI 格式 Chat Completions、JSON Object；它不是服务端 JSON Schema 保证，应用端必须做严格 Pydantic 和业务校验。当前工程没有 OpenAI SDK，复用已锁定 HTTPX，不新增依赖；协议适配器可替换。无工具、无自动重试，API Key只读服务端环境变量。官方依据：https://api-docs.deepseek.com/guides/json_mode/ 与 https://api-docs.deepseek.com/guides/thinking_mode/（2026-10-09核对）。
+
+前置与限制：PO 当前只有 ChatGPT Plus、没有 DeepSeek Key，明确要求先完成无凭据实现与自动测试，需要真实调用时再通知。真实在线成功和模型对比待其本机配置后实跑，不能用注入结果替代；未完成前不得宣称 Sprint 2 通过验收。测试集预标注由实施者拟定，必须标明人类复核情况，不将Agent标注冒充人工已批准金标准。
+
+验收：旧JS50/Python23全部保留通过；新增真实HTTP适配器MockTransport故障／服务端校验及无业务写入证据；异步JS延迟响应编辑／身份／视图切换负例；三尺寸及Student→Staff→Student回归；至少一次真实模型成功、固定样本在线对比及费用实录；精确提交独立QA，PO最终验收另行处理。没有凭据时仅在线部分待验证，明确报告阻塞。
+
+回退：可只使用规则模拟或普通表单继续Sprint1 API；未配置Key不影响业务。需要撤回代码时使用获批revert恢复9b459ce，不删除SQLite/localStorage、不强推、不清理旧Worktree。交接包含文件、SHA、检查、实际／未运行证据、成本／限制与回退。
