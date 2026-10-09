@@ -1,0 +1,27 @@
+/* Extracted from approved Homepage B at d0dce80. Legacy values stay isolated until each page migrates. */
+:root {
+  --ds-brand-primary:#18795a; --ds-brand-hover:#126447; --ds-brand-soft:#e7f3ec;
+  --ds-background:#f7f9f7; --ds-surface:#fff; --ds-text:#17241f; --ds-text-secondary:#66746e; --ds-border:#e1eae4;
+  --ds-font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --ds-type-hero:36px; --ds-type-title:30px; --ds-type-section:17px; --ds-type-body:15px; --ds-type-caption:12px; --ds-type-meta:11px;
+  --ds-space-1:4px; --ds-space-2:8px; --ds-space-3:12px; --ds-space-4:16px; --ds-space-6:24px; --ds-space-8:32px; --ds-space-12:48px; --ds-space-16:64px;
+  --ds-radius-control:12px; --ds-radius-surface:16px; --ds-radius-panel:24px; --ds-radius-nav:18px; --ds-radius-signature:11px;
+  --ds-shadow-surface:0 4px 24px rgba(30,35,32,.035); --ds-shadow-floating:0 16px 50px rgba(30,35,32,.10);
+  --ds-shadow-nav:0 2px 18px #20252210;
+  --ds-shadow-input:inset 0 1px 0 #fff,inset 0 -1px 0 #ffffff90,0 16px 40px #17241f0a,0 2px 5px #17241f04;
+  --ds-glass-nav:#ffffff99; --ds-glass-input:linear-gradient(125deg,#ffffffaa,#ffffff70); --ds-glass-blur:24px; --ds-glass-saturation:.85;
+  --ds-content-width:1104px; --ds-intent-width:800px; --ds-nav-width:1264px;
+  --ds-pixel-color:#7b9e8a; --ds-pixel-size:3px; --ds-sky-b-opacity:.65;
+  --ds-duration-hover:160ms; --ds-duration-focus:200ms;
+}
+
+/* Compatibility aliases: unmigrated routes retain their original colors. */
+:root {
+  --primary:var(--ds-brand-primary); --primary-hover:var(--ds-brand-hover); --primary-soft:#f0f3f1;
+  --bg:#fafbfa; --surface:var(--ds-surface); --text:#202522; --muted:#69706c; --border:#e3e7e4;
+  --amber:#8a5a14; --amber-soft:#fbf4e7; --blue:#41687d; --blue-soft:#edf3f7;
+  --red:#a54540; --red-soft:#fbefed; --radius:var(--ds-radius-surface); --control:var(--ds-radius-control);
+  --shadow:var(--ds-shadow-surface); --floating:var(--ds-shadow-floating);
+  --font:var(--ds-font-family);
+  --pixel-accent:var(--ds-pixel-color); --pixel-sky-opacity:.55; --pixel-size:var(--ds-pixel-size);
+}

@@ -1,4 +1,4 @@
-# SmartCampus · Calm & Alive
+# SmartCampus · Calm, Alive & Playful
 意图驱动的智能校园服务平台 · Phase 1 高保真交互原型
 
 所有用户、任务、工单、申请与处理结果均为模拟。不是学校官方上线平台，不连接真实校园系统。
@@ -15,6 +15,12 @@
 A 轻盈：http://127.0.0.1:4173/?look=a#home；B 活力：http://127.0.0.1:4173/?look=b#home。
 首页底部可切换风格、静态预览或重播动效。两版使用相同业务规则，不改变输入与模拟记录。
 详细设计判断、动效节奏与验证范围见 docs/Homepage-Exploration.md。
+
+## 已认可的设计基准与学业样板
+首页 B 是唯一直接视觉基准，本轮保持其视觉不变。学业任务页：http://127.0.0.1:4173/?look=b#learning。
+正式设计规范位于 docs/design/：DESIGN_SYSTEM.md、VISUAL_GUIDELINES.md、MOTION_GUIDELINES.md、COMPONENT_GUIDELINES.md。
+PAGE_INVENTORY.md 记录全页面盘点；STAGE1_REPORT.md 记录迁移与验证结果。根目录 AGENTS.md 要求后续工作先读取这些规范。
+本轮只迁移学业页面。报修、行政、事务与工作人员页面保留原有视觉及业务；逐页迁移，不全局覆盖。
 
 ## 页面与组件
 学生导航按任务组织：首页、学习、报修、校园服务、我的事务。右上角用户菜单可切换工作人员演示角色。工作人员仅有维修工单、行政申请两个处理页。
@@ -70,7 +76,10 @@ Dialog 支持 Tab、Shift Tab、Escape，并恢复触发元素焦点。
 
 ## 工程结构
 - dist/index.html：语义页面骨架、导航、原生 Dialog 与反馈区域。
-- dist/styles.css：唯一视觉规范来源，Tokens / 基础组件 / 业务视图 / 响应式。
+- dist/design-tokens.css：从首页 B 提取的设计参数与旧页兼容变量。
+- dist/styles.css：基础组件 / 分页作用域 / 响应式。
+- dist/components.js：共享 AI 签名、按钮、标签、筛选、任务行与空状态。
+- dist/motion-tokens.js：共享动效时间、位移与 easing。
 - dist/app.js：视图、表单确认、反馈、角色切换、GSAP 动效。
 - dist/intent.js：有限 Mock Intent Engine，匹配、参数提取、澄清、边界。
 - dist/model.js：Mock Data、持久化、共享领域状态、合法状态转换、预审规则。
@@ -87,6 +96,8 @@ node --check dist/app.js
 node --check dist/model.js
 node --check dist/intent.js
 node --check dist/homepage-motion.js
+node --check dist/components.js
+node --check dist/motion-tokens.js
 node --test tests/*.test.mjs
 
 ## 后续扩展

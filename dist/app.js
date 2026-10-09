@@ -1,34 +1,11 @@
 import { student, services, courses, states, loadState, persist, initialState, createRecord, updateRecord, courseRisk, precheck, STORAGE_KEY } from './model.js';
 import { recognize, devices } from './intent.js';
 import { createHomepageMotion } from './homepage-motion.js';
+import { MOTION } from './motion-tokens.js';
+import { escapeHTML as escape, icon, ai, button, statusBadge, aiIdentity, filterTabs, taskRow, emptyState as empty } from './components.js';
 
 const $ = (q, node = document) => node.querySelector(q);
-const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const paths = {
-  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
-  check: '<path d="m5 12 4 4L19 6"/>',
-  close: '<path d="m6 6 12 12M6 18 18 6"/>',
-  book: '<path d="M12 5c-4-3-8-2-9-1v15c3-2 6-2 9 0 3-2 6-2 9 0V4c-1-1-5-2-9 1Zm0 0v14"/>',
-  tool: '<path d="M14.5 6.5a5 5 0 0 0-6.9 6.9L3 18l3 3 4.6-4.6a5 5 0 0 0 6.9-6.9l-3.2 3.2-3-3Z"/>',
-  file: '<path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8M8 16h6"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
-  alert: '<path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.1"/>',
-  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5 7a8 8 0 0 1 14-1l1 6M4 12l1 6a8 8 0 0 0 14-1"/>',
-  users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
-  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/>',
-  inbox: '<path d="m5 4-3 12v4h20v-4L19 4Zm-3 12h6l2 3h4l2-3h6"/>',
-  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>'
-};
-const icon = name => name === 'spark'
-  ? '<svg class="icon pixel-spark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 2h2v3h2v2h3v2h-3v2H8v3H6v-3H4V9H1V7h3V5h2Z"/><path d="M13 1h1v1h1v1h-1v1h-1V3h-1V2h1Z" opacity=".65"/><rect x="12" y="12" width="1" height="1" opacity=".35"/></svg>'
-  : '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (paths[name] || paths.info) + '</svg>';
-const ai = label => '<span class="ai-badge">' + icon('spark') + 'AI' + (label ? ' · ' + label : '') + '</span>';
-const button = (label, action, classes = 'secondary', attrs = '') => '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
-const badge = status => '<span class="badge ' + ({ pending:'amber', working:'blue', done:'green', review:'blue', approved:'green', returned:'amber' }[status] || '') + '">' + (['done','approved'].includes(status) ? icon('check') : '') + states[status] + '</span>';
+const badge = status => statusBadge(status, states);
 let storage;
 try { storage = window.localStorage; } catch { storage = { getItem:() => null, setItem:() => { throw new Error('Local storage unavailable'); } }; }
 let state = loadState(storage);
@@ -67,8 +44,8 @@ function pixelFeedback(anchor, mode = 'recognize') {
   effect.timeline = gsap.timeline({ defaults:{ ease:'power2.out' }, onComplete:() => { layer.remove(); pixelEffects.delete(effect); } });
   const cluster = mode === 'recognize';
   effect.timeline.fromTo(dots, { x:i => cluster ? offsets[i][0] : offsets[i][0] * .35, y:i => cluster ? offsets[i][1] : offsets[i][1] * .35, autoAlpha:0, scale:.6 },
-    { autoAlpha:.65, scale:1, duration:.12, stagger:.012 }, 0);
-  effect.timeline.to(dots, { x:i => offsets[i][0] * (cluster ? .4 : 1.9), y:i => offsets[i][1] * (cluster ? .4 : 1.9), autoAlpha:0, scale:.65, duration:.26, stagger:.012 }, .13);
+    { autoAlpha:.65, scale:1, duration:MOTION.pixelIn, stagger:MOTION.pixelStagger }, 0);
+  effect.timeline.to(dots, { x:i => offsets[i][0] * (cluster ? .4 : 1.9), y:i => offsets[i][1] * (cluster ? .4 : 1.9), autoAlpha:0, scale:.65, duration:MOTION.pixelOut, stagger:MOTION.pixelStagger }, MOTION.pixelExitAt);
   pixelEffects.add(effect);
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -80,14 +57,14 @@ function save() {
 function motionEnter(element, success = false) {
   if (!element || reduced.matches || !window.gsap) return;
   gsap.killTweensOf(element);
-  gsap.fromTo(element, { autoAlpha:0, y:success ? 4 : 8, scale:success ? .97 : 1 }, { autoAlpha:1, y:0, scale:1, duration:success ? .34 : .22, ease:success ? 'back.out(1.3)' : 'power2.out', clearProps:'transform,opacity,visibility' });
+  gsap.fromTo(element, { autoAlpha:0, y:success ? MOTION.successY : MOTION.enterY, scale:success ? MOTION.successScale : 1 }, { autoAlpha:1, y:0, scale:1, duration:success ? MOTION.success : MOTION.panel, ease:success ? MOTION.successEase : MOTION.enterEase, clearProps:'transform,opacity,visibility' });
 }
 function animatePage() {
   pageContext?.revert();
   if (reduced.matches || !window.gsap) return;
   pageContext = gsap.context(() => {
-    const timeline = gsap.timeline({ defaults:{ duration:.22, ease:'power2.out' } });
-    timeline.fromTo($('#main'), { autoAlpha:0, y:7 }, { autoAlpha:1, y:0, clearProps:'transform,opacity,visibility' }, 0);
+    const timeline = gsap.timeline({ defaults:{ duration:MOTION.page, ease:MOTION.enterEase } });
+    timeline.fromTo($('#main'), { autoAlpha:0, y:MOTION.pageY }, { autoAlpha:1, y:0, clearProps:'transform,opacity,visibility' }, 0);
     const target = $('.command') || $('.panel-pad') || $('.records');
     if (target) timeline.fromTo(target, { y:4 }, { y:0, clearProps:'transform' }, .04);
   }, $('#main'));
@@ -100,7 +77,7 @@ function toast(message, error = false) {
   $('#toast-region').append(el); motionEnter(el);
   setTimeout(() => {
     if (reduced.matches || !window.gsap) el.remove();
-    else gsap.to(el, { autoAlpha:0, y:5, duration:.18, onComplete:() => el.remove() });
+    else gsap.to(el, { autoAlpha:0, y:5, duration:MOTION.toastExit, onComplete:() => el.remove() });
   }, 3600);
 }
 function pageTitle(eyebrow, title, subtitle, actions = '') {
@@ -119,17 +96,9 @@ function header() {
     '<button class="menu-item danger" data-action="reset">' + icon('refresh') + '重置演示数据</button>';
 }
 function navigate(next) { if (location.hash.slice(1) === next) render(); else location.hash = next; }
-function taskRows(tasks, compact = false) {
+function taskRows(tasks, compact = false, variant = 'default') {
   if (!tasks.length) return empty('check', '当前没有未完成任务', '可以查看全部任务或课程状态。');
-  return tasks.map(t => '<button class="task-row ' + (t.done ? 'done' : '') + '" data-action="task" data-id="' + t.id + '">' +
-    '<span class="task-indicator ' + (t.done ? 'done' : '') + '">' + (t.done ? icon('check') : '') + '</span>' +
-    '<span class="row-copy"><span class="row-title">' + escape(t.title) + '</span><span class="row-subtitle" style="display:block">' + courseById(t.course).name + '</span></span>' +
-    '<span class="task-meta"><span class="badge ' + (t.done ? 'green' : t.urgent ? 'amber' : '') + '">' + (t.done ? '已完成' : t.urgent ? '即将截止' : '未完成') + '</span><time>' + escape(compact ? t.relative : t.deadline) + '</time></span>' +
-    '</button>').join('');
-}
-function empty(symbol, title, text) {
-  const detail = symbol === 'check' ? '<path d="M14 12h2v2h2v-2h2v-2h2v2h-2v2h-2v2h-2v-2h-2Z" fill="currentColor"/>' : '<path d="M15 12h2v2h-2Zm4 0h2v2h-2Z" fill="currentColor"/>';
-  return '<div class="empty"><svg class="pixel-cloud" viewBox="0 0 36 28" aria-hidden="true" shape-rendering="crispEdges"><path d="M10 6h4V4h8v2h4v4h4v10H6V10h4Z" fill="currentColor" opacity=".13"/><path d="M10 6h4V4h8v2h4v4h4v10H6V10h4Z" fill="none" stroke="currentColor" stroke-width="1" opacity=".5"/>' + detail + '<path d="M2 4h2v2H2Zm29 20h2v2h-2Z" fill="currentColor" opacity=".3"/></svg><h3>' + title + '</h3><p>' + text + '</p></div>';
+  return tasks.map(t => taskRow(t, courseById(t.course), { compact, variant })).join('');
 }
 function reveal(element) {
   motionEnter(element);
@@ -138,13 +107,13 @@ function reveal(element) {
 function dismiss(element, complete) {
   if (!element || reduced.matches || !window.gsap) { complete(); return; }
   gsap.killTweensOf(element);
-  gsap.to(element,{autoAlpha:0,y:-4,duration:.16,ease:'power2.in',onComplete:complete});
+  gsap.to(element,{autoAlpha:0,y:-4,duration:MOTION.panelExit,ease:'power2.in',onComplete:complete});
 }
 function home() {
   const first = state.tasks.find(t => !t.done);
   const active = state.records.filter(r => !['done','approved'].includes(r.status)).slice(0,2);
   return '<section class="home-intro"><div class="greeting">' + icon('sun') + '<span>早上好，林同学</span><span>·</span><span>10 月 9 日，周五</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section>' +
-    '<section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top"><span class="intent-signature" aria-hidden="true"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M10 4h3v4h3v3h4v3h-4v3h-3v4h-3v-4H7v-3H3v-3h4V8h3Z" fill="currentColor"/><path class="signature-grain" d="M19 3h2v2h-2Zm2 4h1v1h-1ZM3 19h2v2H3Z" fill="currentColor" opacity=".25"/></svg></span><div class="intent-name"><strong>SmartCampus <span>AI</span></strong><small>从你的目标开始</small></div><span class="intent-mode">校园助手</span></div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>' + escape(queryText) + '</textarea><div class="command-bottom"><div class="command-scope">' + icon('shield') + '<span>学习 · 寝室报修 · 校园材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit">开始办理 ' + icon('arrow') + '</button></div></form>' +
+    '<section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">' + aiIdentity() + '</div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>' + escape(queryText) + '</textarea><div class="command-bottom"><div class="command-scope">' + icon('shield') + '<span>学习 · 寝室报修 · 校园材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit">开始办理 ' + icon('arrow') + '</button></div></form>' +
     '<div class="suggestions"><button class="suggestion" data-action="prompt" data-query="我还有什么作业没交？">' + icon('book') + '查看未交作业</button><button class="suggestion" data-action="prompt" data-query="寝室空调不制冷了">' + icon('tool') + '寝室报修</button><button class="suggestion" data-action="prompt" data-query="我要申请在读证明">' + icon('file') + '申请在读证明</button></div>' +
     '<p class="intent-footnote">AI 功能由预设规则模拟 · 所有提交均由你确认</p><div id="intent-result" class="result" aria-live="polite">' + resultView() + '</div></section>' +
     '<div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ' + icon('chevron') + '</a></div><div class="surface attention-list">' +
@@ -154,19 +123,20 @@ function home() {
     (active.length ? active.map(r => '<button class="activity-row" data-action="record" data-id="' + r.id + '"><span class="service-icon">' + icon(r.kind === 'repair' ? 'tool' : 'file') + '</span><span class="row-copy"><span class="row-title">' + escape(r.title) + '</span><span class="row-subtitle" style="display:block">' + r.id + ' · ' + escape(r.history.at(-1).note.length > 24 ? r.history.at(-1).note.slice(0,24) + '…' : r.history.at(-1).note) + '</span></span>' + badge(r.status) + '</button>').join('') : empty('inbox','暂无办理中的事务','有需要时，一句话开始。')) +
     '</div></section></div><aside class="exploration-bar" aria-label="首页视觉探索设置"><span>首页风格探索 <small>同一产品 · 两种细节表达</small></span><div class="look-options" aria-label="风格选择"><button data-action="home-look" data-value="a" aria-pressed="' + (homeLook === 'a') + '">A · 轻盈</button><button data-action="home-look" data-value="b" aria-pressed="' + (homeLook === 'b') + '">B · 活力</button></div><button class="motion-preview" data-action="home-static" aria-pressed="' + homeStatic + '">静态预览</button><button class="motion-preview" data-action="home-replay"' + (homeStatic || reduced.matches ? ' disabled' : '') + '>重播动效</button></aside>';
 }
-function courseRows(filterId) {
+function courseRows(filterId, variant = 'default') {
   return courses.filter(c => !filterId || c.id === filterId).map(c => {
     const risk = courseRisk(c, state.tasks);
-    return '<div class="course-item"><button class="course-toggle" data-action="expand-course" data-id="' + c.id + '" aria-expanded="false" aria-controls="course-detail-' + c.id + '"><span class="course-symbol">' + c.code.slice(0,2) + '</span><span class="row-copy"><span class="row-title">' + c.name + '</span><span class="row-subtitle" style="display:block">' + c.code + ' · ' + c.schedule + '</span></span><span class="course-score">' + c.score + '<small>当前成绩</small></span></button><div class="course-detail" id="course-detail-' + c.id + '" hidden><p>' + (risk.risk ? '<span class="badge amber">需关注</span> ' : '<span class="badge green">状态稳定</span> ') + '最近测验：' + c.quiz.join(' / ') + ' 分</p><p>' + c.advice + '</p><p class="small">未完成任务：' + state.tasks.filter(t => t.course === c.id && !t.done).length + ' 项 · 数据仅用于演示</p></div></div>';
+    const accent = variant === 'learning' ? '<span class="course-state">' + (risk.risk ? '<span class="badge amber">需关注</span>' : '<span class="badge">状态稳定</span>') + '</span>' : '';
+    return '<div class="course-item"><button class="course-toggle" data-action="expand-course" data-id="' + c.id + '" aria-expanded="false" aria-controls="course-detail-' + c.id + '"><span class="course-symbol">' + c.code.slice(0,2) + '</span><span class="row-copy"><span class="row-title">' + c.name + accent + '</span><span class="row-subtitle" style="display:block">' + c.code + ' · ' + c.schedule + '</span></span><span class="course-score">' + c.score + '<small>当前成绩</small></span>' + (variant === 'learning' ? '<span class="course-chevron">' + icon('chevron') + '</span>' : '') + '</button><div class="course-detail" id="course-detail-' + c.id + '" hidden><p>' + (risk.risk ? '<span class="badge amber">需关注</span> ' : '<span class="badge green">状态稳定</span> ') + '最近测验：' + c.quiz.join(' / ') + ' 分</p><p>' + c.advice + '</p><p class="small">未完成任务：' + state.tasks.filter(t => t.course === c.id && !t.done).length + ' 项 · 数据仅用于演示</p></div></div>';
   }).join('');
 }
 function learning() {
   const remaining = state.tasks.filter(t => !t.done).length;
   const tasks = state.tasks.filter(t => taskFilter === 'all' || (taskFilter === 'pending' ? !t.done : t.done));
-  return pageTitle('Learning / 01','学习，保持自己的节奏。','查看任务与课程进展；风险提示基于明确规则，不是 AI 预测。',button(ai('查询') + ' 智能查询','prompt','secondary','data-query="数据库系统最近情况怎么样？"')) +
-    '<div class="two-col"><section class="surface panel-pad"><div class="panel-head"><div><h2>近期任务</h2><p>第 6 周 · 演示学期</p></div><span class="badge">' + remaining + ' 项未完成</span></div><div class="tabs" aria-label="任务筛选">' +
-    [['pending','未完成'],['all','全部'],['done','已完成']].map(([id,label]) => '<button class="tab ' + (id === taskFilter ? 'active' : '') + '" data-action="task-filter" data-value="' + id + '" aria-pressed="' + (id === taskFilter) + '">' + label + '</button>').join('') +
-    '</div><div id="task-list">' + taskRows(tasks) + '</div></section><section class="surface panel-pad"><div class="panel-head"><div><h2>课程状态</h2><p>点击课程展开建议与测验记录</p></div></div>' + courseRows() + '<div class="rule-note">' + icon('info') + '<strong>提醒规则</strong><br>成绩低于 60 分时提醒关注。48 小时内截止且未完成的任务标记临期，不涉及自动预测。</div></section></div>';
+  return '<div class="learning-shell">' + pageTitle('Learning / 01','学习，保持自己的节奏。','查看任务与课程进展；风险提示基于明确规则，不是 AI 预测。') +
+    '<button class="learning-ai-entry" data-action="prompt" data-query="数据库系统最近情况怎么样？" aria-label="智能查询：数据库系统最近情况怎么样？"><span class="learning-ai-identity">' + aiIdentity() + '</span><span class="learning-ai-copy"><strong>数据库系统最近怎么样？</strong><small>让校园助手整理课程状态 · 预设规则模拟</small></span><span class="learning-ai-arrow">' + icon('arrow') + '</span></button>' +
+    '<div class="two-col"><section class="surface panel-pad"><div class="panel-head"><div><h2>近期任务</h2><p>第 6 周 · 演示学期</p></div><span class="badge">' + remaining + ' 项未完成</span></div>' + filterTabs([['pending','未完成'],['all','全部'],['done','已完成']],taskFilter,'task-filter','任务筛选') +
+    '<div id="task-list">' + taskRows(tasks,false,'learning') + '</div><p class="learning-list-note">点击任务查看详情 · 完成状态仅用于演示</p></section><section class="surface panel-pad"><div class="panel-head"><div><h2>课程状态</h2><p>点击课程展开建议与测验记录</p></div></div>' + courseRows(undefined,'learning') + '<div class="rule-note">' + icon('info') + '<strong>提醒规则</strong><br>成绩低于 60 分时提醒关注。48 小时内截止且未完成的任务标记临期，不涉及自动预测。</div></section></div></div>';
 }
 function repairPage() {
   return pageTitle('Dormitory / 02','把故障交给我们。','一句描述，整理成一张工单。确认之后才会提交。', '<span class="badge">寝室设施</span>') +
@@ -302,7 +272,7 @@ function dialogHeading(eyebrow, title) {
 function closeDialog() {
   const dialog = $('#dialog');
   if (reduced.matches || !window.gsap) dialog.close();
-  else gsap.to(dialog, { autoAlpha:0, y:5, duration:.16, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });
+  else gsap.to(dialog, { autoAlpha:0, y:5, duration:MOTION.panelExit, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });
 }
 $('#dialog').addEventListener('close', () => { if (dialogOpener?.isConnected) dialogOpener.focus(); else $('#main').focus({preventScroll:true}); });
 $('#dialog').addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
@@ -401,7 +371,7 @@ document.addEventListener('click', async event => {
   } else if (action === 'role') { closeMenu(); navigate(route.startsWith('staff') ? 'home' : 'staff-repair'); toast('已切换演示角色，使用同一套本地模拟数据。'); }
   else if (action === 'task') taskDetail(id);
   else if (action === 'course') courseDetail(id);
-  else if (action === 'toggle-task') { const t = state.tasks.find(x => x.id === id); t.done = !t.done; save(); closeDialog(); render(false); toast(t.done ? '演示任务已标记完成。' : '已恢复未完成状态。'); }
+  else if (action === 'toggle-task') { const t = state.tasks.find(x => x.id === id); t.done = !t.done; save(); closeDialog(); render(false); toast(t.done ? '演示任务已标记完成。' : '已恢复未完成状态。'); if (route === 'learning' && t.done) pixelFeedback($('.toast:last-child'), 'success'); }
   else if (action === 'record') recordDetail(id);
   else if (action === 'task-filter') { taskFilter = el.dataset.value; render(false); }
   else if (action === 'record-filter') { recordFilter = el.dataset.value; render(false); }
@@ -412,7 +382,7 @@ document.addEventListener('click', async event => {
     el.setAttribute('aria-expanded',String(opening));
     if (opening) { target.hidden = false; motionEnter(target); }
     else if (reduced.matches || !window.gsap) target.hidden = true;
-    else gsap.to(target,{autoAlpha:0,y:-3,duration:.16,onComplete:()=>{target.hidden=true;gsap.set(target,{clearProps:'all'});}});
+    else gsap.to(target,{autoAlpha:0,y:-3,duration:MOTION.panelExit,onComplete:()=>{target.hidden=true;gsap.set(target,{clearProps:'all'});}});
   } else if (action === 'service') {
     newAdmin(id); intentResult = {type:'admin',service:id};
     const target = route === 'admin' ? $('#admin-result') : $('#intent-result');
