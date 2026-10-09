@@ -11,6 +11,11 @@
 
 无需安装前端依赖、配置数据库或执行构建。不要双击 dist/index.html：ES Modules 需要 HTTP 服务。
 
+## 首页视觉探索
+A 轻盈：http://127.0.0.1:4173/?look=a#home；B 活力：http://127.0.0.1:4173/?look=b#home。
+首页底部可切换风格、静态预览或重播动效。两版使用相同业务规则，不改变输入与模拟记录。
+详细设计判断、动效节奏与验证范围见 docs/Homepage-Exploration.md。
+
 ## 页面与组件
 学生导航按任务组织：首页、学习、报修、校园服务、我的事务。右上角用户菜单可切换工作人员演示角色。工作人员仅有维修工单、行政申请两个处理页。
 
@@ -81,7 +86,8 @@ Dialog 支持 Tab、Shift Tab、Escape，并恢复触发元素焦点。
 node --check dist/app.js
 node --check dist/model.js
 node --check dist/intent.js
-node --test tests/prototype.test.mjs
+node --check dist/homepage-motion.js
+node --test tests/*.test.mjs
 
 ## 后续扩展
 以 intent.js 为有限路由接口，以 model.js 为领域数据接口。正式开发可替换数据读取与命令执行为授权 API，仍保留信息核对、用户确认、人工审核和领域状态机。

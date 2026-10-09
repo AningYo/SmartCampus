@@ -5,6 +5,6 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check dist/app.js && node --check dist/model.js && node --check dist/intent.js"
+    "check": "node --check dist/app.js && node --check dist/model.js && node --check dist/intent.js && node --check dist/homepage-motion.js"
   }
 }

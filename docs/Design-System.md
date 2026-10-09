@@ -1,6 +1,8 @@
 # SmartCampus — Calm & Alive / Design System
 版本：2026-10-09 · Phase 1 交互原型
 
+首页最新探索见 Homepage-Exploration.md：仅首页采用 A / B 两个相近变体、独立 AI 签名、有限背景动态及交互颗粒；其他页面维持本文件的原有规范。首页使用 #17241F / #66746E / #E1EAE4，绿色仍限于主要操作与小面积品牌点缀。
+
 ## 重构依据
 原版有多层样式覆盖、过于相似的玻璃卡片、固定表单填值、静态统计和不完整的状态反馈。
 本版沿用纯前端与静态路由，不新增后端。移除未引用的旧 focus.css、theme.css、ui.js；历史版本可通过 Git 恢复。新视觉只有一份 styles.css。

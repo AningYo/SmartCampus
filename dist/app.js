@@ -1,5 +1,6 @@
 import { student, services, courses, states, loadState, persist, initialState, createRecord, updateRecord, courseRisk, precheck, STORAGE_KEY } from './model.js';
 import { recognize, devices } from './intent.js';
+import { createHomepageMotion } from './homepage-motion.js';
 
 const $ = (q, node = document) => node.querySelector(q);
 const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -36,6 +37,10 @@ let queryText = '', intentResult = null, repairDraft = null, adminDraft = null;
 let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus = 'all';
 let failNext = false, queryVersion = 0, submitting = false, dialogOpener;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+const homeMotion = createHomepageMotion(window.gsap);
+let homeLook = new URLSearchParams(location.search).get('look') === 'b' ? 'b' : 'a';
+let homeStatic = new URLSearchParams(location.search).get('motion') === 'off';
+let lastPixelDetail = -Infinity;
 let pageContext;
 const pixelEffects = new Set();
 let pixelMotionAllowed = false;
@@ -50,7 +55,7 @@ window.gsap?.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
 });
 function pixelFeedback(anchor, mode = 'recognize') {
   clearPixelEffects();
-  if (!anchor || !pixelMotionAllowed || reduced.matches || !window.gsap) return;
+  if (!anchor || !pixelMotionAllowed || reduced.matches || !window.gsap || (route === 'home' && homeStatic)) return;
   const layer = document.createElement('span');
   layer.className = 'pixel-feedback ' + mode;
   layer.setAttribute('aria-hidden', 'true');
@@ -139,7 +144,7 @@ function home() {
   const first = state.tasks.find(t => !t.done);
   const active = state.records.filter(r => !['done','approved'].includes(r.status)).slice(0,2);
   return '<section class="home-intro"><div class="greeting">' + icon('sun') + '<span>早上好，林同学</span><span>·</span><span>10 月 9 日，周五</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section>' +
-    '<section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">' + ai('校园助手') + '<span>从你的目标开始</span></div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>' + escape(queryText) + '</textarea><div class="command-bottom"><div class="command-scope">' + icon('shield') + '<span>学习 · 寝室报修 · 校园材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit">开始办理 ' + icon('arrow') + '</button></div></form>' +
+    '<section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top"><span class="intent-signature" aria-hidden="true"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M10 4h3v4h3v3h4v3h-4v3h-3v4h-3v-4H7v-3H3v-3h4V8h3Z" fill="currentColor"/><path class="signature-grain" d="M19 3h2v2h-2Zm2 4h1v1h-1ZM3 19h2v2H3Z" fill="currentColor" opacity=".25"/></svg></span><div class="intent-name"><strong>SmartCampus <span>AI</span></strong><small>从你的目标开始</small></div><span class="intent-mode">校园助手</span></div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>' + escape(queryText) + '</textarea><div class="command-bottom"><div class="command-scope">' + icon('shield') + '<span>学习 · 寝室报修 · 校园材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit">开始办理 ' + icon('arrow') + '</button></div></form>' +
     '<div class="suggestions"><button class="suggestion" data-action="prompt" data-query="我还有什么作业没交？">' + icon('book') + '查看未交作业</button><button class="suggestion" data-action="prompt" data-query="寝室空调不制冷了">' + icon('tool') + '寝室报修</button><button class="suggestion" data-action="prompt" data-query="我要申请在读证明">' + icon('file') + '申请在读证明</button></div>' +
     '<p class="intent-footnote">AI 功能由预设规则模拟 · 所有提交均由你确认</p><div id="intent-result" class="result" aria-live="polite">' + resultView() + '</div></section>' +
     '<div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ' + icon('chevron') + '</a></div><div class="surface attention-list">' +
@@ -147,7 +152,7 @@ function home() {
     '<button class="attention-row" data-action="course" data-id="db"><span class="date-tile">' + icon('book') + '</span><span class="row-copy"><span class="row-title">数据库系统 · 留意课程进展</span><span class="row-subtitle" style="display:block">当前成绩 58 · 基于演示规则的提醒</span></span>' + icon('chevron') + '</button></div></section>' +
     '<section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ' + icon('chevron') + '</a></div><div class="surface activity-list">' +
     (active.length ? active.map(r => '<button class="activity-row" data-action="record" data-id="' + r.id + '"><span class="service-icon">' + icon(r.kind === 'repair' ? 'tool' : 'file') + '</span><span class="row-copy"><span class="row-title">' + escape(r.title) + '</span><span class="row-subtitle" style="display:block">' + r.id + ' · ' + escape(r.history.at(-1).note.length > 24 ? r.history.at(-1).note.slice(0,24) + '…' : r.history.at(-1).note) + '</span></span>' + badge(r.status) + '</button>').join('') : empty('inbox','暂无办理中的事务','有需要时，一句话开始。')) +
-    '</div></section></div>';
+    '</div></section></div><aside class="exploration-bar" aria-label="首页视觉探索设置"><span>首页风格探索 <small>同一产品 · 两种细节表达</small></span><div class="look-options" aria-label="风格选择"><button data-action="home-look" data-value="a" aria-pressed="' + (homeLook === 'a') + '">A · 轻盈</button><button data-action="home-look" data-value="b" aria-pressed="' + (homeLook === 'b') + '">B · 活力</button></div><button class="motion-preview" data-action="home-static" aria-pressed="' + homeStatic + '">静态预览</button><button class="motion-preview" data-action="home-replay"' + (homeStatic || reduced.matches ? ' disabled' : '') + '>重播动效</button></aside>';
 }
 function courseRows(filterId) {
   return courses.filter(c => !filterId || c.id === filterId).map(c => {
@@ -231,11 +236,15 @@ function resultView() {
 }
 function render(animate = true) {
   clearPixelEffects();
+  homeMotion.stop();
   document.body.dataset.page = route;
+  document.body.dataset.homeLook = homeLook;
+  $('#homepage-sky').hidden = route !== 'home';
   header();
   $('#main').innerHTML = route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? repairPage() : route === 'admin' ? adminPage() : route === 'progress' ? progressPage() : staffPage();
   document.title = 'SmartCampus · ' + ({home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',progress:'我的事务','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
   if (animate) animatePage();
+  if (route === 'home') homeMotion.start(homeLook, homeStatic);
 }
 function readRoute() {
   const next = location.hash.slice(1);
@@ -264,6 +273,7 @@ async function runQuery(text, target = 'home') {
   output.innerHTML = resultView(); output.setAttribute('aria-busy','true');
   const submit = target === 'admin' ? $('#admin-query button') : $('#intent-form button');
   if (submit) submit.disabled = true;
+  if (target === 'home') pixelFeedback($('.intent-signature'));
   await wait(480);
   if (token !== queryVersion) return;
   intentResult = result;
@@ -350,6 +360,16 @@ document.addEventListener('input', event => {
   }
   if (el.closest('form')) { const err = $('.field-message',el.closest('form')); if (err) err.textContent = ''; el.removeAttribute('aria-invalid'); }
 });
+function homeDetailFeedback(event) {
+  if (route !== 'home' || homeStatic || reduced.matches) return;
+  const target = event.target.closest('#intent-input,.suggestion,.intent-signature');
+  if (!target || (event.relatedTarget && target.contains(event.relatedTarget))) return;
+  if (performance.now() - lastPixelDetail < 4000) return;
+  lastPixelDetail = performance.now();
+  pixelFeedback($('.intent-signature'));
+}
+document.addEventListener('focusin', homeDetailFeedback);
+document.addEventListener('pointerover', homeDetailFeedback);
 document.addEventListener('change', event => {
   const el = event.target;
   if (el.id === 'admin-service') { adminDraft.service = el.value; const heading = $('h2',el.closest('form')); if (heading) heading.textContent = serviceById(el.value).name + '申请'; }
@@ -360,7 +380,20 @@ document.addEventListener('click', async event => {
   const el = event.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const action = el.dataset.action, id = el.dataset.id;
-  if (action === 'prompt') {
+  if (action === 'home-look' || action === 'home-static') {
+    if (action === 'home-look') homeLook = el.dataset.value === 'b' ? 'b' : 'a';
+    else homeStatic = !homeStatic;
+    const url = new URL(location.href);
+    url.searchParams.set('look', homeLook);
+    if (homeStatic) url.searchParams.set('motion', 'off'); else url.searchParams.delete('motion');
+    history.replaceState(null, '', url);
+    render(false);
+    $('[data-action="' + action + '"]' + (action === 'home-look' ? '[data-value="' + homeLook + '"]' : ''))?.focus({preventScroll:true});
+  } else if (action === 'home-replay') {
+    homeMotion.start(homeLook, homeStatic);
+    pixelFeedback($('.intent-signature'));
+    $('#intent-input')?.scrollIntoView({block:'center',behavior:reduced.matches ? 'auto' : 'smooth'});
+  } else if (action === 'prompt') {
     const text = el.dataset.query;
     if (route !== 'home') { navigate('home'); await wait(0); }
     queryText = text; $('#intent-input').value = text;

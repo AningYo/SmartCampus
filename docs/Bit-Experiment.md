@@ -1,5 +1,7 @@
 # Restrained Bit — 像素视觉实验
 
+本文件记录上一版克制点缀实验。最新首页 A/B 与有限背景动效以 Homepage-Exploration.md 为准，未扩展成全站像素主题。
+
 ## 版本边界
 白灰 / 毛玻璃基线：54d58ede81f0d2dc8b696d2cfec2652f865ff83e。
 本地 Git 标签：design/calm-alive-before-bit。
