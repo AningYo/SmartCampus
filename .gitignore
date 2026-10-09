@@ -1,0 +1,13 @@
+# The dist directory is hand-authored source and must remain tracked.
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+work/
+artifacts/local/
