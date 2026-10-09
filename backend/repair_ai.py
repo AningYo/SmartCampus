@@ -230,8 +230,13 @@ def active_devices(parts: list[tuple[str, int, int]]) -> set[str]:
         for index, (start, end, name) in enumerate(mentions):
             following = value[end:mentions[index+1][0] if index+1<len(mentions) else len(value)]
             preceding = value[:start]
-            denied = bool(re.search(r"(?:不是|并非)\s*$", preceding) or re.match(r"\s*(?:并|完全|一切)?(?:没(?:有)?坏|没有(?:发生)?故障|没有问题|未损坏|正常)", following))
-            if not denied or has_fault(following): active.add(name)
+            preceding_denial = bool(re.search(r"(?:不是|并非)\s*$", preceding))
+            following_denial = bool(re.match(r"\s*(?:并|完全|一切)?(?:没(?:有)?坏|没有(?:发生)?故障|没有问题|未损坏|正常)", following))
+            if preceding_denial:
+                # “不是空调坏了” negates the entire proposition, including 坏了.
+                contrast = re.search(r"(?:但|却|可是|不过|然而)(.*)", following)
+                if contrast and has_fault(contrast[1]): active.add(name)
+            elif not following_denial or has_fault(following): active.add(name)
     return active
 
 
@@ -279,6 +284,8 @@ def multiple_fault_description(text: str, parts: list[tuple[str, int, int]]) -> 
     if len(faults)<2 or len(active_devices(faults))<2: return None
     first, start, _ = faults[0]
     device_start = min(m.start() for pattern in DEVICE_WORDS.values() for m in re.finditer(pattern, first, re.I))
+    # Trim only a complete location prefix. Never trim a negation or qualifier.
+    if first[:device_start].strip() and normalize_location(first[:device_start], first) is None: device_start = 0
     value = text[start+device_start:faults[-1][2]].strip()
     if DIRECTIVE.search(value) or len(value)>500: return None
     return value

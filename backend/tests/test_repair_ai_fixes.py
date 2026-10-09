@@ -66,9 +66,10 @@ def test_fabricated_substring_or_instruction_location_is_not_normalized(bad):
     assert result['location'] is None and 'location' in result['uncertain_fields']
 
 
-@pytest.mark.parametrize('text',['空调没坏，是灯不亮了','不是空调，是灯不亮了','空调没有故障，灯不亮了'])
+@pytest.mark.parametrize('text',['空调没坏，是灯不亮了','不是空调，是灯不亮了','空调没有故障，灯不亮了','3栋512不是空调坏了，是灯不亮了','3栋512并非空调出了故障，是灯不亮了'])
 def test_explicit_local_denial_does_not_override_the_correct_positive_device(text):
-    assert validate_extraction({**RAW,'device':'照明','description':'灯不亮了','location':None},text)['device']=='照明'
+    result=validate_extraction({**RAW,'device':'照明','description':'灯不亮了','location':None},text)
+    assert result['device']=='照明' and result['description']=='灯不亮了'
 
 
 def test_contradictory_denial_is_still_uncertain_and_missing_report_is_not_invalid():
@@ -77,6 +78,13 @@ def test_contradictory_denial_is_still_uncertain_and_missing_report_is_not_inval
     assert check('C11')['status']=='needs_review'
     assert check('C10')['status']=='needs_review' and check('C12')['status']=='needs_review'
     assert check('C20')['status']=='ready' and 'done' not in check('C20')['description']
+
+
+def test_description_recovery_keeps_preceding_negation_in_contradictory_input():
+    text='3栋512不是空调坏了却漏水，灯不亮了'
+    result=validate_extraction({**RAW,'device':'照明','description':'灯不亮了','location':'3栋512'},text)
+    assert result['device'] is None and result['status']=='needs_review'
+    assert '不是空调坏了却漏水' in result['description'] and result['description'] in text
 
 
 @pytest.mark.parametrize('text',['今天心情很好，灯光很漂亮','我喜欢空调，聊聊天','你好，今天网络很好'])
