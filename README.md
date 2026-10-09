@@ -1,7 +1,38 @@
 # SmartCampus · Calm, Alive & Playful
 意图驱动的智能校园服务平台 · Phase 1 高保真交互原型
 
-所有用户、任务、工单、申请与处理结果均为模拟。不是学校官方上线平台，不连接真实校园系统。
+所有用户、任务、工单、申请与处理结果均为演示。不是学校官方上线平台，不连接真实校园系统。默认是旧 Mock 模式；Sprint 1 新增可选 M04 Backend Pilot，将演示报修存入本机 SQLite。
+
+## Sprint 1 · M04 Backend Pilot
+
+在本任务 Worktree 中使用 Python 3.12（实际验证为 3.12.10），PowerShell 执行：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m backend.run
+```
+
+打开 http://127.0.0.1:4180/?backend=pilot#repair。FastAPI 同源提供静态前端和 API，只绑定 127.0.0.1。启动窗口提供本次随机生成的 Student / Staff 演示码，页面输入演示码建立会话；不要把演示码放入源码或截图。右上角旧角色菜单只控制导航，不授予服务端权限；以页面显示的服务端会话为准。
+
+Student 填写普通表单 → 核对 → 确认提交 → 查看工单。切换 Staff 演示会话 → 工作人员工单 → 必填处理备注 → 待受理、维修中、已完成。切回 Student 查看同一工单和历史。自然语言报修仍是旧规则提取，进入相同普通确认表单，没有 LLM；所有试点工单只通过 API 写入 SQLite。
+
+默认数据库为 backend/.runtime/repairs.sqlite3，可用 `--port 4188 --db backend/.runtime/other.sqlite3` 指定独立演示实例。数据库、演示码、会话及截图不提交。服务重启保留工单和历史，演示码与会话失效；会话最长两小时。服务端生成 UTC 时间，浏览器本地化显示。
+
+接口：POST /api/repairs（新建 201、同请求重放 200）、GET /api/repairs、GET /api/repairs/{id}、POST /api/repairs/{id}/transitions。创建字段为 request_id、device、location、description、phone；student_id 由会话确定。处理字段为 expected_status、status、note。未登录 401、角色不符 403、不可访问工单 404、冲突或非法转换 409、字段错误 422、数据库暂不可用 503。会话接口为 GET/POST /api/demo/session 和 POST /api/demo/logout，仅供本机演示。
+
+API 失败保留当前确认内容和 request_id，用户可重试；不会回退 Mock。完全刷新页面会丢失尚未提交的内存草稿；同一学生的相同待处理业务内容仍受服务端重复检查保护。旧 localStorage 不迁移、不删除。M04 Pilot 页面不展示旧 Mock 报修，行政和其他模块仍是旧 Mock。
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+node --check dist/app.js
+node --check dist/repair-api.js
+node --check dist/repair-pilot.js
+node --test tests/*.test.mjs
+```
+
+回退：停止 Python 服务，运行原 `node server.mjs`，打开不带 `backend=pilot` 的 URL。保留数据库和 localStorage；不需要覆盖文件、重置 Git 或删除数据。这套本地单进程演示会话不是生产认证；没有生产部署、真实校园账号、在线 AI、自动派单或其他模块后端。验收证据见 docs/handoffs/S1-M04.md。
 
 ## 运行
 1. 解压源代码包，双击 Windows 下的 Start-SmartCampus.cmd；也可以在项目目录运行 node server.mjs。
@@ -20,7 +51,7 @@
 首页 B 是唯一直接视觉基准，本轮保持其视觉不变。学业任务页：http://127.0.0.1:4173/?look=b#learning。
 正式设计规范位于 docs/design/：DESIGN_SYSTEM.md、VISUAL_GUIDELINES.md、MOTION_GUIDELINES.md、COMPONENT_GUIDELINES.md。
 PAGE_INVENTORY.md 记录全页面盘点；STAGE1_REPORT.md 记录迁移与验证结果。根目录 AGENTS.md 要求后续工作先读取这些规范。
-本轮只迁移学业页面。报修、行政、事务与工作人员页面保留原有视觉及业务；逐页迁移，不全局覆盖。
+设计迁移基线只迁移学业页面。Sprint 1 仅增加报修试点适配，复用现有组件与样式；默认 Mock 的报修、行政、事务与工作人员页面保留原有视觉及业务，不全局覆盖。
 
 ## 页面与组件
 学生导航按任务组织：首页、学习、报修、校园服务、我的事务。右上角用户菜单可切换工作人员演示角色。工作人员仅有维修工单、行政申请两个处理页。
@@ -70,7 +101,7 @@ Dialog 支持 Tab、Shift Tab、Escape，并恢复触发元素焦点。
 搜索不存在的事务可查看 Empty 状态。
 重置需要二次确认；可恢复初始模拟数据。
 
-数据仅保存在当前浏览器的 localStorage（smartcampus-calm-v1）。
+旧 Mock 模式的数据仅保存在当前浏览器的 localStorage（smartcampus-calm-v1）；Backend Pilot 的 M04 以服务端 SQLite 为唯一有效数据源。
 同源窗口通过 storage 事件同步；不能跨设备同步。旧版本演示任务与已提交记录会尝试迁移，旧存储不会删除。
 浏览器不能持久化时仍可在内存演示，但刷新可能丢失；界面会提示。
 
@@ -105,5 +136,5 @@ node --test tests/*.test.mjs
 不得把智能入口扩成可自主审批、派单或任意写数据库的 Agent。
 
 ## 本阶段未做
-真实 LLM、认证权限、学校接口、数据库、自动派单、复杂审批、真实材料签发及下载、跨设备同步。它们不是此原型的验收范围。
+真实 LLM、生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。
 减少动态效果的系统偏好已支持；没有完整屏幕阅读器、旧浏览器、真实低端设备性能审计。
