@@ -14,15 +14,15 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m backend.run
 ```
 
-打开 http://127.0.0.1:4180/?backend=pilot#repair。FastAPI 同源提供静态前端和 API，只绑定 127.0.0.1。启动窗口提供本次随机生成的 Student / Staff 演示码，页面输入演示码建立会话；不要把演示码放入源码或截图。右上角旧角色菜单只控制导航，不授予服务端权限；以页面显示的服务端会话为准。
+打开 http://127.0.0.1:4180/?backend=pilot#repair。FastAPI 同源提供静态前端和 API，只绑定 127.0.0.1。启动窗口提供本次随机生成的 Student / Staff 演示码，通过右上角用户菜单「本地演示设置」建立会话；未登录页面也提供设置入口。不要把演示码放入源码或截图。角色菜单只控制导航，不授予服务端权限；以服务端会话为准。
 
-Student 填写普通表单 → 核对 → 确认提交 → 查看工单。切换 Staff 演示会话 → 工作人员工单 → 必填处理备注 → 待受理、维修中、已完成。切回 Student 查看同一工单和历史。自然语言报修仍是旧规则提取，进入相同普通确认表单，没有 LLM；所有试点工单只通过 API 写入 SQLite。
+S1-UI-01 将报修接入正式 #repair 页面：Student 描述故障（规则模拟，尚未接入在线 AI）或直接填写表单，两入口共享可编辑草稿 → 核对 → 确认提交 → 我的工单与详情。通过本地演示设置切换 Staff 会话 → #staff-repair → 必填处理备注 → 待受理、维修中、已完成。切回 Student 查看同一工单和历史。主页面不再展示调试控制台，所有试点工单只通过 API 写入 SQLite。
 
 默认数据库为 backend/.runtime/repairs.sqlite3，可用 `--port 4188 --db backend/.runtime/other.sqlite3` 指定独立演示实例。数据库、演示码、会话及截图不提交。服务重启保留工单和历史，演示码与会话失效；会话最长两小时。服务端生成 UTC 时间，浏览器本地化显示。
 
 接口：POST /api/repairs（新建 201、同请求重放 200）、GET /api/repairs、GET /api/repairs/{id}、POST /api/repairs/{id}/transitions。创建字段为 request_id、device、location、description、phone；student_id 由会话确定。处理字段为 expected_status、status、note。未登录 401、角色不符 403、不可访问工单 404、冲突或非法转换 409、字段错误 422、数据库暂不可用 503。会话接口为 GET/POST /api/demo/session 和 POST /api/demo/logout，仅供本机演示。
 
-API 失败保留当前确认内容和 request_id，用户可重试；不会回退 Mock。完全刷新页面会丢失尚未提交的内存草稿；同一学生的相同待处理业务内容仍受服务端重复检查保护。旧 localStorage 不迁移、不删除。M04 Pilot 页面不展示旧 Mock 报修，行政和其他模块仍是旧 Mock。
+API 失败保留当前确认内容和 request_id，用户可重试；不会回退 Mock。创建成功后的列表刷新失败仍保留成功回执，不提示重复提交；Staff 过期状态提交保留备注并提示刷新详情，不能自动重试转换。完全刷新页面会丢失尚未提交的内存草稿；同一学生的相同待处理业务内容仍受服务端重复检查保护。旧 localStorage 不迁移、不删除。M04 Pilot 页面不展示旧 Mock 报修，行政和其他模块仍是旧 Mock。
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
@@ -32,7 +32,7 @@ node --check dist/repair-pilot.js
 node --test tests/*.test.mjs
 ```
 
-回退：停止 Python 服务，运行原 `node server.mjs`，打开不带 `backend=pilot` 的 URL。保留数据库和 localStorage；不需要覆盖文件、重置 Git 或删除数据。这套本地单进程演示会话不是生产认证；没有生产部署、真实校园账号、在线 AI、自动派单或其他模块后端。验收证据见 docs/handoffs/S1-M04.md。
+回退：停止 Python 服务，运行原 `node server.mjs`，打开不带 `backend=pilot` 的 URL。保留数据库和 localStorage；不需要覆盖文件、重置 Git 或删除数据。这套本地单进程演示会话不是生产认证；没有生产部署、真实校园账号、在线 AI、自动派单或其他模块后端。后端证据见 docs/handoffs/S1-M04.md；正式页面整合证据见 docs/handoffs/S1-UI-01.md。
 
 ## 运行
 1. 解压源代码包，双击 Windows 下的 Start-SmartCampus.cmd；也可以在项目目录运行 node server.mjs。

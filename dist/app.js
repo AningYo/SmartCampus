@@ -11,7 +11,7 @@ let storage;
 try { storage = window.localStorage; } catch { storage = { getItem:() => null, setItem:() => { throw new Error('Local storage unavailable'); } }; }
 let state = loadState(storage);
 const backendPilot = new URLSearchParams(location.search).get('backend') === 'pilot';
-const repairPilot = backendPilot ? createRepairPilot({ render, notify:toast, openDialog, closeDialog, student }) : null;
+const repairPilot = backendPilot ? createRepairPilot({ render, notify:toast, openDialog:content => { closeMenu(); openDialog(content); }, closeDialog, student, navigate }) : null;
 let route = 'home';
 let queryText = '', intentResult = null, repairDraft = null, adminDraft = null;
 let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus = 'all';
@@ -92,11 +92,12 @@ function header() {
   $('#navigation').innerHTML = nav.map(([id, label]) => '<a class="nav-link ' + (route === id ? 'active' : '') + '" href="#' + id + '"' + (route === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
   $('#avatar').textContent = staff ? '工' : '林';
   $('#user-label').textContent = staff ? '工作人员' : '林同学';
-  $('#profile-menu').innerHTML = '<div class="menu-person"><strong>' + (staff ? '工作人员 · 演示角色' : student.name + ' · 演示学生') + '</strong><p>' + (staff ? '维修处理与材料审核 · 无真实权限系统' : student.major + '<br>' + student.number) + '</p></div>' +
-    '<button class="menu-item" data-action="role">' + icon('users') + (staff ? '切换到学生端' : '切换到工作人员演示') + '</button>' +
+  $('#profile-menu').innerHTML = '<div class="menu-person"><strong>' + (staff ? '工作人员 · 演示角色' : student.name + ' · 演示学生') + '</strong><p>' + (staff ? (backendPilot ? '维修视图 · 报修权限由演示会话校验' : '维修处理与材料审核 · 无真实权限系统') : student.major + '<br>' + student.number) + '</p></div>' +
+    '<button class="menu-item" data-action="role">' + icon('users') + (staff ? '切换到学生端' : backendPilot ? '切换到工作人员视图' : '切换到工作人员演示') + '</button>' +
     '<button class="menu-item" data-action="about">' + icon('info') + '支持范围与演示说明</button>' +
-    '<button class="menu-item" data-action="failure">' + icon('alert') + (failNext ? '已启用：下次提交失败（点击关闭）' : '演示一次提交失败') + '</button>' +
-    '<button class="menu-item danger" data-action="reset">' + icon('refresh') + (backendPilot ? '重置旧 Mock 数据（不含服务端工单）' : '重置演示数据') + '</button>';
+    '<button class="menu-item" data-action="failure">' + icon('alert') + (backendPilot ? '旧 Mock 提交失败演示：' : '') + (failNext ? '已启用：下次提交失败（点击关闭）' : '演示一次提交失败') + '</button>' +
+    '<button class="menu-item danger" data-action="reset">' + icon('refresh') + (backendPilot ? '重置旧 Mock 数据（不含服务端工单）' : '重置演示数据') + '</button>' +
+    (backendPilot ? '<button class="menu-item" data-action="pilot-settings">' + icon('users') + '本地演示设置</button>' : '');
 }
 function navigate(next) { if (location.hash.slice(1) === next) render(); else location.hash = next; }
 function taskRows(tasks, compact = false, variant = 'default') {
@@ -142,14 +143,14 @@ function learning() {
     '<div id="task-list">' + taskRows(tasks,false,'learning') + '</div><p class="learning-list-note">点击任务查看详情 · 完成状态仅用于演示</p></section><section class="surface panel-pad"><div class="panel-head"><div><h2>课程状态</h2><p>点击课程展开建议与测验记录</p></div></div>' + courseRows(undefined,'learning') + '<div class="rule-note">' + icon('info') + '<strong>提醒规则</strong><br>成绩低于 60 分时提醒关注。48 小时内截止且未完成的任务标记临期，不涉及自动预测。</div></section></div></div>';
 }
 function repairPage() {
-  if (backendPilot) return pageTitle('M04 / Backend Pilot','寝室报修 · 后端试点','普通表单、确认提交与人工处理；不接入在线 AI。') + repairPilot.pageHTML(false);
+  if (backendPilot) return repairPilot.pageHTML(false);
   return pageTitle('Dormitory / 02','把故障交给我们。','一句描述，整理成一张工单。确认之后才会提交。', '<span class="badge">寝室设施</span>') +
     '<div class="flow-layout"><section class="flow-main"><div class="steps"><div class="step current"><span>1</span><span>描述故障</span></div><span class="step-line"></span><div class="step ' + (repairDraft ? 'current' : '') + '"><span>2</span><span>确认信息</span></div><span class="step-line"></span><div class="step"><span>3</span><span>查看进度</span></div></div>' +
     (repairDraft ? repairForm() : '<form class="surface flow-intro" id="repair-describe"><div class="form-heading"><span class="service-icon">' + icon('tool') + '</span><div><h2>哪里需要维修？</h2><p>' + ai('信息提取') + ' 使用预设规则识别设备与故障</p></div></div><label class="field" for="repair-description-input"><span>描述设备和故障</span><textarea class="input" id="repair-description-input" name="description" maxlength="500" required placeholder="例如：南湖 3 栋 512 寝室的空调不制冷了"></textarea></label><div class="info-note">' + icon('info') + '<p>默认带入你的寝室 <strong>' + student.dorm + '</strong>，提交前仍可修改。</p></div><button class="btn primary" type="submit">' + icon('spark') + '整理报修信息</button><div class="field-message" id="repair-describe-error" role="alert"></div></form>') +
     '</section><aside class="context-aside"><h3>简单，也有边界</h3><div class="aside-item">' + icon('shield') + '<div><strong>你确认，才提交</strong><p>智能入口只整理信息，不代替你执行操作。</p></div></div><div class="aside-item">' + icon('tool') + '<div><strong>支持寝室设施</strong><p>空调、照明、水电、网络及其他寝室故障。暂不支持教室、实验室报修。</p></div></div><div class="aside-item">' + icon('clock') + '<div><strong>进度随时可见</strong><p>工作人员在演示工作台更新状态后，这里会同步显示。</p><a class="text-link" href="#progress">查看已有工单 ' + icon('chevron') + '</a></div></div></aside></div>';
 }
 function repairForm() {
-  if (backendPilot) return repairPilot.pageHTML(false);
+  if (backendPilot) return '<div class="m04-shell">' + repairPilot.formHTML() + '</div>';
   const d = repairDraft;
   return '<form class="surface" id="repair-form"><div class="form-section"><div class="form-heading"><span class="service-icon">' + icon('tool') + '</span><div><h2>确认报修信息</h2><p>' + ai('信息提取') + ' 已提取字段，请核对并补充</p></div></div><div class="field-grid"><div class="field"><label for="repair-device">故障设备</label><select class="input" id="repair-device" name="device">' + devices.map(v => '<option' + (v === d.device ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div><div class="field"><label for="repair-location">寝室地点 <span class="badge">可编辑</span></label><input class="input" id="repair-location" name="location" value="' + escape(d.location) + '" maxlength="60" required></div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" maxlength="500" required placeholder="请补充具体的故障现象">' + escape(d.description) + '</textarea></div><div class="field full"><label for="repair-phone">联系电话</label><input class="input" id="repair-phone" name="phone" value="' + escape(d.phone) + '" inputmode="tel" maxlength="20" required><small>仅使用演示联系方式，不会发送短信或联系真实人员。</small></div></div><div class="field-message" id="repair-error" role="alert"></div></div><div class="form-foot"><span>提交后生成本地 Mock 工单</span><div class="form-buttons">' + button('取消','cancel-repair','ghost','type="button"') + '<button class="btn primary" type="submit" ' + (submitting ? 'disabled' : '') + '>' + (submitting ? '<span class="spinner"></span>' : '') + '确认报修</button></div></div></form>';
 }
@@ -176,7 +177,7 @@ function progressPage() {
     '<div class="toolbar"><div class="tabs" aria-label="事务筛选">' + [['all','全部'],['repair','维修工单'],['admin','行政申请']].map(([id,label]) => '<button class="tab ' + (recordFilter === id ? 'active' : '') + '" data-action="record-filter" data-value="' + id + '" aria-pressed="' + (recordFilter === id) + '">' + label + '</button>').join('') + '</div><label class="search-box">' + icon('search') + '<input id="record-search" aria-label="搜索事务" placeholder="搜索编号或材料名称" value="' + escape(recordSearch) + '"></label></div><div class="surface records" id="record-list">' + recordRows(filteredRecords()) + '</div>';
 }
 function staffPage() {
-  if (backendPilot && route === 'staff-repair') return pageTitle('M04 / Staff Backend Pilot','维修工单','服务端验证 Staff 会话及合法状态；页面角色切换不授予权限。') + repairPilot.pageHTML(true);
+  if (backendPilot && route === 'staff-repair') return repairPilot.pageHTML(true);
   const repair = route === 'staff-repair';
   const options = repair ? ['pending','working','done'] : ['review','returned','approved'];
   return pageTitle('Staff workspace',repair ? '维修工单' : '行政申请','统一工作人员演示 · 所有变更都会同步到学生端。',button(icon('users') + '返回学生端','role','secondary sm')) +
@@ -271,7 +272,7 @@ async function runQuery(text, target = 'home') {
 }
 function openDialog(content) {
   const dialog = $('#dialog');
-  dialogOpener = document.activeElement;
+  if (!dialog.open || !dialog.querySelector('.m04-dialog')) dialogOpener = document.activeElement;
   $('#dialog-body').innerHTML = content;
   if (!dialog.open) dialog.showModal();
   motionEnter(dialog);
@@ -285,7 +286,14 @@ function closeDialog() {
   if (reduced.matches || !window.gsap) dialog.close();
   else gsap.to(dialog, { autoAlpha:0, y:5, duration:MOTION.panelExit, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });
 }
-$('#dialog').addEventListener('close', () => { if (dialogOpener?.isConnected) dialogOpener.focus(); else $('#main').focus({preventScroll:true}); });
+$('#dialog').addEventListener('close', () => {
+  const replacement = $('#dialog .m04-dialog') && dialogOpener?.dataset?.action === 'pilot-detail'
+    ? [...document.querySelectorAll('[data-action="pilot-detail"]')].find(el => el.dataset.id === dialogOpener.dataset.id) : null;
+  if (dialogOpener?.isConnected) dialogOpener.focus();
+  else if (replacement) replacement.focus();
+  else if ($('#dialog .m04-dialog') && dialogOpener?.id && document.getElementById(dialogOpener.id)) document.getElementById(dialogOpener.id).focus();
+  else $('#main').focus({preventScroll:true});
+});
 $('#dialog').addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
 $('#dialog').addEventListener('click', event => {
   if (event.target !== $('#dialog')) return;
@@ -367,7 +375,7 @@ document.addEventListener('click', async event => {
     if (route !== 'home') { navigate('home'); await wait(0); }
     queryText = text; $('#intent-input').value = text;
     runQuery(text);
-  } else if (action === 'role') { closeMenu(); navigate(route.startsWith('staff') ? 'home' : 'staff-repair'); toast('已切换演示角色，使用同一套本地模拟数据。'); }
+  } else if (action === 'role') { closeMenu(); navigate(route.startsWith('staff') ? 'home' : 'staff-repair'); toast(backendPilot ? '已切换视图；报修权限仍以演示会话为准。' : '已切换演示角色，使用同一套本地模拟数据。'); }
   else if (action === 'task') taskDetail(id);
   else if (action === 'course') courseDetail(id);
   else if (action === 'toggle-task') { const t = state.tasks.find(x => x.id === id); t.done = !t.done; save(); closeDialog(); render(false); toast(t.done ? '演示任务已标记完成。' : '已恢复未完成状态。'); if (route === 'learning' && t.done) pixelFeedback($('.toast:last-child'), 'success'); }

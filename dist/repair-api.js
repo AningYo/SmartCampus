@@ -15,7 +15,10 @@ export async function pilotRequest(path, { body, fetcher = globalThis.fetch, sig
   if (!response.ok) {
     const message = typeof data.detail === 'string' ? data.detail
       : Array.isArray(data.detail) ? data.detail.map(e => `${e.loc?.at(-1) || '字段'}：${e.msg}`).join('；') : '报修请求未完成';
-    throw new Error(message);
+    const error = new Error(message);
+    error.status = response.status;
+    error.fields = Array.isArray(data.detail) ? data.detail.map(e => e.loc?.at(-1)).filter(Boolean) : [];
+    throw error;
   }
   return data;
 }
