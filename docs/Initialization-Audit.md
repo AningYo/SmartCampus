@@ -66,7 +66,7 @@
 - GitHub 已登录并通过 API 核验 AningYo；用户明确授权创建与上传。正式地址：https://github.com/AningYo/SmartCampus，私有，默认 main。
 - 原型的 11 个提交与 9 个设计标签全部保留上传。初始化管理提交 ca0d1a2ebefc4cb76e4e79306f829fe8cdd59309 同步到 main 与 develop；两分支已建立远程跟踪。
 - 初始化只变更管理文件：原 AGENTS.md 增补阶段与职责说明；新增文档、课程来源、4 个 Agent、忽略规则、PR 模板及检查工作流。git diff 7ee5eb9 HEAD -- dist tests server.mjs package.json README.md 无差异；原型目录依旧 main 干净。
-- 工作流 Prototype checks 已被 GitHub 识别为 active，Actions 权限 enabled=true；分别配置 Node 22 与 24 的已有语法／测试检查。云端运行结果尚待出现，不能以本机 38/38 代替 CI 通过。
+- 工作流 Prototype checks 已被 GitHub 识别为 active，Actions 权限 enabled=true；分别配置 Node 22 与 24 的已有语法／测试检查，并支持手动运行。对 512f5cc 的手动验证成功，两个矩阵任务均通过：[运行证据](https://github.com/AningYo/SmartCampus/actions/runs/37902455058)。该结果对应具体 CI 提交；之后仅更新报告，不冒充同一运行验证了后续文档提交。
 - 尝试 main 分支保护 API 返回 HTTP 403：需要 GitHub Pro 或将仓库公开。保持私有、不购买套餐；main/develop 当前 protected=false。PR 与独立 QA 是协作规则，尚未服务端强制。后续功能禁止据此直接推 main。
 - 4 个实际角色文件已复制并使用 Python tomllib 校验必需字段／名称；未启动角色加载验证，不宣称自动角色配置已启用。
 - 课程原 PDF 完整保存，SHA256：dddf554d3740a89180eb43f70e0f37d9acfc05f8196d17c2eb011f29e615eec5。
