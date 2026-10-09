@@ -220,3 +220,17 @@ node --test tests/*.test.mjs
 服务端默认15秒HTTP timeout／20秒整体上限、输出700 Tokens（可配置128–1024）、无自动重试；每Student每分钟10次／同Student1个与全服务2个并发。失败时只提示用户，普通表单不受限。更换供应商设 `SMARTCAMPUS_AI_PROVIDER=openai_compatible`、其HTTPS Base URL（含需要的/v1）、Model与 `SMARTCAMPUS_AI_API_KEY`；不发送DeepSeek专有thinking参数，需要另行兼容性验证。
 
 回退：不配置Key或显式选规则／普通表单，继续Sprint1闭环；不自动导入localStorage。代码回退用获批的任务提交revert，不删数据库、不清理Worktree。完整任务和待办见 `docs/tasks/S2-M04-AI.md`、`docs/handoffs/S2-M04-AI.md`。
+
+### S2-FIX-01：保存响应的离线回放
+
+独立修复Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/s2-fix-01-ai-validation` 从610ba73建立，不覆盖原Sprint2预览/Key/数据库。仅调整服务端校验和M04字段来源文字，无Prompt/依赖/业务契约/布局改动。确定性恢复字段标为“系统按明确原文提取”，不是模型重新提取或资料补全。
+
+Python3.12且已安装现有锁定依赖的环境中执行：
+
+```powershell
+Set-Location C:\Users\77259\Documents\SmartCampus-worktrees\s2-fix-01-ai-validation
+# 可复用已有Sprint2解释器；不会读取该Worktree的本地Key。
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.replay_ai
+```
+
+命令仅回放 `tests/fixtures/repair_ai_saved_outputs.json` 中原24条真实合成响应，对照原校验和当前校验，写入被忽略的 `backend/.runtime/ai-fix-replay.json`；不加载AI配置、不调用供应商、不打开业务SQLite、不改变原始样本和历史报告。模型原始质量、校验后质量与最终可提交性分别记录；“字段通过”仍必须编辑核对并明确确认，不会自动创建工单。观察指标不是新的人工评分或生产准确率，见 `docs/evaluation/S2-FIX-01.md`。最终验收/合并仍待PO。

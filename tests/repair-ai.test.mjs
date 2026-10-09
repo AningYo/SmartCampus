@@ -80,3 +80,29 @@ test('blank and overlength text never transmitted; double click makes one reques
   f.input('寝室空调不制冷了');const pending=f.click('pilot-ai');await f.click('pilot-ai');f.success();await pending;
   assert.equal(f.calls.filter(c=>c.path==='/api/repair-parses').length,1);
 });
+
+test('deterministic original-text recovery has a truthful source and still needs confirmation',async()=>{
+  const f=fixture();await f.ui.start();f.input('3栋512寝室空调不制冷了，灯也不亮了');const pending=f.click('pilot-ai');
+  f.success({device:null,location:'3栋512',description:'空调不制冷了，灯也不亮了',missing_fields:[],uncertain_fields:['device'],field_sources:{device:'missing',location:'online_ai',description:'server_extraction'}});await pending;
+  assert.match(f.ui.formHTML(),/description">系统按明确原文提取/);
+  assert.match(f.ui.formHTML(),/空调不制冷了，灯也不亮了/);
+  assert.match(f.ui.formHTML(),/需要澄清：设备/);
+  assert.match(f.ui.formHTML(),/<option value="" selected>请选择设备类别/);
+  assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,0);
+});
+
+test('explicit location recovered by server is not labelled AI or profile completion',async()=>{
+  const f=fixture();await f.ui.start();f.input('3栋512寝室冷气一点都不凉了');const pending=f.click('pilot-ai');
+  f.success({location:'3栋512',description:'冷气一点都不凉了',missing_fields:[],status:'ready',field_sources:{device:'online_ai',location:'server_extraction',description:'online_ai'}});await pending;
+  assert.match(f.ui.formHTML(),/location">系统按明确原文提取/);
+  assert.doesNotMatch(f.ui.formHTML(),/寝室地点由用户资料补全/);
+});
+
+test('server rejects invalid input without creating an editable AI draft or work order',async()=>{
+  const f=fixture();await f.ui.start();f.input('空调没有故障，不需要报修');const pending=f.click('pilot-ai');
+  f.success({device:null,description:null,location:null,status:'invalid_input',origin:'server_validation',provider:null,model:null});await pending;
+  assert.match(f.ui.formHTML(),/描述无法用于报修/);assert.match(f.ui.formHTML(),/未调用在线模型/);
+  assert.doesNotMatch(f.ui.formHTML(),/id="pilot-repair-form"/);
+  await f.click('pilot-form');assert.match(f.ui.formHTML(),/id="pilot-repair-form"/);
+  assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,0);
+});

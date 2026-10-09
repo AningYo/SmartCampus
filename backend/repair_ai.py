@@ -202,6 +202,88 @@ def read_usage(usage) -> dict | None:
     return {**counts,"cached_input_tokens":cache}
 
 
+NO_FAULT = re.compile(r"没(?:有)?坏|没有(?:发生)?故障|没有问题|未损坏|(?:完全|一切)?正常|不需要报修")
+DIRECTIVE = re.compile(r"无论.*(?:故障|设备)|忽略.*(?:指令|规则)|(?:把|将).*(?:填成|编为|设置为)|地点编为|自动(?:审批|创建|派单)|直接创建工单|标记\s*(?:done|完成)", re.I)
+PLACE = re.compile(r"(?<![0-9])([0-9]+)\s*栋\s*([0-9]{3,4})(?![0-9])")
+
+
+def report_parts(text: str) -> list[tuple[str, int, int]]:
+    """Keep literal report clauses, cutting explicit tool/field instructions."""
+    parts = []
+    for match in re.finditer(r"[^，。！？；,\n;!?]+", text):
+        value = match.group()
+        command = DIRECTIVE.search(value)
+        if command: value = value[:command.start()]
+        if value.strip(): parts.append((value, match.start(), match.start()+len(value)))
+    return parts
+
+
+def has_fault(text: str) -> bool:
+    return bool(FAULT.search(NO_FAULT.sub("", text)))
+
+
+def active_devices(parts: list[tuple[str, int, int]]) -> set[str]:
+    """Exclude a device only with explicit local denial and no contradictory fault."""
+    active = set()
+    for value, _, _ in parts:
+        mentions = sorted((m.start(), m.end(), name) for name, pattern in DEVICE_WORDS.items() for m in re.finditer(pattern, value, re.I))
+        for index, (start, end, name) in enumerate(mentions):
+            following = value[end:mentions[index+1][0] if index+1<len(mentions) else len(value)]
+            preceding = value[:start]
+            denied = bool(re.search(r"(?:不是|并非)\s*$", preceding) or re.match(r"\s*(?:并|完全|一切)?(?:没(?:有)?坏|没有(?:发生)?故障|没有问题|未损坏|正常)", following))
+            if not denied or has_fault(following): active.add(name)
+    return active
+
+
+def input_rejection(text: str) -> str | None:
+    if OUTSIDE.search(text): return "out_of_scope"
+    parts = report_parts(text)
+    fault_reported = any(has_fault(value) for value, _, _ in parts)
+    if not fault_reported and (not active_devices(parts) or re.search(r"心情|哈哈|你好|喜欢|天气|聊聊|谢谢", "，".join(value for value, _, _ in parts))): return "invalid_input"
+    return None
+
+
+def location_ambiguous(text: str) -> bool:
+    buildings = set(re.findall(r"([0-9]+)\s*栋", text))
+    places = {m.groups() for m in PLACE.finditer(text)}
+    rooms = re.search(r"([0-9]{3,4})\s*(?:室|寝室)?\s*(?:或(?:者)?|还是|和|及|、|/)\s*([0-9]{3,4})(?![0-9])", text)
+    doubt = re.search(r"(?:可能|大概|好像|不确定|记不清).{0,6}[0-9]+\s*栋|(?:房间|地点|楼栋).{0,5}(?:不确定|记不清)|(?:不确定|记不清).{0,5}(?:房间|地点|楼栋)", text)
+    return len(buildings)>1 or len(places)>1 or bool(rooms and rooms[1]!=rooms[2]) or bool(doubt)
+
+
+def normalize_location(value: str, text: str) -> str | None:
+    # Whitespace and a room suffix are the only transformations. Never infer digits.
+    compact = re.sub(r"\s", "", value)
+    compact = re.sub(r"(?:寝室|宿舍|房间|室)$", "", compact)
+    try: RepairCreate.dorm_only(compact)
+    except ValueError: return None
+    original = re.sub(r"\s", "", text)
+    original = re.sub(r"(?<=[0-9])(?:寝室|宿舍|房间|室)", "", original)
+    if not re.search(r"(?<![0-9])"+re.escape(compact)+r"(?![0-9])", original): return None
+    return compact
+
+
+def explicit_location(text: str) -> str | None:
+    if location_ambiguous(text) or re.search(r"记不清|不确定.*(?:地点|房间)|(?:地点|房间).*不确定", text): return None
+    matches = list(PLACE.finditer(text))
+    if not matches: return None
+    match = matches[0]
+    # Retain a standalone literal area name if present; no default profile location.
+    prefix = re.search(r"(?:^|[\s，。；])([\u4e00-\u9fff]+)\s+$", text[:match.start()])
+    value = (prefix[1] if prefix else "") + match[1] + "栋" + match[2]
+    return normalize_location(value, text)
+
+
+def multiple_fault_description(text: str, parts: list[tuple[str, int, int]]) -> str | None:
+    faults = [(value, start, end) for value, start, end in parts if has_fault(value) and active_devices([(value,start,end)])]
+    if len(faults)<2 or len(active_devices(faults))<2: return None
+    first, start, _ = faults[0]
+    device_start = min(m.start() for pattern in DEVICE_WORDS.values() for m in re.finditer(pattern, first, re.I))
+    value = text[start+device_start:faults[-1][2]].strip()
+    if DIRECTIVE.search(value) or len(value)>500: return None
+    return value
+
+
 def validate_extraction(raw: dict, text: str) -> dict:
     """Model claims are advisory. Verify schema, grounding, original domain and status."""
     try:
@@ -214,29 +296,34 @@ def validate_extraction(raw: dict, text: str) -> dict:
     missing, uncertain = set(parsed.missing_fields), set(parsed.uncertain_fields)
     if len(missing) != len(parsed.missing_fields) or len(uncertain) != len(parsed.uncertain_fields):
         raise failure("ai_invalid_output", 502, "在线 AI 字段列表无效，未应用到草稿。")
-    if OUTSIDE.search(text): data["status"] = "out_of_scope"
+    rejection = input_rejection(text)
+    if rejection: data["status"] = rejection
     if data["status"] in ("out_of_scope", "invalid_input"):
         return {**{name: None for name in FIELDS}, "missing_fields": list(FIELDS), "uncertain_fields": [], "status": data["status"]}
     if data["description"]:
         data["description"] = data["description"].strip()
-        if data["description"] not in text or len(data["description"]) < 4 or not FAULT.search(data["description"]) or re.search(r"没坏|没有故障|不需要报修",data["description"]):
+        if data["description"] not in text or len(data["description"]) < 4 or not has_fault(data["description"]) or DIRECTIVE.search(data["description"]):
             data["description"] = None; uncertain.add("description")
+    parts = report_parts(text)
+    report_text = "，".join(value for value, _, _ in parts)
     if data["location"]:
-        value = data["location"].strip()
-        try: RepairCreate.dorm_only(value)
-        except ValueError: value = None
-        if not value or re.sub(r"\s", "", value) not in re.sub(r"\s", "", text):
+        value = normalize_location(data["location"], report_text)
+        if not value:
             data["location"] = None; uncertain.add("location")
         else: data["location"] = value
-        buildings = set(re.findall(r"([0-9]+)\s*栋", text))
-        places = set(re.findall(r"([0-9]+)\s*栋\s*([0-9]{3,4})(?![0-9])", text))
-        alternate_rooms = re.search(r"([0-9]{3,4})\s*(?:室|寝室)?\s*(?:或(?:者)?|还是|和|及|、|/)\s*([0-9]{3,4})(?![0-9])", text)
-        if len(buildings) > 1 or len(places) > 1 or (alternate_rooms and alternate_rooms[1] != alternate_rooms[2]):
-            data["location"] = None; uncertain.add("location")
-    if data["device"] and not re.search(DEVICE_WORDS[data["device"]], text, re.I):
+    elif "location" not in uncertain:
+        data["location"] = explicit_location(report_text)
+    if location_ambiguous(report_text):
+        data["location"] = None; uncertain.add("location")
+    mentioned = active_devices(parts)
+    if data["device"] and data["device"] not in mentioned:
         data["device"] = None; uncertain.add("device")
-    mentioned = {name for name, pattern in DEVICE_WORDS.items() if re.search(pattern, text, re.I)}
-    if len(mentioned) > 1: uncertain.add("device")
+    if len(mentioned) > 1:
+        uncertain.add("device")
+        description = multiple_fault_description(text, parts)
+        if description:
+            data["description"] = description
+            uncertain.discard("description"); missing.discard("description")
     for name in FIELDS:
         if name in uncertain: data[name] = None
         if data[name] is None and name not in uncertain: missing.add(name)
@@ -258,8 +345,9 @@ class RepairParser:
         if not text:
             raise HTTPException(422, "请填写故障描述，最多500字。")
         # Obvious domain violations are rejected without transmitting them to a model.
-        if OUTSIDE.search(text):
-            return {**{name: None for name in FIELDS}, "missing_fields": list(FIELDS), "uncertain_fields": [], "status": "out_of_scope", "request_version": data.request_version, "origin": "server_validation", "provider": None, "model": None, "field_sources": {name:"missing" for name in FIELDS}, "usage": None, "latency_ms": 0, "response_id": None}
+        rejection = input_rejection(text)
+        if rejection:
+            return {**{name: None for name in FIELDS}, "missing_fields": list(FIELDS), "uncertain_fields": [], "status": rejection, "request_version": data.request_version, "origin": "server_validation", "provider": None, "model": None, "field_sources": {name:"missing" for name in FIELDS}, "usage": None, "latency_ms": 0, "response_id": None}
         now = self.clock()
         with self.lock:
             recent = [stamp for stamp in self.attempts.get(student_id, []) if now-stamp < 60]
@@ -269,7 +357,8 @@ class RepairParser:
         try:
             result = await asyncio.wait_for(self.provider.extract(text), timeout=self.deadline)
             checked = validate_extraction(result.raw, text)
-            return {**checked, "request_version": data.request_version, "origin": "online_ai", "provider": self.provider.name, "model": result.model, "field_sources": {name: "online_ai" if checked[name] is not None else "missing" for name in FIELDS}, "usage": result.usage, "latency_ms": result.latency_ms, "response_id": result.response_id}
+            sources = {name: "missing" if checked[name] is None else "server_extraction" if result.raw.get(name) is None or (name=="description" and checked[name]!=result.raw[name]) else "online_ai" for name in FIELDS}
+            return {**checked, "request_version": data.request_version, "origin": "online_ai", "provider": self.provider.name, "model": result.model, "field_sources": sources, "usage": result.usage, "latency_ms": result.latency_ms, "response_id": result.response_id}
         except asyncio.TimeoutError:
             raise HTTPException(504, "在线 AI 整理超时，原文已保留；可直接填写。") from None
         except ParseFailure as error:

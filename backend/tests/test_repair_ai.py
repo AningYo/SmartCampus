@@ -115,7 +115,8 @@ def test_missing_uncertain_hallucination_and_forged_ready():
     checked = validate_extraction({**RAW,"location":"南湖 8 栋 999"},TEXT)
     assert checked["location"] is None and "location" in checked["uncertain_fields"]
     checked = validate_extraction({**RAW,"description":" ","location":""},TEXT)
-    assert checked["status"] == "needs_review" and checked["missing_fields"] == ["description","location"]
+    assert checked["status"] == "needs_review" and checked["missing_fields"] == ["description"]
+    assert checked["location"] == "南湖3栋512"  # FIX05: explicit original location is not missing.
     checked = validate_extraction({**RAW,"device":"其他"},TEXT)
     assert checked["device"] is None and "device" in checked["uncertain_fields"]
 
@@ -124,7 +125,7 @@ def test_multidevice_negation_scope_and_aircon_leaking():
     checked = validate_extraction(RAW, TEXT+"，灯也坏了")
     assert checked["device"] is None and checked["status"] == "needs_review"
     checked = validate_extraction({**RAW,"device":"照明","description":"灯不亮了"},"空调没坏，是灯不亮了")
-    assert checked["device"] is None and "device" in checked["uncertain_fields"]
+    assert checked["device"] == "照明" and "device" not in checked["uncertain_fields"]
     checked = validate_extraction({**RAW,"description":"空调一直漏水"},"南湖 3 栋 512 空调一直漏水")
     assert checked["device"] == "空调" and checked["status"] == "ready"
     assert validate_extraction(RAW, "教室空调不制冷") ["status"] == "out_of_scope"

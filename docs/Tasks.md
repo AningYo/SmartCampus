@@ -4,6 +4,7 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
+| S2-FIX-01 | PO批准M04 AI地点规范化/否定纠正/输入状态/明确原文恢复，独立修复分支与Worktree；tasks/S2-FIX-01.md | 实施完成待精确SHA独立QA和PO验收；固定真实输出离线回放，无新增模型调用；Python143/JS64通过 |
 | S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | 无凭据代码e2541cd／独立本地QA PASS，Python73/JS61；真实API、人工样本／在线评测、在线QA与PO验收待完成；tasks/S2-M04-AI.md |
 | S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 已获PO最终验收，PR#1合并main 9b459ce；任务Worktree与数据库保留 |
 | S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | UI/UX与PO最终验收通过，与Sprint1经PR#1合并；JS50/Python23基线保留 |

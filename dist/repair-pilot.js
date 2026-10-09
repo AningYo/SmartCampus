@@ -4,7 +4,7 @@ import { escapeHTML as esc, icon, aiIdentity, button, statusBadge, emptyState } 
 
 const labels = { pending:'待受理', working:'维修中', done:'已完成' };
 const devices = ['空调','照明','水电','网络','其他'];
-const sourceLabels = {manual:'手工填写',profile:'用户资料补全',online_ai:'在线 AI 从原文提取',rule_simulation:'规则模拟提取',missing:'待补充'};
+const sourceLabels = {manual:'手工填写',profile:'用户资料补全',online_ai:'在线 AI 从原文提取',server_extraction:'系统按明确原文提取',rule_simulation:'规则模拟提取',missing:'待补充'};
 const fieldLabels = {device:'设备',description:'故障描述',location:'寝室地点'};
 const stamp = value => new Date(value).toLocaleString();
 const act = (label, action, kind = 'secondary', attrs = '') => button(label, action, kind, `type="button" ${attrs}`);
@@ -125,12 +125,13 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       if (!current() || result.request_version !== version) { parseNotice = '草稿或视图已变化，本次 AI 结果未应用。'; return; }
       if (['out_of_scope','invalid_input'].includes(result.status)) {
         error = result.status === 'out_of_scope' ? '目前仅支持学生寝室设施，请核对地点和故障。' : '描述无法用于报修，请补充具体故障或直接填写。';
-        parseNotice = result.origin === 'online_ai' ? '在线 AI 未提取有效草稿。' : '系统范围校验，未调用在线模型。'; return;
+        parseNotice = result.origin === 'online_ai' ? '在线 AI 未提取有效草稿。' : '系统输入与范围校验，未调用在线模型。'; return;
       }
       if (!['ready','needs_review'].includes(result.status) || result.origin !== 'online_ai' || (result.device !== null && !devices.includes(result.device)) || !Array.isArray(result.missing_fields) || !Array.isArray(result.uncertain_fields) || [result.description,result.location].some(v => v !== null && typeof v !== 'string')) throw new Error('解析结果无效，原文已保留，请直接填写。');
       const parsed = {device:result.device || '',location:result.location || student.dorm,description:result.description || text};
       draft = {...draft,...parsed};
       sources = {...sources,device:result.device ? 'online_ai' : 'missing',location:result.location ? 'online_ai' : 'profile',description:result.description ? 'online_ai' : 'manual'};
+      for (const name of ['device','location','description']) if (result[name] && result.field_sources?.[name] === 'server_extraction') sources[name] = 'server_extraction';
       const missing = result.missing_fields.map(n => fieldLabels[n]).filter(Boolean), uncertain = result.uncertain_fields.map(n => fieldLabels[n]).filter(Boolean);
       parseNotice = `在线 AI 已整理（${result.model || result.provider || '在线模型'}），请核对。${missing.length ? '原文缺少：' + missing.join('、') + '。' : ''}${uncertain.length ? '需要澄清：' + uncertain.join('、') + '。' : ''}${!result.location ? '寝室地点由用户资料补全，并非 AI 提取。' : ''}`;
       invalidateParse(); phase = 'form'; confirmed = null; requestId = null;
