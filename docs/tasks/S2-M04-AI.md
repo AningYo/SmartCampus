@@ -2,7 +2,7 @@
 
 状态：2026-10-09 Product Owner 本会话正式批准，实施中；主协调者为唯一主要代码实施者，独立 QA 只读审查。没有合并或启动其他模块的授权。
 
-阶段更新：无凭据实现完成，独立QA精确代码 `e2541cd80c571fb2a337683ff9f4652f70deefd8` 本地PASS，Python73/JS61。固定24条规则基线已跑，人工gold复核／真实DeepSeek成功／在线对比／费用实录／在线QA／PO验收待办；不将本地测试写成Sprint2完成，下一步需PO自行本机配置Key。
+阶段更新（2026-10-10）：配置增量精确代码 `39963da4fe4bf83a81d5c9f21647f99bf1c4a870` 独立QA PASS，Python103/JS61。用户授权本地凭据已用于真实DeepSeek单条成功、同批24条在线对比及浏览器在线AI→确认创建→Staff受理/完成→Student查询；报告保留真实response_id、Tokens和估算费用。独立QA另已重算在线报告并只读核对截图/数据库，证据内部一致性PASS；追加真实API前后全行一致快照，不把审图写成QA亲自操作。人工gold复核及PO最终验收待办，不宣布Sprint2通过，不push/PR/merge。
 
 2026-10-09补充授权CFG01–CFG03（本会话，输入SHA88bfaca）：持久本地YAML、环境变量>YAML>非敏感默认、明确脱敏错误及必要测试；新增允许`.gitignore`、`backend/config.example.yml`、`backend/repair_ai_config.py`、`backend/requirements.txt`仅锁PyYAML、`backend/tests/conftest.py`仅隔离配置／网络、`backend/tests/test_repair_ai_config.py`及README／本任务交接。沿用当前Sprint2分支／Worktree作为增量收尾，不新建独立Sprint。用户随后明确授权使用其提供的Key，只能写本Worktree被忽略的`backend/config.local.yml`，若存在不得覆盖，不把密钥作为源码默认值；自动测试不读取真实本地配置。通过后继续真实DeepSeek验证，不扩大页面或业务接口，真实失败如实报告。
 
@@ -16,9 +16,9 @@
 
 禁止修改 backend/store.py、backend/schemas.py 的既有业务契约、旧 backend/tests/test_repairs.py、其他五模块、首页/导航视觉、共享组件/令牌/动效、Sites配置；不引入RAG、Agent框架、向量库、不迁移用户数据；不提交密钥、运行演示码、数据库、环境。
 
-实现接口：POST /api/repair-parses，Student会话、同源JSON，输入 text + request_version；结果上述六字段，附可信来源／供应商模型／版本及只含计量的元数据。它不是 POST /api/repairs 的替代，解析模块不接触 RepairStore。2026-10-09 PO 明确改选 DeepSeek 官方 API、deepseek-flash、非思考模式。采用 OpenAI 格式 Chat Completions、JSON Object；它不是服务端 JSON Schema 保证，应用端必须做严格 Pydantic 和业务校验。当前工程没有 OpenAI SDK，复用已锁定 HTTPX，不新增依赖；协议适配器可替换。无工具、无自动重试，API Key只读服务端环境变量。官方依据：https://api-docs.deepseek.com/guides/json_mode/ 与 https://api-docs.deepseek.com/guides/thinking_mode/（2026-10-09核对）。
+实现接口：POST /api/repair-parses，Student会话、同源JSON，输入 text + request_version；结果上述六字段，附可信来源／供应商模型／版本及只含计量的元数据。它不是 POST /api/repairs 的替代，解析模块不接触 RepairStore。2026-10-09 PO 明确改选 DeepSeek 官方 API、deepseek-flash、非思考模式。采用 OpenAI 格式 Chat Completions、JSON Object；它不是服务端 JSON Schema 保证，应用端必须做严格 Pydantic 和业务校验。当前工程没有 OpenAI SDK，模型调用复用已锁定 HTTPX；本地配置仅新增PyYAML6.0.3，无新框架。无工具、无自动重试，API Key只读服务端环境或被忽略的本地YAML。官方依据：https://api-docs.deepseek.com/guides/json_mode/ 与 https://api-docs.deepseek.com/guides/thinking_mode/（2026-10-09核对）。
 
-前置与限制：PO 当前只有 ChatGPT Plus、没有 DeepSeek Key，明确要求先完成无凭据实现与自动测试，需要真实调用时再通知。真实在线成功和模型对比待其本机配置后实跑，不能用注入结果替代；未完成前不得宣称 Sprint 2 通过验收。测试集预标注由实施者拟定，必须标明人类复核情况，不将Agent标注冒充人工已批准金标准。
+前置与限制：最初要求先完成无凭据实现；随后PO明确授权暂存和使用其提供的Key，后续真实在线测试默认使用本Worktree本地YAML，自动测试保持隔离。真实成功和对比已实跑，但样本为实施者预标注、human_reviewed=false，不能称人工已批准金标准；PO验收尚未完成。
 
 验收：旧JS50/Python23全部保留通过；新增真实HTTP适配器MockTransport故障／服务端校验及无业务写入证据；异步JS延迟响应编辑／身份／视图切换负例；三尺寸及Student→Staff→Student回归；至少一次真实模型成功、固定样本在线对比及费用实录；精确提交独立QA，PO最终验收另行处理。没有凭据时仅在线部分待验证，明确报告阻塞。
 

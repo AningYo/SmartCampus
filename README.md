@@ -136,10 +136,10 @@ node --test tests/*.test.mjs
 不得把智能入口扩成可自主审批、派单或任意写数据库的 Agent。
 
 ## 本阶段未做
-生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。Sprint 2 已增加在线解析适配器，真实供应商调用／模型评测仍待凭据验证，不能视为已验收真实 LLM 能力。
+生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。Sprint 2 已实测DeepSeek在线解析及固定样本对比，样本人工复核与PO最终验收尚待完成，不能视为已验收真实LLM能力。
 减少动态效果的系统偏好已支持；没有完整屏幕阅读器、旧浏览器、真实低端设备性能审计。
 
-## Sprint 2：M04 在线解析（无凭据阶段，未通过最终验收）
+## Sprint 2：M04 在线解析（本地配置与真实验证，未通过最终验收）
 
 DeepSeek 官方 `deepseek-flash`，关闭思考模式、JSON Object 输出。仍需 Pydantic＋业务白名单校验；不是模型自行授予权限。`POST /api/repair-parses` 只返回六字段草稿及可信来源／请求版本／计量，不访问业务库；`POST /api/repairs` 与 Staff `pending→working→done` 保持 Sprint1 原契约和确认步骤。用户主动选择在线AI、规则模拟或手工；失败保留原文，不自动切换或提交。旧Mock模式不接入在线AI。
 
@@ -211,11 +211,11 @@ try {
 .\.venv\Scripts\python.exe -m pytest backend/tests -q
 node --test tests/*.test.mjs
 .\.venv\Scripts\python.exe -m backend.evaluate_ai
-# 下行是实际付费调用；仅在本机已配置Key、通知PO并复核样本后显式执行。
+# 下行是实际付费调用，仅在本机已配置Key且获得调用授权时显式执行；未复核样本只能用于暂定观察。
 .\.venv\Scripts\python.exe -m backend.evaluate_ai --live --limit 24
 ```
 
-默认评测只跑24条固定合成样本的实际旧规则，不调用供应商。样本当前为实施者预标注、待人工复核。在线原始结果和应用校验结果分开，报告位于被忽略的 `backend/.runtime/ai-evaluation.json`；不存Key／真实用户数据。真实成功、延迟、失败率、实际Tokens与费用均待实跑；不得用故障注入测试宣称在线验收通过。
+默认评测只跑24条固定合成样本的实际旧规则，不调用供应商。样本当前为实施者预标注、待人工复核。在线原始结果和应用校验结果分开，报告位于被忽略的 `backend/.runtime/ai-evaluation.json`；不存Key／真实用户数据。2026-10-10已按授权实跑单条smoke、24条在线对比及独立4196端口完整浏览器报修旅程；固定24条模型合法结构24/24，8656 Tokens，平均1062ms，估算USD0.001258–0.002516（仅该批、不等于账单）。精确SHA、指标局限和证据路径见 `docs/evaluation/S2-M04-AI.md`。故障注入与真实验证分开，未宣称Sprint2通过。
 
 服务端默认15秒HTTP timeout／20秒整体上限、输出700 Tokens（可配置128–1024）、无自动重试；每Student每分钟10次／同Student1个与全服务2个并发。失败时只提示用户，普通表单不受限。更换供应商设 `SMARTCAMPUS_AI_PROVIDER=openai_compatible`、其HTTPS Base URL（含需要的/v1）、Model与 `SMARTCAMPUS_AI_API_KEY`；不发送DeepSeek专有thinking参数，需要另行兼容性验证。
 
