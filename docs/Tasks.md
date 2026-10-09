@@ -5,7 +5,7 @@
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
 | S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 自动测试及 PO 手动后端功能验收通过；基准 ba97b0d，未合并 |
-| S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | 本会话 PO 正式批准；实现与浏览器验证完成，待独立 QA、UI/UX 与 PO 验收；未合并 |
+| S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | 实现、浏览器验证与独立 QA PASS（9c49ebd）；JS50/Python23；待 UI/UX 与 PO 验收，未合并 |
 
 | ID | 顺序、负责人 | 验收要求 | 状态 |
 |---|---|---|---|
