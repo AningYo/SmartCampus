@@ -6,7 +6,8 @@
 dist/components.js：
 - icon(name)：普通线性图标及紧凑像素星芒；保留原始 SVG 输出。
 - ai(label)：明确 AI 文本 + 紧凑签名，兼容旧业务页。
-- aiIdentity()：提取首页 B 使用的完整 AI 签名与名称，输出与原首页一致；页面决定材质而非重画图形。
+- aiIdentity()：保留首页 B 的像素签名，按负责人批准精简为“校园助手 + AI”；首页与学业页共用，不叠加重复品牌名或副标题。页面决定材质而非重画图形。
+- mark.svg：导航与 favicon 共用像素树苗，32 网格、浅绿圆角底座、少量绿色阶梯叶片；不是 AI 图标，智能功能仍使用原有像素星芒。
 - button(label, action, classes, attrs)：保留 data-action 与调用方式；label / attrs 为可信模板，动态文本必须 escapeHTML，不传未经转义的用户输入。
 - statusBadge(status, states)：状态文字与语义色，使用传入的原状态映射，不拥有业务逻辑。
 - filterTabs(items, selected, action, label)：统一 aria-pressed 与既有 data-action 筛选接口。

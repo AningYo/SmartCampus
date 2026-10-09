@@ -8,7 +8,9 @@ test('AI 签名保持已认可首页的网格、粒子与明确 AI 名称', () =
   const html = aiIdentity();
   assert.ok(html.includes('viewBox="0 0 24 24"'));
   assert.ok(html.includes('class="signature-grain"'));
-  assert.ok(html.includes('<strong>SmartCampus <span>AI</span></strong>'));
+  assert.ok(html.includes('<strong>校园助手 <span>AI</span></strong>'));
+  assert.ok(!html.includes('SmartCampus'));
+  assert.ok(!html.includes('从你的目标开始'));
   assert.ok(html.includes('aria-hidden="true"'));
   assert.ok(ai('查询').includes('AI · 查询'));
   assert.ok(icon('spark').includes('shape-rendering="crispEdges"'));

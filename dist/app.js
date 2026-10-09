@@ -15,8 +15,8 @@ let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus
 let failNext = false, queryVersion = 0, submitting = false, dialogOpener;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const homeMotion = createHomepageMotion(window.gsap);
-let homeLook = new URLSearchParams(location.search).get('look') === 'b' ? 'b' : 'a';
-let homeStatic = new URLSearchParams(location.search).get('motion') === 'off';
+const homeLook = 'b'; // Approved visual direction; legacy ?look=a links also render B.
+const homeStatic = new URLSearchParams(location.search).get('motion') === 'off';
 let lastPixelDetail = -Infinity;
 let pageContext;
 const pixelEffects = new Set();
@@ -121,7 +121,7 @@ function home() {
     '<button class="attention-row" data-action="course" data-id="db"><span class="date-tile">' + icon('book') + '</span><span class="row-copy"><span class="row-title">数据库系统 · 留意课程进展</span><span class="row-subtitle" style="display:block">当前成绩 58 · 基于演示规则的提醒</span></span>' + icon('chevron') + '</button></div></section>' +
     '<section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ' + icon('chevron') + '</a></div><div class="surface activity-list">' +
     (active.length ? active.map(r => '<button class="activity-row" data-action="record" data-id="' + r.id + '"><span class="service-icon">' + icon(r.kind === 'repair' ? 'tool' : 'file') + '</span><span class="row-copy"><span class="row-title">' + escape(r.title) + '</span><span class="row-subtitle" style="display:block">' + r.id + ' · ' + escape(r.history.at(-1).note.length > 24 ? r.history.at(-1).note.slice(0,24) + '…' : r.history.at(-1).note) + '</span></span>' + badge(r.status) + '</button>').join('') : empty('inbox','暂无办理中的事务','有需要时，一句话开始。')) +
-    '</div></section></div><aside class="exploration-bar" aria-label="首页视觉探索设置"><span>首页风格探索 <small>同一产品 · 两种细节表达</small></span><div class="look-options" aria-label="风格选择"><button data-action="home-look" data-value="a" aria-pressed="' + (homeLook === 'a') + '">A · 轻盈</button><button data-action="home-look" data-value="b" aria-pressed="' + (homeLook === 'b') + '">B · 活力</button></div><button class="motion-preview" data-action="home-static" aria-pressed="' + homeStatic + '">静态预览</button><button class="motion-preview" data-action="home-replay"' + (homeStatic || reduced.matches ? ' disabled' : '') + '>重播动效</button></aside>';
+    '</div></section></div>';
 }
 function courseRows(filterId, variant = 'default') {
   return courses.filter(c => !filterId || c.id === filterId).map(c => {
@@ -350,20 +350,7 @@ document.addEventListener('click', async event => {
   const el = event.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const action = el.dataset.action, id = el.dataset.id;
-  if (action === 'home-look' || action === 'home-static') {
-    if (action === 'home-look') homeLook = el.dataset.value === 'b' ? 'b' : 'a';
-    else homeStatic = !homeStatic;
-    const url = new URL(location.href);
-    url.searchParams.set('look', homeLook);
-    if (homeStatic) url.searchParams.set('motion', 'off'); else url.searchParams.delete('motion');
-    history.replaceState(null, '', url);
-    render(false);
-    $('[data-action="' + action + '"]' + (action === 'home-look' ? '[data-value="' + homeLook + '"]' : ''))?.focus({preventScroll:true});
-  } else if (action === 'home-replay') {
-    homeMotion.start(homeLook, homeStatic);
-    pixelFeedback($('.intent-signature'));
-    $('#intent-input')?.scrollIntoView({block:'center',behavior:reduced.matches ? 'auto' : 'smooth'});
-  } else if (action === 'prompt') {
+  if (action === 'prompt') {
     const text = el.dataset.query;
     if (route !== 'home') { navigate('home'); await wait(0); }
     queryText = text; $('#intent-input').value = text;

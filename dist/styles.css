@@ -53,12 +53,6 @@ body[data-page="home"] .command:focus-within{box-shadow:0 0 0 3px #18795a0b,inse
 body[data-home-look="b"] .intent-signature{background:#e7f3ece0;border-color:#d7e8dc;color:#18795a;border-radius:11px}
 body[data-home-look="b"] .intent-signature::after{content:"";position:absolute;width:3px;height:3px;right:-4px;top:7px;background:#99bdaa;box-shadow:3px -4px 0 #c9ddd1}
 body[data-home-look="b"] .intent-name strong span{background:#e7f3ec;color:#18795a}
-.exploration-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:36px;padding-top:18px;border-top:1px solid #e4eae6;color:var(--muted);font-size:11px}
-.exploration-bar>span{margin-right:auto}.exploration-bar small{display:block;font-size:10px;opacity:.85;margin-top:2px}
-.look-options{display:flex;gap:3px;padding:3px;border:1px solid var(--border);border-radius:9px;background:#ffffff90}
-.look-options button,.motion-preview{min-height:34px;padding:6px 10px;border-radius:6px;font-size:11px;color:var(--muted)}
-.look-options button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 5px #17241f0b;color:var(--text);font-weight:600}
-.motion-preview:hover{background:#fff}.motion-preview[aria-pressed="true"]{background:#eef2ef;color:var(--text)}
 .command textarea{display:block;background:none;border:0;resize:none;width:100%;padding:17px 0 10px;height:82px;outline:none;line-height:1.55;font-size:17px}.command textarea::placeholder{color:var(--muted)}
 .command-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px}.command-scope{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}.command-scope .icon{width:14px}.kbd{font:11px var(--font);padding:3px 6px;border:1px solid var(--border);border-radius:5px;color:var(--muted);background:#ffffff8c}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:var(--control);padding:10px 16px;min-height:42px;font-size:14px;font-weight:550;white-space:nowrap}
@@ -102,7 +96,7 @@ dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 64px);border:
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(pointer:coarse){.nav-link,.suggestion,.tab,.icon-button{min-height:44px}.profile-button{min-height:44px}.btn{min-height:44px}.suggestions{gap:6px}.suggestion{padding:7px 9px}.site-header{top:8px}}
 @media(max-width:800px){.result,#repair-form{scroll-margin-top:150px}}
-@media(max-width:540px){body[data-page="home"] .command{padding-top:18px}body[data-page="home"] .command textarea{height:106px;padding-top:22px;font-size:15px}.intent-signature{width:34px;height:34px;border-radius:10px}.intent-signature svg{width:23px;height:23px}.intent-name strong{font-size:12px}.intent-name small,.intent-mode{font-size:10px}.exploration-bar{gap:6px}.exploration-bar>span{width:100%;margin-bottom:6px}.look-options button,.motion-preview{min-height:44px}.homepage-sky{height:440px}}
+@media(max-width:540px){body[data-page="home"] .command{padding-top:18px}body[data-page="home"] .command textarea{height:106px;padding-top:22px;font-size:15px}.intent-signature{width:34px;height:34px;border-radius:10px}.intent-signature svg{width:23px;height:23px}.intent-name strong{font-size:12px}.intent-name small,.intent-mode{font-size:10px}.homepage-sky{height:440px}}
 
 /* First migration sample only. Home and all other routes keep their layouts. */
 .learning-shell .page-heading{margin-bottom:var(--ds-space-6)}
