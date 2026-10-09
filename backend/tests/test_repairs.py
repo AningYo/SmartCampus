@@ -196,3 +196,12 @@ def test_login_rate_limit(environment):
     for _ in range(20):
         assert client.post("/api/demo/session", json={"code":"incorrect"}).status_code == 401
     assert client.post("/api/demo/session", json={"code":"incorrect"}).status_code == 429
+
+
+@pytest.mark.parametrize("code", ["学生演示码", "🔑invalid"])
+def test_non_ascii_invalid_demo_codes_are_rejected(environment, code):
+    client, _ = environment
+    assert client.post("/api/demo/session", json={"code":code}).status_code == 401
+    assert client.get("/api/repairs").status_code == 401
+    login(client)
+    assert client.get("/api/repairs").status_code == 200

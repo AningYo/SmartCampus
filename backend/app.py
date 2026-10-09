@@ -69,7 +69,7 @@ def create_app(db_path: Path, grants: dict[str, dict], *, testing: bool = False)
                 count, started = 0, now
             if count >= 20:
                 raise HTTPException(429, "演示码尝试过多，请稍后重试")
-            identity = next((value for code, value in grants.items() if secrets.compare_digest(code, data.code)), None)
+            identity = next((value for code, value in grants.items() if secrets.compare_digest(code.encode("utf-8"), data.code.encode("utf-8"))), None)
             if identity is None:
                 attempts[client] = (count + 1, started)
                 raise HTTPException(401, "演示码无效")
