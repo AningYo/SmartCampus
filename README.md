@@ -70,10 +70,12 @@ Dialog 支持 Tab、Shift Tab、Escape，并恢复触发元素焦点。
 - dist/intent.js：有限 Mock Intent Engine，匹配、参数提取、澄清、边界。
 - dist/model.js：Mock Data、持久化、共享领域状态、合法状态转换、预审规则。
 - dist/vendor/gsap.min.js：本地 GSAP 3.13.0，无运行时 CDN 请求。
+- dist/bit-sky.svg：克制的静态像素天空；AI 星芒为内联像素 SVG，不改业务图标。
 - tests/prototype.test.mjs：意图、状态机、预审、风险规则和存储测试。
 - server.mjs：轻量本地静态服务，不是业务后端。
 - docs/Design-System.md：设计规范与后续扩展约定。
 - docs/Verification.md：验证范围及限制。
+- docs/Bit-Experiment.md：像素视觉实验及白灰版 Git 基线。
 
 ## 检查
 node --check dist/app.js

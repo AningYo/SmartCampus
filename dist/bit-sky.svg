@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" shape-rendering="crispEdges">
+  <desc>A quiet, static pixel sky fading from pale sage into white.</desc>
+  <path fill="#d9e8de" opacity=".48" d="M0 0h1600v96h-96v32h-128V96h-128v64h-160v32H960v-32H800v32H640v-64H512v32H352v-32H192V96H64v32H0Z"/>
+  <path fill="#bdd7c6" opacity=".24" d="M0 0h1600v32h-160v32h-128V32h-224v32H928V32H704v32H576V32H352v32H192V32H0Z"/>
+  <path fill="#edf3ef" opacity=".68" d="M0 128h64v-32h128v32h160v32h160v-32h128v64h160v-32h160v32h128v-32h160V96h128v32h128V96h96v128h-160v32h-160v-32h-192v32H928v32H736v-32H576v-32H384v32H224v-32H64v32H0Z"/>
+  <g fill="#cbded1" opacity=".24">
+    <path d="M96 272h16v16H96zm176-32h16v16h-16zm176 48h16v16h-16zm208-48h16v16h-16zm176 64h16v16h-16zm208-32h16v16h-16zm160-32h16v16h-16zm208 48h16v16h-16zm128-48h16v16h-16z"/>
+  </g>
+  <g fill="#e4ede7" opacity=".35">
+    <path d="M64 304h8v8h-8zm272 16h8v8h-8zm384 0h8v8h-8zm256-16h8v8h-8zm352 32h8v8h-8zm208-32h8v8h-8z"/>
+  </g>
+</svg>
