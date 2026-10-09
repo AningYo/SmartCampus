@@ -143,9 +143,37 @@ node --test tests/*.test.mjs
 
 DeepSeek 官方 `deepseek-flash`，关闭思考模式、JSON Object 输出。仍需 Pydantic＋业务白名单校验；不是模型自行授予权限。`POST /api/repair-parses` 只返回六字段草稿及可信来源／请求版本／计量，不访问业务库；`POST /api/repairs` 与 Staff `pending→working→done` 保持 Sprint1 原契约和确认步骤。用户主动选择在线AI、规则模拟或手工；失败保留原文，不自动切换或提交。旧Mock模式不接入在线AI。
 
-沿用 Python3.12、`backend/requirements.txt` 全部锁定版本，没有新增依赖。现有 HTTPX 实现兼容 OpenAI 格式的 Chat Completions；本工程原本没有 OpenAI Python SDK。JSON 输出、非思考参数与费用依据见 `docs/evaluation/S2-M04-AI.md`。
+沿用 Python3.12、`backend/requirements.txt` 全部锁定版本；本地YAML增量仅新增PyYAML6.0.3。现有 HTTPX 实现兼容 OpenAI 格式的 Chat Completions；本工程原本没有 OpenAI Python SDK。JSON 输出、非思考参数与费用依据见 `docs/evaluation/S2-M04-AI.md`。
 
 ### Windows 安全配置与启动
+
+推荐持久本地YAML：`backend/config.example.yml` 是无密钥模板，`backend/config.local.yml` 被Git忽略，仅保存在当前Worktree。配置在服务／评测进程启动时自动加载，路径相对于backend模块，和终端当前目录无关；修改后需重启。不创建配置管理后台、不读取其他Worktree或用户目录的凭据。
+
+首次从模板复制，存在则停止，避免覆盖：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-m04-online-ai'
+if (Test-Path -LiteralPath backend/config.local.yml) { throw '本地配置已存在，不得覆盖' }
+Copy-Item -LiteralPath backend/config.example.yml -Destination backend/config.local.yml
+notepad backend/config.local.yml
+```
+
+在**本地编辑器**填写 `ai.api_key`，其他字段为provider/base_url/model/timeout/max_tokens。不要将Key放进模板、源码、聊天、截图、Git或共享云盘；本地文件为明文，Git忽略并不加密。当前用户已授权实施者保存其提供的Key到本Worktree本地文件；该文件若已存在无需再次复制、不覆盖，也不在文档记录Key。
+
+安装／启动，每次无需输入Key：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m backend.run --port 4194 --db backend/.runtime/s2-browser.sqlite3
+```
+
+配置优先级按字段：**环境变量 > 本地YAML > 非敏感默认值**。`SMARTCAMPUS_AI_PROVIDER/BASE_URL/MODEL/TIMEOUT/MAX_TOKENS`映射对应字段；Key优先 `SMARTCAMPUS_AI_API_KEY`，其次 `DEEPSEEK_API_KEY`，最后YAML `ai.api_key`，没有敏感默认值。环境变量存在但值为空也覆盖YAML，例如空Key会显式禁用在线解析；切回YAML时仅移除当前终端的覆盖变量。`.env`文件仍不自动加载。
+
+可靠解析使用PyYAML SafeLoader，拒绝对象标签、别名、重复键、多文档、未知字段、超过16KiB文件，合并后Pydantic验证类型／范围。已有文件语法／结构错误会明确失败，即使环境Key可用也不静默忽略错误文件；单个字段值可以被同名环境字段覆盖。缺文件且没有环境Key=`ai_config_missing`；Key为空=`ai_key_missing`；格式错误=`ai_config_yaml_invalid`；结构／读取／参数错误为相应脱敏配置码。通过既有解析端点503与 `X-Repair-Parse-Error` 提示，**普通报修与Staff处理继续可用**。不把YAML片段、完整Key或底层错误回传给浏览器／日志。
+
+自动测试隔离真实本地YAML和环境Key，禁止无MockTransport的带Key调用。真实验证和 `--live`评测默认读取本地配置，只发送合成故障文本；它们与故障注入测试分开记录，实际失败如实报告。
+
+下列为**可选的一次性环境覆盖**方式；使用本地YAML时无需重复隐藏输入：
 
 1. 在浏览器自行前往 [DeepSeek 官方开放平台](https://platform.deepseek.com/) 注册／登录、确认可用额度并创建 API Key。请自己完成账号／付费操作；ChatGPT Plus 不能充当 DeepSeek API 凭据。不要把Key发到聊天或截图。
 2. 打开一个**新的本机 PowerShell**，切换本任务Worktree，使用隐藏输入，仅将Key存入当前进程环境，不写入命令历史、源码或 `.env`。不使用 `setx` 持久化明文。若4194已有本轮预览，在其原终端Ctrl+C后重启，或选另一个空闲端口；不停止Sprint1服务。

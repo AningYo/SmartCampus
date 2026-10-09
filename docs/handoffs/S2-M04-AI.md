@@ -4,6 +4,8 @@
 
 无凭据阶段代码已完成并通过独立本地QA，精确代码提交 `e2541cd80c571fb2a337683ff9f4652f70deefd8`（初始实现376e2d8、地点修复36e1106、计量修复e2541cd）。QA独立Python73/JS61、pip／语法／差异检查通过；两个P2独立关闭、保护文件无差异、树干净。QA全程未调用供应商、仅只读查看浏览器截图；实际旅程属于实施者证据。后续提交只补文档；真实在线、人工样本、成本、在线QA和PO验收均待完成，没有push／PR／merge。
 
+2026-10-09后续CFG增量：PO批准持久本地YAML并明确授权使用其提供的Key，未来真实在线验证默认使用本Worktree被忽略的config.local.yml；不保存到跨项目设置或可提交默认值。新增SafeLoader／Pydantic配置加载、PyYAML6.0.3锁、无Key模板、忽略本地文件、环境字段优先和脱敏503；自动测试隔离真实配置且不联网。新允许backend/tests/conftest.py仅为配置隔离，不改既有业务测试。真实本地文件存在则保留，Key不记录在交接；保存于本Worktree明文文件，PO可自行编辑／撤销／轮换。README给出持久启动与回退步骤。本地Python103/JS61通过，真实在线验证随后单独报告。
+
 基准 main `9b459ceef1a028c2e5872f36492ce5882607a67f`；独立分支 `feature/S2-M04-online-ai`；独立 Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/s2-m04-online-ai`。正式目录的既有未提交文档、Proposal、output 和 Sprint1 Worktree／数据库均保留。
 
 代码：`backend/repair_ai.py`（配置／兼容格式适配器／结构及业务校验／限流），`backend/app.py`（仅增加Student解析API与依赖注入），`dist/repair-pilot.js`（主动在线入口／字段来源／版本保护／失败保留），`dist/styles.css`（仅M04作用域）。依赖锁不变；其他业务／首页／旧模型／数据库schema／状态机不改。

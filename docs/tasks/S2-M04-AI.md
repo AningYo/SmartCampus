@@ -4,6 +4,8 @@
 
 阶段更新：无凭据实现完成，独立QA精确代码 `e2541cd80c571fb2a337683ff9f4652f70deefd8` 本地PASS，Python73/JS61。固定24条规则基线已跑，人工gold复核／真实DeepSeek成功／在线对比／费用实录／在线QA／PO验收待办；不将本地测试写成Sprint2完成，下一步需PO自行本机配置Key。
 
+2026-10-09补充授权CFG01–CFG03（本会话，输入SHA88bfaca）：持久本地YAML、环境变量>YAML>非敏感默认、明确脱敏错误及必要测试；新增允许`.gitignore`、`backend/config.example.yml`、`backend/repair_ai_config.py`、`backend/requirements.txt`仅锁PyYAML、`backend/tests/conftest.py`仅隔离配置／网络、`backend/tests/test_repair_ai_config.py`及README／本任务交接。沿用当前Sprint2分支／Worktree作为增量收尾，不新建独立Sprint。用户随后明确授权使用其提供的Key，只能写本Worktree被忽略的`backend/config.local.yml`，若存在不得覆盖，不把密钥作为源码默认值；自动测试不读取真实本地配置。通过后继续真实DeepSeek验证，不扩大页面或业务接口，真实失败如实报告。
+
 基准：main 9b459ceef1a028c2e5872f36492ce5882607a67f（Sprint 1 PR #1 已合并）。分支 feature/S2-M04-online-ai；独立 Worktree C:/Users/77259/Documents/SmartCampus-worktrees/s2-m04-online-ai。不复用 Sprint 1 Worktree，不复制主目录未提交文档和用户文件。
 
 输入：本会话 Sprint 2 正式授权；基准的 AGENTS、Project-Index、Product-Baseline、Architecture-Baseline、Collaboration、Tasks、Decisions；docs/design/ 四份规范和 PAGE_INVENTORY；S1-M04 与 S1-UI-01 任务／交接。旧阶段限制仅被本次明确 M04 授权覆盖。

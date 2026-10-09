@@ -1,0 +1,9 @@
+# Copy once to config.local.yml, which is ignored by Git. Never put a real key here.
+# Environment variables override individual YAML fields, including an empty key.
+ai:
+  provider: deepseek
+  base_url: "https://api.deepseek.com"
+  model: deepseek-flash
+  api_key: ""
+  timeout: 15
+  max_tokens: 700

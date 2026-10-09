@@ -1,7 +1,6 @@
 """Read-only repair extraction. No store, work-order tools, raw-text logging or retries."""
 import asyncio
 import json
-import os
 import re
 import threading
 import time
@@ -14,6 +13,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 
 from .schemas import RepairCreate
+from .repair_ai_config import LocalConfigError, load_ai_settings
 
 Device = Literal["空调", "照明", "水电", "网络", "其他"]
 ExtractField = Literal["device", "description", "location"]
@@ -105,14 +105,10 @@ class CompatibleProvider:
     @classmethod
     def from_env(cls):
         try:
-            return cls(
-                os.getenv("SMARTCAMPUS_AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY", ""),
-                os.getenv("SMARTCAMPUS_AI_MODEL", "deepseek-flash"),
-                os.getenv("SMARTCAMPUS_AI_BASE_URL", "https://api.deepseek.com"),
-                provider=os.getenv("SMARTCAMPUS_AI_PROVIDER", "deepseek"),
-                timeout=float(os.getenv("SMARTCAMPUS_AI_TIMEOUT", "15")),
-                max_tokens=int(os.getenv("SMARTCAMPUS_AI_MAX_TOKENS", "700")),
-            )
+            config = load_ai_settings()
+            return cls(config.api_key.get_secret_value(),config.model,config.base_url,provider=config.provider,timeout=config.timeout,max_tokens=config.max_tokens)
+        except LocalConfigError as error:
+            return UnavailableProvider(error.code,error.message)
         except ValueError:
             # Bad optional AI configuration must not prevent Sprint 1 from starting.
             return UnavailableProvider()
@@ -182,8 +178,11 @@ def redact_contacts(text: str) -> str:
 class UnavailableProvider:
     name = "unconfigured"
 
+    def __init__(self, code="ai_config_invalid", message="在线 AI 配置无效；原文已保留，普通表单仍可用。"):
+        self.code,self.message=code,message
+
     async def extract(self, text):
-        raise failure("ai_config_invalid", 503, "在线 AI 配置无效；原文已保留，普通表单仍可用。")
+        raise failure(self.code, 503, self.message)
 
 
 def read_usage(usage) -> dict | None:
