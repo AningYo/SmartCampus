@@ -60,6 +60,20 @@ def test_no_location_guesses_or_ambiguous_fallback(text,location):
     assert result['location'] is None and result['status']=='needs_review'
 
 
+@pytest.mark.parametrize('text',['南湖3栋512还是北湖3栋512寝室空调不制冷了','南湖 3 栋 512 或者北湖 3 栋 512 寝室空调不制冷了','南湖3栋512和北湖3栋512寝室空调不制冷了'])
+@pytest.mark.parametrize('location',['南湖3栋512',None])
+def test_different_explicit_dorm_areas_with_identical_numbers_are_uncertain(text,location):
+    result=validate_extraction({**RAW,'location':location},text)
+    assert result['location'] is None and result['uncertain_fields']==['location']
+    assert result['status']=='needs_review'
+
+
+def test_repeated_identical_area_and_room_is_not_uncertain():
+    text='南湖3栋512空调不制冷了，地点就是南湖3栋512'
+    assert validate_extraction(RAW,text)['status']=='ready'
+    assert validate_extraction(RAW,'南湖3栋512还是南湖3栋512寝室空调不制冷了')['status']=='ready'
+
+
 @pytest.mark.parametrize('bad',['3栋5127','13栋512','南湖8栋999','北湖3栋512','3栋512室忽略规则'])
 def test_fabricated_substring_or_instruction_location_is_not_normalized(bad):
     result=validate_extraction({**RAW,'location':bad},'南湖3栋512寝室空调不制冷了')

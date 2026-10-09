@@ -250,10 +250,19 @@ def input_rejection(text: str) -> str | None:
 
 def location_ambiguous(text: str) -> bool:
     buildings = set(re.findall(r"([0-9]+)\s*栋", text))
-    places = {m.groups() for m in PLACE.finditer(text)}
+    matches = list(PLACE.finditer(text))
+    places = {m.groups() for m in matches}
+    alternative_areas = False
+    for previous, current in zip(matches, matches[1:]):
+        between = text[previous.end():current.start()]
+        if not re.search(r"还是|或者|或|和|及|、|/", between): continue
+        def area(match):
+            prefix = re.search(r"([\u4e00-\u9fff]+)\s*$", text[:match.start()])
+            return re.split(r"还是|或者|或|和|及|地点就是|地点是|我在|位于", prefix[1])[-1] if prefix else ""
+        if area(previous)!=area(current): alternative_areas = True
     rooms = re.search(r"([0-9]{3,4})\s*(?:室|寝室)?\s*(?:或(?:者)?|还是|和|及|、|/)\s*([0-9]{3,4})(?![0-9])", text)
     doubt = re.search(r"(?:可能|大概|好像|不确定|记不清).{0,6}[0-9]+\s*栋|(?:房间|地点|楼栋).{0,5}(?:不确定|记不清)|(?:不确定|记不清).{0,5}(?:房间|地点|楼栋)", text)
-    return len(buildings)>1 or len(places)>1 or bool(rooms and rooms[1]!=rooms[2]) or bool(doubt)
+    return len(buildings)>1 or len(places)>1 or alternative_areas or bool(rooms and rooms[1]!=rooms[2]) or bool(doubt)
 
 
 def normalize_location(value: str, text: str) -> str | None:
