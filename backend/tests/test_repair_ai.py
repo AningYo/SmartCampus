@@ -81,6 +81,16 @@ def test_invalid_transport_envelopes(response):
     assert caught.value.code == "ai_invalid_output"
 
 
+def test_missing_metering_is_unknown_not_measured_zero():
+    absent = envelope(); absent.pop("usage")
+    assert run(provider(lambda r:httpx.Response(200,json=absent)).extract(TEXT)).usage is None
+    assert run(provider(lambda r:httpx.Response(200,json=envelope(usage={"prompt_tokens":100}))).extract(TEXT)).usage is None
+    no_cache = envelope(usage={"prompt_tokens":100,"completion_tokens":50,"total_tokens":150})
+    assert run(provider(lambda r:httpx.Response(200,json=no_cache)).extract(TEXT)).usage["cached_input_tokens"] is None
+    inconsistent = envelope(usage={"prompt_tokens":100,"completion_tokens":50,"total_tokens":0})
+    with pytest.raises(ParseFailure): run(provider(lambda r:httpx.Response(200,json=inconsistent)).extract(TEXT))
+
+
 def test_truncated_refused_oversized_non_json_responses():
     for response, code in [
         (httpx.Response(200,json=envelope(choices=[{"finish_reason":"length","message":{"content":"{"}}])),"ai_incomplete"),

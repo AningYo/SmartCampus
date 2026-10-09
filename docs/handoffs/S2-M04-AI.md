@@ -6,7 +6,7 @@
 
 代码：`backend/repair_ai.py`（配置／兼容格式适配器／结构及业务校验／限流），`backend/app.py`（仅增加Student解析API与依赖注入），`dist/repair-pilot.js`（主动在线入口／字段来源／版本保护／失败保留），`dist/styles.css`（仅M04作用域）。依赖锁不变；其他业务／首页／旧模型／数据库schema／状态机不改。
 
-验证：保留原Python23/JS50；本轮Python71/JS61通过（故障注入、评测工具和异步保护）；`node --check`、`node --test tests/*.test.mjs`、`python -m pytest backend/tests -q`、`pip check`、`git diff --check`为交付检查。独立QA在首轮审查376e2d8发现同栋多房间未标歧义，实施者补充明确双地点／省略楼栋负例及相同地点重复正例；修复提交需再次QA。业务浏览器真实回归及规则预标注结果见 `../evaluation/S2-M04-AI.md`；供应商真实成功和准确率不以故障注入冒充。实际停止并重启4194服务，旧会话失效，重新登录后仍可查看已完成工单；首页、学习、行政和旧Mock报修页面冒烟可用。正式目录与Sprint1 Worktree状态保持检查前一致。
+验证：保留原Python23/JS50；本轮Python73/JS61通过（故障注入、评测工具和异步保护）；`node --check`、`node --test tests/*.test.mjs`、`python -m pytest backend/tests -q`、`pip check`、`git diff --check`为交付检查。独立QA在首轮审查376e2d8发现同栋多房间未标歧义与缺usage默认零计量，实施者分别修复：双地点／省略楼栋负例及相同地点重复正例；缺失usage返回null，未知cache为null，聚合计量不完整则总数／费用未知并另列已知部分，不伪造零费用。修复提交需再次QA。业务浏览器真实回归及规则预标注结果见 `../evaluation/S2-M04-AI.md`；供应商真实成功和准确率不以故障注入冒充。实际停止并重启4194服务，旧会话失效，重新登录后仍可查看已完成工单；首页、学习、行政和旧Mock报修页面冒烟可用。正式目录与Sprint1 Worktree状态保持检查前一致。
 
 API：`POST /api/repair-parses`，Student会话＋同源JSON；`text: str(1..500)`、`request_version: int(0..2147483647)`，拒额外字段。六字段 `device/description/location/missing_fields/uncertain_fields/status`；设备枚举原五项或null；状态 `ready/needs_review/out_of_scope/invalid_input` 仅解析状态，不是工单状态。附版本、origin、provider/model、field_sources、usage、latency_ms、response_id。明显超范围提前返回origin=server_validation且provider/model空，不装成在线提取。异常401/403/422/429/502/503/504；AI不设置SQLite或工单历史。
 

@@ -67,6 +67,7 @@ async def evaluate(cases, live=False):
     process = subprocess.run(["node",str(ROOT/"tests/helpers/repair-rule-baseline.mjs")],input=json.dumps(cases,ensure_ascii=False),text=True,encoding="utf-8",capture_output=True,check=True,cwd=ROOT)
     rule = [{**row,"extraction":normalized_rule(row["raw"])} for row in json.loads(process.stdout)]
     online = []; checked = []; usage = {name:0 for name in ("input_tokens","output_tokens","total_tokens","cached_input_tokens")}
+    unmetered = 0; cache_unknown = 0
     adapter = CompatibleProvider.from_env()
     if live:
         if not isinstance(adapter,CompatibleProvider) or not adapter.key.get_secret_value(): raise SystemExit("Online evaluation not run: configure server API key/settings first. Never paste a key into chat.")
@@ -75,14 +76,24 @@ async def evaluate(cases, live=False):
                 # RAW provider call on exactly the same samples, even outside-domain ones.
                 # Bypass endpoint prefilter for comparison only; still no business store/tools.
                 result = await asyncio.wait_for(adapter.extract(case["text"]),timeout=20)
-                for name in usage: usage[name] += result.usage.get(name,0)
+                if result.usage is None: unmetered += 1
+                else:
+                    for name in ("input_tokens","output_tokens","total_tokens"): usage[name] += result.usage[name]
+                    if result.usage["cached_input_tokens"] is None: cache_unknown += 1
+                    else: usage["cached_input_tokens"] += result.usage["cached_input_tokens"]
                 online.append({"id":case["id"],"raw":result.raw,"extraction":result.raw,"model":result.model,"response_id":result.response_id,"usage":result.usage,"latency_ms":result.latency_ms})
                 try: checked.append({"id":case["id"],"extraction":validate_extraction(result.raw,case["text"]),"latency_ms":result.latency_ms})
                 except ParseFailure as error: checked.append({"id":case["id"],"error":error.code})
             except (ParseFailure,asyncio.TimeoutError) as error:
+                unmetered += 1  # A failed paid call can still consume unreported tokens.
                 code = error.code if isinstance(error,ParseFailure) else "ai_timeout"
                 online.append({"id":case["id"],"error":code}); checked.append({"id":case["id"],"error":code})
                 if code in ("ai_credentials","ai_balance","ai_rate_limited","ai_not_configured"): break
+    partial = usage.copy()
+    if unmetered:
+        for name in usage: usage[name] = None
+    elif cache_unknown: usage["cached_input_tokens"] = None
+    usage.update(unmetered_calls=unmetered,cache_unknown_calls=cache_unknown,known_partial_tokens=partial,measurement_status="not_run" if not live else "partial" if unmetered or cache_unknown else "complete")
     return rule,online,checked,usage,adapter
 
 
@@ -99,7 +110,7 @@ def main():
     # Observed 2026-10-09 official USD rates. Report a range because billing peak
     # hours/holidays/discounts are provider-side; never call it an actual invoice.
     cost=None
-    if online and adapter.name=="deepseek" and adapter.model=="deepseek-flash":
+    if online and usage["measurement_status"]=="complete" and adapter.name=="deepseek" and adapter.model=="deepseek-flash":
         peak=((usage["input_tokens"]-usage["cached_input_tokens"])*.30+usage["cached_input_tokens"]*.006+usage["output_tokens"]*1.20)/1e6
         cost={"currency":"USD","estimated_off_peak":peak/2,"estimated_peak":peak,"rates_observed":"2026-10-09","source":"https://api-docs.deepseek.com/quick_start/pricing/","actual_invoice":False}
     report={"timestamp_utc":datetime.now(timezone.utc).isoformat(),"code_sha":subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),"dataset_version":dataset["version"],"dataset_sha256":hashlib.sha256(DATASET.read_bytes()).hexdigest(),"human_reviewed":dataset["human_reviewed"],"annotation":dataset["annotation"],"prompt_version":PROMPT_VERSION,"provider":adapter.name,"model":getattr(adapter,"model",None),"live_requested":args.live,"online_complete":len(online)==len(cases),"fixture_only_not_fault_injection":True,

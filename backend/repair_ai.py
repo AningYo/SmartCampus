@@ -63,7 +63,7 @@ class ProviderResult:
     raw: dict
     model: str
     response_id: str
-    usage: dict
+    usage: dict | None
     latency_ms: float
 
 
@@ -162,10 +162,7 @@ class CompatibleProvider:
                 raise ValueError("missing output")
             raw = json.loads(content)
             if not isinstance(raw, dict): raise ValueError("not object")
-            usage = data.get("usage", {})
-            counts = {"input_tokens": usage.get("prompt_tokens", 0), "output_tokens": usage.get("completion_tokens", 0), "total_tokens": usage.get("total_tokens", 0), "cached_input_tokens": usage.get("prompt_cache_hit_tokens", usage.get("prompt_tokens_details", {}).get("cached_tokens", 0))}
-            if any(type(value) is not int or value < 0 for value in counts.values()): raise ValueError("invalid usage")
-            if counts["cached_input_tokens"] > counts["input_tokens"]: raise ValueError("invalid cache usage")
+            counts = read_usage(data.get("usage"))
             response_id = data.get("id", "")
             model = data.get("model", self.model)
             if not isinstance(response_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{0,100}", response_id): raise ValueError("invalid id")
@@ -187,6 +184,23 @@ class UnavailableProvider:
 
     async def extract(self, text):
         raise failure("ai_config_invalid", 503, "在线 AI 配置无效；原文已保留，普通表单仍可用。")
+
+
+def read_usage(usage) -> dict | None:
+    if usage is None: return None
+    if not isinstance(usage,dict): raise ValueError("invalid usage")
+    fields = {"input_tokens":"prompt_tokens","output_tokens":"completion_tokens","total_tokens":"total_tokens"}
+    # Partial compatible-provider metering is unknown, not a measured zero.
+    for name in fields.values():
+        if name in usage and (type(usage[name]) is not int or usage[name] < 0): raise ValueError("invalid usage")
+    details = usage.get("prompt_tokens_details") or {}
+    if not isinstance(details,dict): raise ValueError("invalid token details")
+    cache = usage.get("prompt_cache_hit_tokens",details.get("cached_tokens"))
+    if cache is not None and (type(cache) is not int or cache < 0 or ("prompt_tokens" in usage and cache > usage["prompt_tokens"])): raise ValueError("invalid cache usage")
+    if any(name not in usage for name in fields.values()): return None
+    counts = {name:usage[source] for name,source in fields.items()}
+    if counts["total_tokens"] != counts["input_tokens"] + counts["output_tokens"]: raise ValueError("inconsistent usage")
+    return {**counts,"cached_input_tokens":cache}
 
 
 def validate_extraction(raw: dict, text: str) -> dict:

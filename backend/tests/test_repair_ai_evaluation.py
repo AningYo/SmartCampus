@@ -20,3 +20,17 @@ def test_evaluation_counts_failures_fabrication_and_uncertainty_separately():
     result=metrics(cases,rows)
     assert result["failure_rate"]==.5 and result["nonnull_fields_where_gold_absent"]==3 and result["ungrounded_fields"]==3
     assert result["field_detection"]["uncertain"]["recall"]==1
+
+
+def test_online_evaluation_does_not_invent_missing_token_counts(monkeypatch):
+    from backend import evaluate_ai
+    from backend.repair_ai import CompatibleProvider, ProviderResult
+    adapter=CompatibleProvider("unit-only")
+    raw=dict(device="空调",location="南湖 3 栋 512",description="空调不制冷了",missing_fields=[],uncertain_fields=[],status="ready")
+    async def unmetered(text): return ProviderResult(raw,"deepseek-flash","unit-id",None,1)
+    adapter.extract=unmetered
+    monkeypatch.setattr(evaluate_ai.CompatibleProvider,"from_env",lambda:adapter)
+    cases=json.loads(DATASET.read_text(encoding="utf-8"))["cases"][:1]
+    _,online,_,usage,_=asyncio.run(evaluate(cases,live=True))
+    assert len(online)==1 and usage["measurement_status"]=="partial"
+    assert usage["total_tokens"] is None and usage["unmetered_calls"]==1
