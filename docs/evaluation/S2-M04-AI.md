@@ -2,6 +2,8 @@
 
 状态：本地实现及故障注入可检查；真实 DeepSeek 调用、在线模型对比、样本人工复核、独立 QA 与 PO 验收尚未全部完成。不是 Sprint 2 验收通过记录。
 
+独立无凭据QA已对 `e2541cd80c571fb2a337683ff9f4652f70deefd8` 复核PASS：Python73/JS61、依赖、语法、保护范围及两个P2修复通过。在线兼容性及效果、人工标注、实际费用和PO验收不包含在该PASS里；真实调用准备好后先通知PO。
+
 模型：PO 指定 DeepSeek 官方 `https://api.deepseek.com`、`deepseek-flash`，Chat Completions 请求显式 `thinking.type=disabled`、`response_format.type=json_object`。模型别名可能随供应商更新；真实响应 model、response_id、usage 必须实录。JSON Object 不承诺业务合法或 JSON Schema；Pydantic 严格六字段及业务校验独立执行。没有现成 OpenAI SDK，复用已锁定 HTTPX 0.28.1，不添加框架／依赖。
 
 依据（2026-10-09实读）：[JSON Output](https://api-docs.deepseek.com/guides/json_mode/)、[Thinking Mode](https://api-docs.deepseek.com/guides/thinking_mode/)、[模型与价格](https://api-docs.deepseek.com/quick_start/pricing/)。官方 JSON Output 说明可能返回空内容，本实现将其报错，不补造结果。

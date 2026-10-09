@@ -4,9 +4,9 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
-| S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | PO 正式批准；DeepSeek 无凭据实现／验证中，真实API、模型评测、QA与PO验收待完成；tasks/S2-M04-AI.md |
-| S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 自动测试及 PO 手动后端功能验收通过；基准 ba97b0d，未合并 |
-| S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | 实现、浏览器验证与独立 QA PASS（9c49ebd）；JS50/Python23；待 UI/UX 与 PO 验收，未合并 |
+| S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | 无凭据代码e2541cd／独立本地QA PASS，Python73/JS61；真实API、人工样本／在线评测、在线QA与PO验收待完成；tasks/S2-M04-AI.md |
+| S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 已获PO最终验收，PR#1合并main 9b459ce；任务Worktree与数据库保留 |
+| S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | UI/UX与PO最终验收通过，与Sprint1经PR#1合并；JS50/Python23基线保留 |
 
 | ID | 顺序、负责人 | 验收要求 | 状态 |
 |---|---|---|---|

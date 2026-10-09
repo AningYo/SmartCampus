@@ -2,6 +2,8 @@
 
 状态：实现中／待真实 API、在线评测及验收。2026-10-09 PO 指定 DeepSeek，并要求先完成不依赖凭据实现。没有合并／发布授权，不称 Sprint 2 已通过。
 
+无凭据阶段代码已完成并通过独立本地QA，精确代码提交 `e2541cd80c571fb2a337683ff9f4652f70deefd8`（初始实现376e2d8、地点修复36e1106、计量修复e2541cd）。QA独立Python73/JS61、pip／语法／差异检查通过；两个P2独立关闭、保护文件无差异、树干净。QA全程未调用供应商、仅只读查看浏览器截图；实际旅程属于实施者证据。后续提交只补文档；真实在线、人工样本、成本、在线QA和PO验收均待完成，没有push／PR／merge。
+
 基准 main `9b459ceef1a028c2e5872f36492ce5882607a67f`；独立分支 `feature/S2-M04-online-ai`；独立 Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/s2-m04-online-ai`。正式目录的既有未提交文档、Proposal、output 和 Sprint1 Worktree／数据库均保留。
 
 代码：`backend/repair_ai.py`（配置／兼容格式适配器／结构及业务校验／限流），`backend/app.py`（仅增加Student解析API与依赖注入），`dist/repair-pilot.js`（主动在线入口／字段来源／版本保护／失败保留），`dist/styles.css`（仅M04作用域）。依赖锁不变；其他业务／首页／旧模型／数据库schema／状态机不改。
