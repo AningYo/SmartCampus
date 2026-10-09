@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="SmartCampus Phase 1：意图驱动的校园服务交互原型" />
+    <title>SmartCampus · Phase 1</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" id="sidebar">
+        <div class="brand">
+          <div class="brand-mark">S</div>
+          <div>
+            <strong>SmartCampus</strong>
+            <span>学生服务台</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="主导航">
+          <button class="nav-item active" data-page="home"><span data-icon="grid"></span>首页</button>
+          <button class="nav-item" data-page="learning"><span data-icon="book"></span>学习中心</button>
+          <button class="nav-item" data-page="repair"><span data-icon="tool"></span>寝室报修</button>
+          <button class="nav-item" data-page="admin"><span data-icon="file"></span>行政服务</button>
+          <button class="nav-item" data-page="progress"><span data-icon="clock"></span>办理进度</button>
+        </nav>
+
+        <div class="sidebar-note">
+          <span class="eyebrow">PHASE 1</span>
+          <p>当前支持学习任务、寝室报修和校园材料申请。</p>
+        </div>
+
+        <div class="user-card">
+          <div class="avatar">林</div>
+          <div><strong>林同学</strong><span>计算机科学 · 大三</span></div>
+          <button class="icon-btn" title="重置演示" id="resetDemo"><span data-icon="refresh"></span></button>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="mobile-menu icon-btn" id="menuToggle" aria-label="打开导航"><span data-icon="menu"></span></button>
+          <div class="breadcrumb"><span>SmartCampus</span><b>/</b><strong id="pageTitle">首页</strong></div>
+          <div class="top-actions">
+            <span class="status-pill"><i></i>演示数据已就绪</span>
+            <button class="icon-btn" title="通知"><span data-icon="bell"></span><em>3</em></button>
+          </div>
+        </header>
+
+        <div class="content">
+          <section class="page active" id="page-home">
+            <div class="hero">
+              <div>
+                <div class="date-label">星期五 · 10月9日</div>
+                <h1>早上好，林同学 <span>👋</span></h1>
+                <p>不用找入口，直接告诉我你想完成什么。</p>
+              </div>
+              <div class="hero-stat"><span>今日关注</span><strong>3</strong><small>项任务需要处理</small></div>
+            </div>
+
+            <section class="assistant-card">
+              <div class="assistant-head">
+                <div class="ai-orb"><span data-icon="spark"></span></div>
+                <div><h2>智能服务入口</h2><p>我会理解你的目标，补全必要信息，再交给确定的业务流程执行。</p></div>
+                <span class="capability-tag">8 类核心意图</span>
+              </div>
+              <div class="query-box">
+                <textarea id="smartInput" rows="2" placeholder="例如：我还有什么作业没交？"></textarea>
+                <button class="send-btn" id="sendQuery"><span>发送</span><span data-icon="arrow"></span></button>
+              </div>
+              <div class="quick-prompts" id="quickPrompts">
+                <span>试着问：</span>
+                <button data-prompt="我还有什么作业没交？">我还有什么作业没交？</button>
+                <button data-prompt="寝室空调不制冷">寝室空调不制冷</button>
+                <button data-prompt="我要办签证，需要学校开什么？">办签证需要什么材料？</button>
+              </div>
+              <div class="assistant-result hidden" id="assistantResult" aria-live="polite"></div>
+            </section>
+
+            <div class="section-heading"><div><span class="eyebrow">TODAY</span><h2>今天值得关注</h2></div><button class="text-btn" data-page-link="learning">查看全部 <span data-icon="chevron"></span></button></div>
+            <div class="attention-grid">
+              <article class="attention-card warning">
+                <div class="attention-icon"><span data-icon="alert"></span></div>
+                <div class="attention-copy"><span class="meta">明天 23:59 截止</span><h3>数据库系统 · Assignment 3</h3><p>尚未提交，建议今天完成。</p></div>
+                <span class="badge badge-red">高优先级</span>
+              </article>
+              <article class="attention-card">
+                <div class="attention-icon blue"><span data-icon="book"></span></div>
+                <div class="attention-copy"><span class="meta">课程风险</span><h3>数据库系统</h3><p>当前成绩 58，最近两次测验低于 65。</p></div>
+                <span class="badge badge-amber">需关注</span>
+              </article>
+              <article class="attention-card">
+                <div class="attention-icon green"><span data-icon="clock"></span></div>
+                <div class="attention-copy"><span class="meta">正在办理</span><h3>在读证明申请</h3><p>已提交，等待教务工作人员审核。</p></div>
+                <span class="badge badge-blue">待审核</span>
+              </article>
+            </div>
+
+            <div class="section-heading"><div><span class="eyebrow">SERVICES</span><h2>常用服务</h2></div></div>
+            <div class="service-grid">
+              <button class="service-card" data-action="learning"><span class="service-icon purple"><span data-icon="check"></span></span><strong>近期任务</strong><small>查看待办与截止时间</small><span data-icon="chevron"></span></button>
+              <button class="service-card" data-action="repair"><span class="service-icon orange"><span data-icon="tool"></span></span><strong>寝室报修</strong><small>描述问题并提交工单</small><span data-icon="chevron"></span></button>
+              <button class="service-card" data-action="admin"><span class="service-icon cyan"><span data-icon="file"></span></span><strong>材料申请</strong><small>办理三类校园证明</small><span data-icon="chevron"></span></button>
+              <button class="service-card" data-action="progress"><span class="service-icon green"><span data-icon="clock"></span></span><strong>办理进度</strong><small>查看工单与申请状态</small><span data-icon="chevron"></span></button>
+            </div>
+          </section>
+
+          <section class="page" id="page-learning">
+            <div class="page-intro"><div><span class="eyebrow">ACADEMIC</span><h1>学习中心</h1><p>只回答“现在有哪些事情值得我注意”。</p></div><button class="primary-btn" data-demo-prompt="我还有什么作业没交？"><span data-icon="spark"></span>智能查询</button></div>
+            <div class="metric-grid">
+              <div class="metric"><span>本周任务</span><strong>5</strong><small>2 项尚未完成</small></div>
+              <div class="metric"><span>即将截止</span><strong class="danger-text">2</strong><small>最近：明天 23:59</small></div>
+              <div class="metric"><span>风险课程</span><strong class="amber-text">1</strong><small>数据库系统</small></div>
+              <div class="metric"><span>完成率</span><strong>74%</strong><small>较上周 +8%</small></div>
+            </div>
+            <div class="two-column">
+              <section class="panel"><div class="panel-head"><div><h2>近期任务</h2><p>按紧迫程度排序</p></div><span class="badge badge-red">2 项待办</span></div><div id="taskList"></div></section>
+              <section class="panel"><div class="panel-head"><div><h2>课程状态</h2><p>基于模拟成绩与任务状态</p></div></div><div class="course-card risk"><div class="course-top"><div class="course-avatar">DB</div><div><h3>数据库系统</h3><p>CS304 · 周一 3–4 节</p></div><span class="badge badge-amber">需关注</span></div><div class="score-row"><div><span>当前成绩</span><strong>58</strong></div><div><span>任务完成</span><strong>4/6</strong></div><div><span>最近测验</span><strong>52</strong></div></div><div class="insight"><span data-icon="spark"></span><p><strong>规则提醒：</strong>成绩低于 60，且存在 1 项临期未交任务。</p></div></div><div class="course-card"><div class="course-top"><div class="course-avatar teal">SE</div><div><h3>软件工程</h3><p>SE301 · 周三 1–2 节</p></div><span class="badge badge-green">状态正常</span></div><div class="progress"><i style="width:82%"></i></div><small>当前成绩 82 · 任务完成 5/5</small></div></section>
+            </div>
+          </section>
+
+          <section class="page" id="page-repair">
+            <div class="page-intro"><div><span class="eyebrow">FACILITY</span><h1>寝室报修</h1><p>描述故障，系统整理成结构化工单，由你确认后提交。</p></div><span class="scope-chip">仅支持寝室设施</span></div>
+            <div class="flow-steps"><div class="active"><i>1</i><span>描述问题</span></div><b></b><div><i>2</i><span>确认信息</span></div><b></b><div><i>3</i><span>提交工单</span></div></div>
+            <section class="flow-card" id="repairFlow"></section>
+          </section>
+
+          <section class="page" id="page-admin">
+            <div class="page-intro"><div><span class="eyebrow">ADMINISTRATION</span><h1>行政服务</h1><p>说出办事目标，匹配当前可办理的校园材料。</p></div><span class="scope-chip">3 类服务</span></div>
+            <section class="panel admin-ask"><div class="ai-orb"><span data-icon="spark"></span></div><div><h2>你要办什么事？</h2><p>例如“我要办签证”或“开一份在读证明”。</p></div><div class="inline-query"><input id="adminInput" value="我要办签证，需要学校开什么？"/><button id="adminMatch">匹配服务</button></div></section>
+            <div class="service-match-note" id="adminNote"><span data-icon="spark"></span><p>根据你的目标，建议准备 <strong>在读证明</strong> 和 <strong>成绩单</strong>。申请由工作人员审核，系统不会自动批准。</p></div>
+            <div class="document-grid" id="documentGrid"></div>
+          </section>
+
+          <section class="page" id="page-progress">
+            <div class="page-intro"><div><span class="eyebrow">TRACKING</span><h1>办理进度</h1><p>在一个地方查看维修工单和行政申请。</p></div><button class="secondary-btn" id="refreshProgress"><span data-icon="refresh"></span>刷新状态</button></div>
+            <div class="progress-tabs"><button class="active" data-progress-filter="all">全部</button><button data-progress-filter="repair">维修工单</button><button data-progress-filter="admin">行政申请</button></div>
+            <div class="progress-list" id="progressList"></div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"><span data-icon="check"></span><div><strong>提交成功</strong><p>演示数据已更新</p></div></div>
+    <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal" id="modalContent"></div></div>
+    <script src="app.js"></script>
+  </body>
+</html>
