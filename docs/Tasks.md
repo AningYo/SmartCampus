@@ -4,7 +4,7 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
-| S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 实现及本地验证完成；待独立 QA、集成及 PO 验收，未合并 |
+| S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 实现及独立 QA 通过（47f5d8e）；待集成及 PO 验收，未合并 |
 
 | ID | 顺序、负责人 | 验收要求 | 状态 |
 |---|---|---|---|
