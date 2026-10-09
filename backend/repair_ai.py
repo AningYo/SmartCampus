@@ -215,7 +215,10 @@ def validate_extraction(raw: dict, text: str) -> dict:
         if not value or re.sub(r"\s", "", value) not in re.sub(r"\s", "", text):
             data["location"] = None; uncertain.add("location")
         else: data["location"] = value
-        if len(set(re.findall(r"([0-9]+)\s*栋", text))) > 1:
+        buildings = set(re.findall(r"([0-9]+)\s*栋", text))
+        places = set(re.findall(r"([0-9]+)\s*栋\s*([0-9]{3,4})(?![0-9])", text))
+        alternate_rooms = re.search(r"([0-9]{3,4})\s*(?:室|寝室)?\s*(?:或(?:者)?|还是|和|及|、|/)\s*([0-9]{3,4})(?![0-9])", text)
+        if len(buildings) > 1 or len(places) > 1 or (alternate_rooms and alternate_rooms[1] != alternate_rooms[2]):
             data["location"] = None; uncertain.add("location")
     if data["device"] and not re.search(DEVICE_WORDS[data["device"]], text, re.I):
         data["device"] = None; uncertain.add("device")
@@ -225,6 +228,7 @@ def validate_extraction(raw: dict, text: str) -> dict:
         if name in uncertain: data[name] = None
         if data[name] is None and name not in uncertain: missing.add(name)
         if data[name] is not None: missing.discard(name)
+    missing.difference_update(uncertain)
     data["missing_fields"] = [name for name in FIELDS if name in missing]
     data["uncertain_fields"] = [name for name in FIELDS if name in uncertain]
     data["status"] = "needs_review" if missing or uncertain else "ready"

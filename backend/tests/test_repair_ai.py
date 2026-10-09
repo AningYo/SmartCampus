@@ -120,6 +120,16 @@ def test_multidevice_negation_scope_and_aircon_leaking():
     assert validate_extraction(RAW, "教室空调不制冷") ["status"] == "out_of_scope"
 
 
+@pytest.mark.parametrize("text", ["3栋512还是3栋513寝室空调不制冷了，我记不清房间了", "3栋512或513空调不制冷了", "3栋512和4栋512空调不制冷了"])
+def test_same_building_or_shorthand_room_ambiguity_overrides_forged_ready(text):
+    checked = validate_extraction({**RAW,"location":"3栋512"},text)
+    assert checked["location"] is None and checked["uncertain_fields"] == ["location"] and checked["status"] == "needs_review"
+
+
+def test_repeated_identical_location_is_not_ambiguity():
+    assert validate_extraction({**RAW,"location":"3栋512"},"3栋512空调不制冷了，地点就是3栋512")["status"] == "ready"
+
+
 def test_provider_configuration_is_server_only_and_manual_survives(monkeypatch,tmp_path):
     for name in ("SMARTCAMPUS_AI_API_KEY","DEEPSEEK_API_KEY"): monkeypatch.delenv(name,raising=False)
     with pytest.raises(ParseFailure) as caught: run(CompatibleProvider().extract(TEXT))
