@@ -28,7 +28,8 @@ function fixture(override = () => undefined) {
     const submit={disabled:false}, message={textContent:'',id:'test-error'}, field={setAttribute(){},focus(){}};
     return {id,data,dataset,submit,message,querySelector:s=>s.startsWith('button') ? submit : s === '.field-message' ? message : field};
   };
-  return {ui,calls,notices,nodes,click,form,get dialog(){return dialog;},setActor:a=>{actor=a;},submit:async f=>handlers.submit({target:f,preventDefault(){}})};
+  const input = (id,value,inForm=false) => handlers.input({target:{id,value,name:'description',closest:()=>inForm ? {} : null}});
+  return {ui,calls,notices,nodes,click,form,input,get dialog(){return dialog;},setActor:a=>{actor=a;},submit:async f=>handlers.submit({target:f,preventDefault(){}})};
 }
 
 test('formal student page has description, form and own tickets; session controls only in settings', async () => {
@@ -63,6 +64,22 @@ test('acknowledged create survives list failure and cannot accidentally create a
   assert.match(f.ui.formHTML(),/报修已提交/);assert.doesNotMatch(f.ui.formHTML(),/确认提交报修/);
   assert.match(f.ui.pageHTML(),/read offline/);assert.match(f.ui.pageHTML(),/上次读取/);
   await f.click('pilot-create');assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,1);
+});
+
+test('switching entries before parsing preserves typed text and deliberate clearing', async () => {
+  const f=fixture();await f.ui.start();
+  f.input('pilot-description','寝室空调不制冷，请尽快检查');await f.click('pilot-form');
+  assert.match(f.ui.formHTML(),/寝室空调不制冷，请尽快检查/);
+  f.input('repair-detail','寝室空调漏水，需要检查',true);await f.click('pilot-describe-mode');
+  assert.match(f.ui.formHTML(),/寝室空调漏水，需要检查/);
+  f.input('pilot-description','寝室照明不亮，请检查');await f.click('pilot-form');
+  assert.match(f.ui.formHTML(),/寝室照明不亮，请检查/);
+  await f.click('pilot-form');f.input('repair-detail','',true);await f.click('pilot-describe-mode');
+  assert.match(f.ui.formHTML(),/寝室空调不制冷了"><\/textarea>/);
+  assert.doesNotMatch(f.ui.formHTML(),/寝室空调漏水，需要检查/);
+  f.input('pilot-description','寝室网络断线了');f.input('pilot-description','');await f.click('pilot-form');
+  assert.match(f.ui.formHTML(),/id="repair-detail"[^>]*><\/textarea>/);
+  assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,0);
 });
 
 test('network failure preserves identity/cache and is never misrepresented as empty or signed out', async () => {

@@ -121,7 +121,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   }
   root.addEventListener('input', event => {
     const target = event.target;
-    if (target.id === 'pilot-description') description = target.value;
+    if (target.id === 'pilot-description') { description = target.value; draft.description = target.value; }
     if (target.closest('#pilot-repair-form') && target.name) draft[target.name] = target.value;
     if (target.name) fieldErrors = fieldErrors.filter(name => name !== target.name);
     if (target.id === 'pilot-search') {
@@ -179,7 +179,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     if (action === 'pilot-settings') openSettings();
     else if (action === 'pilot-view') { closeDialog(); navigate(control.dataset.view); }
     else if (action === 'pilot-form' || action === 'pilot-edit') { confirmed = null; requestId = null; phase = 'form'; error = ''; update('repair-detail'); }
-    else if (action === 'pilot-describe-mode') { description = draft.description || description; phase = 'describe'; update('pilot-description'); }
+    else if (action === 'pilot-describe-mode') { description = draft.description; phase = 'describe'; update('pilot-description'); }
     else if (action === 'pilot-new') { resetDraft(); update('pilot-description'); }
     else if (action === 'pilot-refresh') await perform(refresh);
     else if (action === 'pilot-detail') await perform(() => detail(control.dataset.id),{renderBusy:false});
