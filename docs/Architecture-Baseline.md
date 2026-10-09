@@ -18,3 +18,13 @@
 关键路径：用户输入→recognize→结果或确认表单→createRecord／updateRecord→persist→渲染；Staff 处理同一浏览器 Mock 数据。测试涵盖意图、状态转换、预审不审批、持久化／迁移、组件输出及动效策略，但不覆盖全部真实浏览器旅程。
 
 优先保留现有 UI、状态接口和测试。是否引入后端、身份系统、AI 接口、实时日期计算或数据迁移均需具体批准任务与决策记录。
+
+## Sprint 1 已授权增量（基准 f302ff0，待集成／PO 验收）
+
+以上为原型历史基线。S1-M04 仅为 M04 引入 Python 3.12 / FastAPI / Pydantic v2 / 标准库 sqlite3；依赖完整锁定于 backend/requirements.txt。backend/run.py 本地启动、随机演示码、localhost；app.py 会话／权限／同源检查；schemas.py 严格字段验证；store.py 数据库事务、唯一键、状态机及历史。
+
+FastAPI 最后挂载 dist/，/api 明确先行；未知 API 不落入静态页面。SQLite 每次操作独立连接，BEGIN IMMEDIATE 串行化写入。repairs UNIQUE(student_id,request_id)，相同请求规范化业务内容重放，异内容冲突；更新必须匹配 expected_status，创建／处理与历史在同一事务。状态仅 pending→working→done。服务端 UTC，前端本地化。
+
+显式 URL backend=pilot 由 dist/app.js 路由到 dist/repair-pilot.js / repair-api.js。草稿和重试标识仅在内存，工单只经 API 写 SQLite；普通和规则识别报修走同一确认入口。model.js / intent.js、原存储键和五个模块不变；默认 URL 仍使用旧静态 Mock。不会自动导入／清空 Mock 工单或网络失败回退。
+
+会话使用随机 HttpOnly / SameSite=Strict Cookie，本机演示码每次启动刷新，服务端检查角色／学生记录归属；同源 JSON 写入、Host 校验。仅单进程本地演示，HTTP localhost，不是生产认证或部署。测试为 backend/tests/test_repairs.py 与原 JS 测试，加试点 API 适配器测试；细节见任务卡与交接。
