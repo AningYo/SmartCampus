@@ -6,40 +6,36 @@
     <meta name="description" content="SmartCampus Phase 1：意图驱动的校园服务交互原型" />
     <title>SmartCampus · Phase 1</title>
     <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="focus.css" />
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar" id="sidebar">
+      <header class="workspace-header" id="sidebar">
         <div class="brand">
           <div class="brand-mark">S</div>
           <div>
             <strong>SmartCampus</strong>
-            <span>学生服务台</span>
+            <span>校园里的事，一句话开始</span>
           </div>
         </div>
 
         <nav class="nav" aria-label="主导航">
-          <button class="nav-item active" data-page="home"><span data-icon="grid"></span>首页</button>
+          <button class="nav-item active" data-page="home"><span data-icon="spark"></span>智能入口</button>
           <button class="nav-item" data-page="learning"><span data-icon="book"></span>学习中心</button>
           <button class="nav-item" data-page="repair"><span data-icon="tool"></span>寝室报修</button>
           <button class="nav-item" data-page="admin"><span data-icon="file"></span>行政服务</button>
           <button class="nav-item" data-page="progress"><span data-icon="clock"></span>办理进度</button>
         </nav>
 
-        <div class="sidebar-note">
-          <span class="eyebrow">PHASE 1</span>
-          <p>当前支持学习任务、寝室报修和校园材料申请。</p>
-        </div>
-
         <div class="user-card">
           <div class="avatar">林</div>
           <div><strong>林同学</strong><span>计算机科学 · 大三</span></div>
           <button class="icon-btn" title="重置演示" id="resetDemo"><span data-icon="refresh"></span></button>
         </div>
-      </aside>
+      </header>
 
       <main class="main">
-        <header class="topbar">
+        <header class="topbar" hidden>
           <button class="mobile-menu icon-btn" id="menuToggle" aria-label="打开导航"><span data-icon="menu"></span></button>
           <div class="breadcrumb"><span>SmartCampus</span><b>/</b><strong id="pageTitle">首页</strong></div>
           <div class="top-actions">
@@ -52,31 +48,31 @@
           <section class="page active" id="page-home">
             <div class="hero">
               <div>
-                <div class="date-label">星期五 · 10月9日</div>
-                <h1>早上好，林同学 <span>👋</span></h1>
-                <p>不用找入口，直接告诉我你想完成什么。</p>
+                <div class="date-label">你好，林同学</div>
+                <h1>今天，想办点什么？</h1>
+                <p>说出你的需求，剩下的我们一步步来。</p>
               </div>
-              <div class="hero-stat"><span>今日关注</span><strong>3</strong><small>项任务需要处理</small></div>
             </div>
 
             <section class="assistant-card">
               <div class="assistant-head">
                 <div class="ai-orb"><span data-icon="spark"></span></div>
-                <div><h2>智能服务入口</h2><p>我会理解你的目标，补全必要信息，再交给确定的业务流程执行。</p></div>
-                <span class="capability-tag">8 类核心意图</span>
+                <div><h2>你的校园助手</h2><p>学习、寝室设施、校园材料</p></div>
               </div>
               <div class="query-box">
-                <textarea id="smartInput" rows="2" placeholder="例如：我还有什么作业没交？"></textarea>
-                <button class="send-btn" id="sendQuery"><span>发送</span><span data-icon="arrow"></span></button>
+                <textarea id="smartInput" rows="3" aria-label="描述你的校园需求" placeholder="有什么需要帮忙的？"></textarea>
+                <button class="send-btn" id="sendQuery" aria-label="发送需求"><span>开始</span><span data-icon="arrow"></span></button>
               </div>
               <div class="quick-prompts" id="quickPrompts">
-                <span>试着问：</span>
+                <span>你可以这样问</span>
                 <button data-prompt="我还有什么作业没交？">我还有什么作业没交？</button>
                 <button data-prompt="寝室空调不制冷">寝室空调不制冷</button>
                 <button data-prompt="我要办签证，需要学校开什么？">办签证需要什么材料？</button>
               </div>
               <div class="assistant-result hidden" id="assistantResult" aria-live="polite"></div>
             </section>
+
+            <div class="home-note">支持学习查询、寝室报修和材料申请 · 提交前由你确认</div>
 
             <div class="section-heading"><div><span class="eyebrow">TODAY</span><h2>今天值得关注</h2></div><button class="text-btn" data-page-link="learning">查看全部 <span data-icon="chevron"></span></button></div>
             <div class="attention-grid">
