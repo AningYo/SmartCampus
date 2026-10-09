@@ -1,53 +1,444 @@
-const iconPaths={grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/><path d="M8 7h8M8 11h6"/>',tool:'<path d="M14.7 6.3a4 4 0 0 0-5-5L12 3.6 9.6 6 7.3 3.7a4 4 0 0 0 5 5L20 16.4a2.1 2.1 0 0 1-3 3l-7.7-7.7"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',refresh:'<path d="M20 11a8 8 0 1 0 2 5M20 4v7h-7"/>',menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',spark:'<path d="m12 3 1.2 3.8L17 8l-3.8 1.2L12 13l-1.2-3.8L7 8l3.8-1.2L12 3ZM5 14l.8 2.2L8 17l-2.2.8L5 20l-.8-2.2L2 17l2.2-.8L5 14ZM19 13l.6 1.4L21 15l-1.4.6L19 17l-.6-1.4L17 15l1.4-.6L19 13Z"/>',arrow:'<path d="M5 12h14M14 7l5 5-5 5"/>',chevron:'<path d="m9 18 6-6-6-6"/>',alert:'<path d="M10.3 3.4 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.4a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/>',check:'<path d="m5 12 4 4L19 6"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>'};
-const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${iconPaths[n]||''}</svg>`;
-document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=svg(el.dataset.icon));
+import { student, services, courses, states, loadState, persist, initialState, createRecord, updateRecord, courseRisk, precheck, STORAGE_KEY } from './model.js';
+import { recognize, devices } from './intent.js';
 
-const baseState={repairSubmitted:false,repairId:'R1025',adminSubmitted:['A2041'],tasks:[{id:1,title:'数据库系统 · Assignment 3',meta:'作业 · 尚未提交',deadline:'明天 23:59',urgent:true,done:false},{id:2,title:'计算机网络 · Lab Report 2',meta:'实验报告 · 尚未提交',deadline:'3 天后',urgent:false,done:false},{id:3,title:'软件工程 · Sprint Review',meta:'课堂展示 · 已准备',deadline:'周五 14:00',done:true},{id:4,title:'人工智能导论 · Reading Quiz',meta:'在线测验 · 已完成',deadline:'昨天',done:true}]};
-let state={...baseState,tasks:baseState.tasks.map(x=>({...x})),adminSubmitted:[...baseState.adminSubmitted]};
-try{const saved=JSON.parse(localStorage.getItem('smartcampus-demo'));if(saved)state={...state,...saved}}catch(e){}
-const save=()=>localStorage.setItem('smartcampus-demo',JSON.stringify(state));
-
-const pages={home:'首页',learning:'学习中心',repair:'寝室报修',admin:'行政服务',progress:'办理进度'};
-function navigate(page){document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===`page-${page}`));document.querySelectorAll('.nav-item').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.getElementById('pageTitle').textContent=pages[page];document.getElementById('sidebar').classList.remove('open');window.scrollTo({top:0,behavior:'smooth'});if(page==='progress')renderProgress();if(page==='repair')renderRepair('start')}
-document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>navigate(b.dataset.page));
-document.querySelectorAll('[data-page-link]').forEach(b=>b.onclick=()=>navigate(b.dataset.pageLink));
-document.querySelectorAll('.service-card').forEach(b=>b.onclick=()=>navigate(b.dataset.action));
-document.getElementById('menuToggle').onclick=()=>document.getElementById('sidebar').classList.toggle('open');
-
-function showToast(title='提交成功',detail='演示数据已更新'){const t=document.getElementById('toast');t.querySelector('strong').textContent=title;t.querySelector('p').textContent=detail;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2600)}
-function openModal(html){document.getElementById('modalContent').innerHTML=html;document.getElementById('modalBackdrop').classList.remove('hidden')}
-function closeModal(){document.getElementById('modalBackdrop').classList.add('hidden')}
-document.getElementById('modalBackdrop').onclick=e=>{if(e.target.id==='modalBackdrop')closeModal()};
-
-function renderTasks(){document.getElementById('taskList').innerHTML=state.tasks.map(t=>`<div class="task-item"><button class="task-check ${t.done?'done':''}" data-task="${t.id}" aria-label="${t.done?'标记为未完成':'标记为完成'}">${t.done?svg('check'):''}</button><div class="task-copy"><h3>${t.title}</h3><p>${t.meta}</p></div><div class="task-deadline"><strong class="${t.urgent&&!t.done?'danger-text':''}">${t.deadline}</strong><span>${t.done?'已完成':'待处理'}</span></div></div>`).join('');document.querySelectorAll('[data-task]').forEach(b=>b.onclick=()=>{const t=state.tasks.find(x=>x.id===+b.dataset.task);t.done=!t.done;save();renderTasks();showToast(t.done?'已标记完成':'已恢复待办',t.title)})}
-renderTasks();
-
-function assistantResult(type){const box=document.getElementById('assistantResult');box.classList.remove('hidden');if(type==='learning')box.innerHTML=`<div class="result-top"><div class="intent"><i></i><strong>已识别：查询未完成任务</strong></div><span class="confidence">规则匹配 · 高置信</span></div><h3>你有 2 项任务尚未完成</h3><p>其中 1 项将在明天截止。我只汇总已有任务与规则风险，不预测成绩。</p><div class="mini-card"><div class="service-icon purple">${svg('book')}</div><div><strong>数据库系统 · Assignment 3</strong><span>明天 23:59 截止 · 尚未提交</span></div><span class="badge badge-red">高优先级</span></div><div class="mini-card"><div class="service-icon cyan">${svg('book')}</div><div><strong>计算机网络 · Lab Report 2</strong><span>3 天后截止 · 尚未提交</span></div><span class="badge badge-blue">待处理</span></div><div class="result-actions"><button class="btn-primary" onclick="navigate('learning')">打开学习中心</button></div>`;
-else if(type==='repair')box.innerHTML=`<div class="result-top"><div class="intent"><i></i><strong>已识别：提交寝室报修</strong></div><span class="confidence">已提取 3 项信息</span></div><h3>我已整理好报修信息</h3><p>位置将使用学生档案中的寝室地址；提交前仍需你确认。</p><div class="mini-card"><div class="service-icon orange">${svg('tool')}</div><div><strong>3 栋 512 · 空调</strong><span>故障：不制冷</span></div><span class="badge badge-amber">待确认</span></div><div class="result-actions"><button class="btn-primary" onclick="navigate('repair');renderRepair('confirm')">确认并继续</button></div>`;
-else if(type==='ambiguous')box.innerHTML=`<div class="result-top"><div class="intent"><i style="background:#e8951c;box-shadow:0 0 0 4px #fff1dc"></i><strong>需要补充信息</strong></div><span class="confidence">意图明确 · 参数不足</span></div><h3>你需要报修什么？</h3><p>我不会猜测损坏的设备。请选择一种类别，再补充具体问题。</p><div class="result-actions"><button class="btn-ghost" onclick="clarifyRepair('空调')">空调</button><button class="btn-ghost" onclick="clarifyRepair('照明')">照明</button><button class="btn-ghost" onclick="clarifyRepair('水电')">水电</button><button class="btn-ghost" onclick="clarifyRepair('网络')">网络</button><button class="btn-ghost" onclick="clarifyRepair('其他')">其他</button></div>`;
-else if(type==='admin')box.innerHTML=`<div class="result-top"><div class="intent"><i></i><strong>已识别：查询可办理行政事务</strong></div><span class="confidence">目标理解 · 签证材料</span></div><h3>建议准备 2 类学校材料</h3><p>根据常见场景推荐在读证明和成绩单；具体签证要求请以受理机构为准。SmartCampus 不办理签证本身。</p><div class="result-actions"><button class="btn-primary" onclick="navigate('admin')">查看可申请材料</button></div>`;
-else box.innerHTML=`<div class="result-top"><div class="intent"><i style="background:#e8951c;box-shadow:0 0 0 4px #fff1dc"></i><strong>当前能力范围外</strong></div><span class="confidence">未路由到校园服务</span></div><h3>这个请求暂时无法办理</h3><p>SmartCampus Phase 1 只支持学习任务查询、寝室报修和校园材料申请。我可以带你进入下面任一服务。</p><div class="result-actions"><button class="btn-ghost" onclick="navigate('learning')">学习任务</button><button class="btn-ghost" onclick="navigate('repair')">寝室报修</button><button class="btn-ghost" onclick="navigate('admin')">行政服务</button></div>`;
-box.scrollIntoView({behavior:'smooth',block:'nearest'});
+const $ = (q, node = document) => node.querySelector(q);
+const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const paths = {
+  spark: '<path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5Z"/><path d="m20 3 .7 1.3L22 5l-1.3.7L20 7l-.7-1.3L18 5l1.3-.7Z"/>',
+  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
+  chevron: '<path d="m9 5 7 7-7 7"/>',
+  check: '<path d="m5 12 4 4L19 6"/>',
+  close: '<path d="m6 6 12 12M6 18 18 6"/>',
+  book: '<path d="M12 5c-4-3-8-2-9-1v15c3-2 6-2 9 0 3-2 6-2 9 0V4c-1-1-5-2-9 1Zm0 0v14"/>',
+  tool: '<path d="M14.5 6.5a5 5 0 0 0-6.9 6.9L3 18l3 3 4.6-4.6a5 5 0 0 0 6.9-6.9l-3.2 3.2-3-3Z"/>',
+  file: '<path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8M8 16h6"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
+  alert: '<path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.1"/>',
+  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5 7a8 8 0 0 1 14-1l1 6M4 12l1 6a8 8 0 0 0 14-1"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
+  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/>',
+  inbox: '<path d="m5 4-3 12v4h20v-4L19 4Zm-3 12h6l2 3h4l2-3h6"/>',
+  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>'
+};
+const icon = name => '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (paths[name] || paths.info) + '</svg>';
+const ai = label => '<span class="ai-badge">' + icon('spark') + 'AI' + (label ? ' · ' + label : '') + '</span>';
+const button = (label, action, classes = 'secondary', attrs = '') => '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
+const badge = status => '<span class="badge ' + ({ pending:'amber', working:'blue', done:'green', review:'blue', approved:'green', returned:'amber' }[status] || '') + '">' + (['done','approved'].includes(status) ? icon('check') : '') + states[status] + '</span>';
+let storage;
+try { storage = window.localStorage; } catch { storage = { getItem:() => null, setItem:() => { throw new Error('Local storage unavailable'); } }; }
+let state = loadState(storage);
+let route = 'home';
+let queryText = '', intentResult = null, repairDraft = null, adminDraft = null;
+let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus = 'all';
+let failNext = false, queryVersion = 0, submitting = false, dialogOpener;
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+let pageContext;
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const serviceById = id => services.find(s => s.id === id);
+const courseById = id => courses.find(c => c.id === id);
+function save() {
+  if (!persist(state, storage)) toast('浏览器无法保存数据；当前演示仍可继续，刷新后可能丢失。', true);
 }
-function handleQuery(text){const q=(text||'').trim();if(!q)return showToast('请先描述需求','例如：寝室空调不制冷');if(/东西坏|坏了$|有问题$/.test(q)&&!/空调|灯|照明|水|网|门|窗/.test(q))assistantResult('ambiguous');else if(/作业|任务|没交|成绩|课程|数据库/.test(q))assistantResult('learning');else if(/空调|报修|不制冷|漏水|灯坏|断网|寝室.*坏/.test(q))assistantResult('repair');else if(/证明|成绩单|学籍|签证|行政|材料/.test(q))assistantResult('admin');else assistantResult('out')}
-document.getElementById('sendQuery').onclick=()=>handleQuery(document.getElementById('smartInput').value);
-document.getElementById('smartInput').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleQuery(e.target.value)}};
-document.querySelectorAll('[data-prompt]').forEach(b=>b.onclick=()=>{document.getElementById('smartInput').value=b.dataset.prompt;handleQuery(b.dataset.prompt)});
-document.querySelectorAll('[data-demo-prompt]').forEach(b=>b.onclick=()=>{navigate('home');setTimeout(()=>{document.getElementById('smartInput').value=b.dataset.demoPrompt;handleQuery(b.dataset.demoPrompt)},100)});
-window.clarifyRepair=category=>{navigate('repair');setTimeout(()=>renderRepair('start',category),50)};
-
-function setRepairSteps(n){document.querySelectorAll('.flow-steps div').forEach((d,i)=>d.classList.toggle('active',i<=n));}
-function renderRepair(view='start',category=''){const root=document.getElementById('repairFlow');if(state.repairSubmitted&&view==='start'){view='submitted'}if(view==='start'){setRepairSteps(0);root.innerHTML=`<h2>发生了什么问题？</h2><p>使用日常语言描述即可；信息不足时我会先澄清。</p><div class="repair-input"><textarea id="repairText" placeholder="例如：寝室空调开了很久还是不制冷">${category?category+'坏了，':''}</textarea><div class="repair-input-foot"><span>位置默认使用：3 栋 512</span><button id="parseRepair">整理信息</button></div></div><div class="category-row"><button>空调</button><button>照明</button><button>水电</button><button>网络</button><button>门窗</button><button>其他</button></div><div class="boundary-tip">${svg('info')}<p>本阶段不做自动派单、维修人员排班、库存、费用或评价。系统只创建工单并展示确定的状态流转。</p></div>`;root.querySelectorAll('.category-row button').forEach(b=>b.onclick=()=>{root.querySelectorAll('.category-row button').forEach(x=>x.classList.remove('selected'));b.classList.add('selected');document.getElementById('repairText').value=b.textContent==='空调'?'寝室空调不制冷':`${b.textContent}设备出现故障`});document.getElementById('parseRepair').onclick=()=>{const q=document.getElementById('repairText').value;if(!q.trim())return showToast('请描述故障','系统需要知道什么设备出了什么问题');if(/坏了$|故障$/.test(q.trim())&&!/空调|照明|水|网|门|窗/.test(q)){showToast('还需要一个信息','请选择损坏的设备类别');return}renderRepair('confirm')}}else if(view==='confirm'){setRepairSteps(1);root.innerHTML=`<h2>确认报修信息</h2><p>以下内容由你的描述整理而来，可以修改后再提交。</p><div class="structured-form"><div class="field"><label>报修位置</label><input id="repairLocation" value="3 栋 512" /></div><div class="field"><label>设备类别</label><input id="repairAsset" value="空调" /></div><div class="field"><label>故障类型</label><input id="repairIssue" value="不制冷" /></div><div class="field"><label>联系方式</label><input value="138 **** 2156" /></div><div class="field full"><label>问题描述</label><textarea rows="3">空调已开启约 30 分钟，但房间温度没有下降。</textarea></div></div><div class="boundary-tip">${svg('spark')}<p><strong>系统判断：</strong>信息完整，可以创建报修工单。提交后由维修工作人员受理，系统不会自动派单。</p></div><div class="flow-actions"><button class="btn-ghost" id="backRepair">返回修改</button><button class="btn-primary" id="submitRepair">确认提交</button></div>`;document.getElementById('backRepair').onclick=()=>renderRepair('start');document.getElementById('submitRepair').onclick=()=>{state.repairSubmitted=true;save();renderRepair('submitted');showToast('报修已提交',`工单号 #${state.repairId}`)}}else{setRepairSteps(2);root.innerHTML=`<div class="success-state"><div class="success-icon">${svg('check')}</div><h2>报修已提交</h2><p>工作人员受理后，状态会从“待受理”更新为“维修中”。</p><div class="ticket-box"><div><span>工单编号</span><strong>#${state.repairId}</strong></div><div><span>报修项目</span><strong>3 栋 512 · 空调不制冷</strong></div><div><span>当前状态</span><strong class="amber-text">待受理</strong></div></div><div class="flow-actions"><button class="btn-ghost" onclick="state.repairSubmitted=false;save();renderRepair('start')">再报一项</button><button class="btn-primary" onclick="navigate('progress')">查看办理进度</button></div></div>`}}
-renderRepair('start');
-
-const docs=[{id:'enrollment',title:'在读证明',desc:'证明当前在校与就读状态，常用于签证、实习和资格审查。',time:'约 1 个工作日',recommended:true},{id:'transcript',title:'官方成绩单',desc:'提供已修课程与成绩记录，可选择中英文版本。',time:'约 2 个工作日',recommended:true},{id:'status',title:'学籍证明',desc:'证明学籍状态、专业和学制等基础信息。',time:'约 1 个工作日',recommended:false}];
-function renderDocs(){document.getElementById('documentGrid').innerHTML=docs.map(d=>`<article class="document-card ${d.recommended?'recommended':''}">${d.recommended?'<span class="rec-label">为你推荐</span>':''}<div class="doc-icon">${svg('file')}</div><h3>${d.title}</h3><p>${d.desc}</p><div class="doc-meta"><span>办理时长</span><strong>${d.time}</strong></div><button data-doc="${d.id}">${state.adminSubmitted.includes(d.id)?'已提交 · 查看进度':'申请此材料'}</button></article>`).join('');document.querySelectorAll('[data-doc]').forEach(b=>b.onclick=()=>{const d=docs.find(x=>x.id===b.dataset.doc);if(state.adminSubmitted.includes(d.id)){navigate('progress');return}openModal(`<h2>确认申请 ${d.title}</h2><p>系统已使用学生档案补全基础信息，请确认用途后提交。</p><div class="modal-summary"><div><span>申请人</span><strong>林同学 · 20231021</strong></div><div><span>材料类型</span><strong>${d.title}</strong></div><div><span>语言版本</span><strong>中英文</strong></div><div><span>用途</span><strong>签证材料</strong></div><div><span>预计时长</span><strong>${d.time}</strong></div></div><div class="boundary-tip">${svg('info')}<p>AI 只负责匹配服务和检查信息完整性，最终审核由工作人员完成。</p></div><div class="flow-actions"><button class="btn-ghost" onclick="closeModal()">取消</button><button class="btn-primary" onclick="submitAdmin('${d.id}')">确认提交</button></div>`)})}
-renderDocs();
-window.submitAdmin=id=>{state.adminSubmitted.push(id);save();closeModal();renderDocs();showToast('申请已提交','当前状态：待审核')};
-document.getElementById('adminMatch').onclick=()=>{const q=document.getElementById('adminInput').value;const note=document.getElementById('adminNote');if(/签证|出国/.test(q)){docs.forEach(d=>d.recommended=['enrollment','transcript'].includes(d.id));note.innerHTML=`${svg('spark')}<p>根据你的目标，建议准备 <strong>在读证明</strong> 和 <strong>成绩单</strong>。申请由工作人员审核，系统不会自动批准。</p>`}else if(/学籍/.test(q)){docs.forEach(d=>d.recommended=d.id==='status');note.innerHTML=`${svg('spark')}<p>已匹配 <strong>学籍证明</strong>。请确认用途与语言版本后提交。</p>`}else if(/成绩/.test(q)){docs.forEach(d=>d.recommended=d.id==='transcript');note.innerHTML=`${svg('spark')}<p>已匹配 <strong>官方成绩单</strong>，可选择中英文版本。</p>`}else if(/在读|证明/.test(q)){docs.forEach(d=>d.recommended=d.id==='enrollment');note.innerHTML=`${svg('spark')}<p>已匹配 <strong>在读证明</strong>，预计 1 个工作日完成审核。</p>`}else{note.innerHTML=`${svg('info')}<p>暂未匹配到服务。当前只支持：在读证明、成绩单、学籍证明。</p>`;docs.forEach(d=>d.recommended=false)}renderDocs()};
-
-function progressData(){const arr=[{type:'admin',title:'在读证明申请',id:'A2041',status:'待审核',time:'今天 09:12',detail:'资料完整，等待教务工作人员审核'}];state.adminSubmitted.filter(x=>x!=='A2041').forEach((id,i)=>{const d=docs.find(x=>x.id===id);arr.unshift({type:'admin',title:`${d.title}申请`,id:`A20${42+i}`,status:'待审核',time:'刚刚',detail:'资料完整，等待教务工作人员审核'})});if(state.repairSubmitted)arr.unshift({type:'repair',title:'寝室空调报修',id:state.repairId,status:'待受理',time:'刚刚',detail:'3 栋 512 · 空调不制冷'});arr.push({type:'repair',title:'寝室网络报修',id:'R1018',status:'维修中',time:'昨天 16:42',detail:'3 栋 512 · 网络无法连接'});arr.push({type:'admin',title:'成绩单申请',id:'A2034',status:'已完成',time:'10月6日',detail:'电子版已生成，可在教务服务台领取纸质版'});return arr}
-let progressFilter='all';function renderProgress(){const data=progressData().filter(x=>progressFilter==='all'||x.type===progressFilter);document.getElementById('progressList').innerHTML=data.map(x=>`<article class="progress-item"><div class="progress-type ${x.type==='admin'?'admin':''}">${svg(x.type==='admin'?'file':'tool')}</div><div><h3>${x.title} <span class="badge ${x.status==='已完成'?'badge-green':x.status==='维修中'?'badge-blue':'badge-amber'}">${x.status}</span></h3><p>#${x.id} · ${x.detail}</p></div><div class="progress-status"><strong>${x.time}</strong><span>${x.status==='待审核'?'等待工作人员处理':x.status==='维修中'?'工单处理中':x.status==='已完成'?'流程已结束':'等待工作人员受理'}</span></div></article>`).join('')}
-renderProgress();document.querySelectorAll('[data-progress-filter]').forEach(b=>b.onclick=()=>{progressFilter=b.dataset.progressFilter;document.querySelectorAll('[data-progress-filter]').forEach(x=>x.classList.toggle('active',x===b));renderProgress()});document.getElementById('refreshProgress').onclick=()=>{renderProgress();showToast('状态已刷新','当前使用模拟业务数据')};
-document.getElementById('resetDemo').onclick=()=>{state={...baseState,tasks:baseState.tasks.map(x=>({...x})),adminSubmitted:[...baseState.adminSubmitted]};save();renderTasks();renderDocs();renderRepair('start');renderProgress();document.getElementById('smartInput').value='';document.getElementById('assistantResult').classList.add('hidden');navigate('home');showToast('演示已重置','所有模拟数据恢复初始状态')};
-window.navigate=navigate;window.renderRepair=renderRepair;window.closeModal=closeModal;window.state=state;window.save=save;
+function motionEnter(element, success = false) {
+  if (!element || reduced.matches || !window.gsap) return;
+  gsap.killTweensOf(element);
+  gsap.fromTo(element, { autoAlpha:0, y:success ? 4 : 8, scale:success ? .97 : 1 }, { autoAlpha:1, y:0, scale:1, duration:success ? .34 : .22, ease:success ? 'back.out(1.3)' : 'power2.out', clearProps:'transform,opacity,visibility' });
+}
+function animatePage() {
+  pageContext?.revert();
+  if (reduced.matches || !window.gsap) return;
+  pageContext = gsap.context(() => {
+    const timeline = gsap.timeline({ defaults:{ duration:.22, ease:'power2.out' } });
+    timeline.fromTo($('#main'), { autoAlpha:0, y:7 }, { autoAlpha:1, y:0, clearProps:'transform,opacity,visibility' }, 0);
+    const target = $('.command') || $('.panel-pad') || $('.records');
+    if (target) timeline.fromTo(target, { y:4 }, { y:0, clearProps:'transform' }, .04);
+  }, $('#main'));
+}
+reduced.addEventListener('change', () => { pageContext?.revert(); if (reduced.matches && window.gsap) gsap.globalTimeline.getChildren().forEach(t => t.progress(1)); });
+function toast(message, error = false) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (error ? ' error' : '');
+  el.innerHTML = icon(error ? 'alert' : 'check') + '<span>' + escape(message) + '</span>';
+  $('#toast-region').append(el); motionEnter(el);
+  setTimeout(() => {
+    if (reduced.matches || !window.gsap) el.remove();
+    else gsap.to(el, { autoAlpha:0, y:5, duration:.18, onComplete:() => el.remove() });
+  }, 3600);
+}
+function pageTitle(eyebrow, title, subtitle, actions = '') {
+  return '<div class="page-heading"><div><span class="eyebrow">' + eyebrow + '</span><h1>' + title + '</h1><p>' + subtitle + '</p></div><div class="page-actions">' + actions + '</div></div>';
+}
+function header() {
+  const staff = route.startsWith('staff');
+  const nav = staff ? [['staff-repair','维修工单'],['staff-admin','行政申请']] : [['home','首页'],['learning','学习'],['repair','报修'],['admin','校园服务'],['progress','我的事务']];
+  $('#navigation').innerHTML = nav.map(([id, label]) => '<a class="nav-link ' + (route === id ? 'active' : '') + '" href="#' + id + '"' + (route === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
+  $('#avatar').textContent = staff ? '工' : '林';
+  $('#user-label').textContent = staff ? '工作人员' : '林同学';
+  $('#profile-menu').innerHTML = '<div class="menu-person"><strong>' + (staff ? '工作人员 · 演示角色' : student.name + ' · 演示学生') + '</strong><p>' + (staff ? '维修处理与材料审核 · 无真实权限系统' : student.major + '<br>' + student.number) + '</p></div>' +
+    '<button class="menu-item" data-action="role">' + icon('users') + (staff ? '切换到学生端' : '切换到工作人员演示') + '</button>' +
+    '<button class="menu-item" data-action="about">' + icon('info') + '支持范围与演示说明</button>' +
+    '<button class="menu-item" data-action="failure">' + icon('alert') + (failNext ? '已启用：下次提交失败（点击关闭）' : '演示一次提交失败') + '</button>' +
+    '<button class="menu-item danger" data-action="reset">' + icon('refresh') + '重置演示数据</button>';
+}
+function navigate(next) { if (location.hash.slice(1) === next) render(); else location.hash = next; }
+function taskRows(tasks, compact = false) {
+  if (!tasks.length) return empty('check', '当前没有未完成任务', '可以查看全部任务或课程状态。');
+  return tasks.map(t => '<button class="task-row ' + (t.done ? 'done' : '') + '" data-action="task" data-id="' + t.id + '">' +
+    '<span class="task-indicator ' + (t.done ? 'done' : '') + '">' + (t.done ? icon('check') : '') + '</span>' +
+    '<span class="row-copy"><span class="row-title">' + escape(t.title) + '</span><span class="row-subtitle" style="display:block">' + courseById(t.course).name + '</span></span>' +
+    '<span class="task-meta"><span class="badge ' + (t.done ? 'green' : t.urgent ? 'amber' : '') + '">' + (t.done ? '已完成' : t.urgent ? '即将截止' : '未完成') + '</span><time>' + escape(compact ? t.relative : t.deadline) + '</time></span>' +
+    '</button>').join('');
+}
+function empty(symbol, title, text) { return '<div class="empty">' + icon(symbol) + '<h3>' + title + '</h3><p>' + text + '</p></div>'; }
+function reveal(element) {
+  motionEnter(element);
+  if (element) element.scrollIntoView({ block:'start', behavior:reduced.matches ? 'auto' : 'smooth' });
+}
+function dismiss(element, complete) {
+  if (!element || reduced.matches || !window.gsap) { complete(); return; }
+  gsap.killTweensOf(element);
+  gsap.to(element,{autoAlpha:0,y:-4,duration:.16,ease:'power2.in',onComplete:complete});
+}
+function home() {
+  const first = state.tasks.find(t => !t.done);
+  const active = state.records.filter(r => !['done','approved'].includes(r.status)).slice(0,2);
+  return '<section class="home-intro"><div class="greeting">' + icon('sun') + '<span>早上好，林同学</span><span>·</span><span>10 月 9 日，周五</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section>' +
+    '<section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">' + ai('校园助手') + '<span>从你的目标开始</span></div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>' + escape(queryText) + '</textarea><div class="command-bottom"><div class="command-scope">' + icon('shield') + '<span>学习 · 寝室报修 · 校园材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit">开始办理 ' + icon('arrow') + '</button></div></form>' +
+    '<div class="suggestions"><button class="suggestion" data-action="prompt" data-query="我还有什么作业没交？">' + icon('book') + '查看未交作业</button><button class="suggestion" data-action="prompt" data-query="寝室空调不制冷了">' + icon('tool') + '寝室报修</button><button class="suggestion" data-action="prompt" data-query="我要申请在读证明">' + icon('file') + '申请在读证明</button></div>' +
+    '<p class="intent-footnote">AI 功能由预设规则模拟 · 所有提交均由你确认</p><div id="intent-result" class="result" aria-live="polite">' + resultView() + '</div></section>' +
+    '<div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ' + icon('chevron') + '</a></div><div class="surface attention-list">' +
+    (first ? '<button class="attention-row" data-action="task" data-id="' + first.id + '"><span class="date-tile amber"><small>OCT</small>' + (first.id === 't1' ? '10' : '12') + '</span><span class="row-copy"><span class="row-title">' + courseById(first.course).name + ' · ' + first.title + '</span><span class="row-subtitle" style="display:block">' + first.relative + '，建议提前完成</span></span>' + icon('chevron') + '</button>' : '<div class="attention-row">' + icon('check') + '<span class="row-copy"><span class="row-title">近期任务已全部完成</span><span class="row-subtitle" style="display:block">可以稍微放松一下。</span></span></div>') +
+    '<button class="attention-row" data-action="course" data-id="db"><span class="date-tile">' + icon('book') + '</span><span class="row-copy"><span class="row-title">数据库系统 · 留意课程进展</span><span class="row-subtitle" style="display:block">当前成绩 58 · 基于演示规则的提醒</span></span>' + icon('chevron') + '</button></div></section>' +
+    '<section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ' + icon('chevron') + '</a></div><div class="surface activity-list">' +
+    (active.length ? active.map(r => '<button class="activity-row" data-action="record" data-id="' + r.id + '"><span class="service-icon">' + icon(r.kind === 'repair' ? 'tool' : 'file') + '</span><span class="row-copy"><span class="row-title">' + escape(r.title) + '</span><span class="row-subtitle" style="display:block">' + r.id + ' · ' + escape(r.history.at(-1).note.length > 24 ? r.history.at(-1).note.slice(0,24) + '…' : r.history.at(-1).note) + '</span></span>' + badge(r.status) + '</button>').join('') : empty('inbox','暂无办理中的事务','有需要时，一句话开始。')) +
+    '</div></section></div>';
+}
+function courseRows(filterId) {
+  return courses.filter(c => !filterId || c.id === filterId).map(c => {
+    const risk = courseRisk(c, state.tasks);
+    return '<div class="course-item"><button class="course-toggle" data-action="expand-course" data-id="' + c.id + '" aria-expanded="false" aria-controls="course-detail-' + c.id + '"><span class="course-symbol">' + c.code.slice(0,2) + '</span><span class="row-copy"><span class="row-title">' + c.name + '</span><span class="row-subtitle" style="display:block">' + c.code + ' · ' + c.schedule + '</span></span><span class="course-score">' + c.score + '<small>当前成绩</small></span></button><div class="course-detail" id="course-detail-' + c.id + '" hidden><p>' + (risk.risk ? '<span class="badge amber">需关注</span> ' : '<span class="badge green">状态稳定</span> ') + '最近测验：' + c.quiz.join(' / ') + ' 分</p><p>' + c.advice + '</p><p class="small">未完成任务：' + state.tasks.filter(t => t.course === c.id && !t.done).length + ' 项 · 数据仅用于演示</p></div></div>';
+  }).join('');
+}
+function learning() {
+  const remaining = state.tasks.filter(t => !t.done).length;
+  const tasks = state.tasks.filter(t => taskFilter === 'all' || (taskFilter === 'pending' ? !t.done : t.done));
+  return pageTitle('Learning / 01','学习，保持自己的节奏。','查看任务与课程进展；风险提示基于明确规则，不是 AI 预测。',button(ai('查询') + ' 智能查询','prompt','secondary','data-query="数据库系统最近情况怎么样？"')) +
+    '<div class="two-col"><section class="surface panel-pad"><div class="panel-head"><div><h2>近期任务</h2><p>第 6 周 · 演示学期</p></div><span class="badge">' + remaining + ' 项未完成</span></div><div class="tabs" aria-label="任务筛选">' +
+    [['pending','未完成'],['all','全部'],['done','已完成']].map(([id,label]) => '<button class="tab ' + (id === taskFilter ? 'active' : '') + '" data-action="task-filter" data-value="' + id + '" aria-pressed="' + (id === taskFilter) + '">' + label + '</button>').join('') +
+    '</div><div id="task-list">' + taskRows(tasks) + '</div></section><section class="surface panel-pad"><div class="panel-head"><div><h2>课程状态</h2><p>点击课程展开建议与测验记录</p></div></div>' + courseRows() + '<div class="rule-note">' + icon('info') + '<strong>提醒规则</strong><br>成绩低于 60 分时提醒关注。48 小时内截止且未完成的任务标记临期，不涉及自动预测。</div></section></div>';
+}
+function repairPage() {
+  return pageTitle('Dormitory / 02','把故障交给我们。','一句描述，整理成一张工单。确认之后才会提交。', '<span class="badge">寝室设施</span>') +
+    '<div class="flow-layout"><section class="flow-main"><div class="steps"><div class="step current"><span>1</span><span>描述故障</span></div><span class="step-line"></span><div class="step ' + (repairDraft ? 'current' : '') + '"><span>2</span><span>确认信息</span></div><span class="step-line"></span><div class="step"><span>3</span><span>查看进度</span></div></div>' +
+    (repairDraft ? repairForm() : '<form class="surface flow-intro" id="repair-describe"><div class="form-heading"><span class="service-icon">' + icon('tool') + '</span><div><h2>哪里需要维修？</h2><p>' + ai('信息提取') + ' 使用预设规则识别设备与故障</p></div></div><label class="field" for="repair-description-input"><span>描述设备和故障</span><textarea class="input" id="repair-description-input" name="description" maxlength="500" required placeholder="例如：南湖 3 栋 512 寝室的空调不制冷了"></textarea></label><div class="info-note">' + icon('info') + '<p>默认带入你的寝室 <strong>' + student.dorm + '</strong>，提交前仍可修改。</p></div><button class="btn primary" type="submit">' + icon('spark') + '整理报修信息</button><div class="field-message" id="repair-describe-error" role="alert"></div></form>') +
+    '</section><aside class="context-aside"><h3>简单，也有边界</h3><div class="aside-item">' + icon('shield') + '<div><strong>你确认，才提交</strong><p>智能入口只整理信息，不代替你执行操作。</p></div></div><div class="aside-item">' + icon('tool') + '<div><strong>支持寝室设施</strong><p>空调、照明、水电、网络及其他寝室故障。暂不支持教室、实验室报修。</p></div></div><div class="aside-item">' + icon('clock') + '<div><strong>进度随时可见</strong><p>工作人员在演示工作台更新状态后，这里会同步显示。</p><a class="text-link" href="#progress">查看已有工单 ' + icon('chevron') + '</a></div></div></aside></div>';
+}
+function repairForm() {
+  const d = repairDraft;
+  return '<form class="surface" id="repair-form"><div class="form-section"><div class="form-heading"><span class="service-icon">' + icon('tool') + '</span><div><h2>确认报修信息</h2><p>' + ai('信息提取') + ' 已提取字段，请核对并补充</p></div></div><div class="field-grid"><div class="field"><label for="repair-device">故障设备</label><select class="input" id="repair-device" name="device">' + devices.map(v => '<option' + (v === d.device ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div><div class="field"><label for="repair-location">寝室地点 <span class="badge">可编辑</span></label><input class="input" id="repair-location" name="location" value="' + escape(d.location) + '" maxlength="60" required></div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" maxlength="500" required placeholder="请补充具体的故障现象">' + escape(d.description) + '</textarea></div><div class="field full"><label for="repair-phone">联系电话</label><input class="input" id="repair-phone" name="phone" value="' + escape(d.phone) + '" inputmode="tel" maxlength="20" required><small>仅使用演示联系方式，不会发送短信或联系真实人员。</small></div></div><div class="field-message" id="repair-error" role="alert"></div></div><div class="form-foot"><span>提交后生成本地 Mock 工单</span><div class="form-buttons">' + button('取消','cancel-repair','ghost','type="button"') + '<button class="btn primary" type="submit" ' + (submitting ? 'disabled' : '') + '>' + (submitting ? '<span class="spinner"></span>' : '') + '确认报修</button></div></div></form>';
+}
+function adminPage() {
+  return pageTitle('Campus services / 03','材料申请，少绕一点路。','当前支持三类校园材料。智能预审辅助核对，最终由工作人员审批。') +
+    '<div class="flow-layout"><section class="flow-main"><form class="surface admin-command" id="admin-query">' + ai('服务匹配') + '<input class="input" name="query" aria-label="描述材料或办事用途" placeholder="说说需要什么材料，或用来做什么…" required maxlength="500"><button class="btn secondary sm" type="submit">匹配服务 ' + icon('arrow') + '</button></form><div class="result" id="admin-result" aria-live="polite">' + (adminDraft ? adminForm() : '') + '</div>' +
+    '<div class="services-stack">' + services.map(s => '<article class="surface service-row"><span class="service-number">' + s.code + '</span><span class="service-icon">' + icon('file') + '</span><div class="row-copy"><h3>' + s.name + '</h3><p>' + s.description + '</p></div>' + button('申请 ' + icon('arrow'),'service','secondary sm','data-id="' + s.id + '"') + '</article>').join('') + '</div></section><aside class="context-aside"><h3>申请前了解一下</h3><div class="aside-item">' + icon('file') + '<div><strong>材料类型不同</strong><p>在读证明说明就读情况；学籍证明说明登记状态；成绩单提供课程成绩。</p></div></div><div class="aside-item">' + icon('shield') + '<div><strong>人工审核，不自动批准</strong><p>预审只检查必填信息，不能替代工作人员的业务判断。</p></div></div><div class="aside-item">' + icon('clock') + '<div><strong>本地演示结果</strong><p>所有申请与审核均为模拟，不生成真实有效的学校证明。</p></div></div></aside></div>';
+}
+function adminForm() {
+  const d = adminDraft, s = serviceById(d.service);
+  return '<form class="surface" id="admin-form"><div class="form-section"><div class="form-heading"><span class="service-icon">' + icon('file') + '</span><div><h2>' + s.name + '申请</h2><p>' + ai('服务匹配') + ' 已找到对应服务，由你确认申请</p></div></div><div class="student-info"><span>申请人<strong>' + student.name + '</strong></span><span>学号<strong>' + student.number + '</strong></span><span>专业<strong>' + student.major + '</strong></span></div><div class="field-grid"><div class="field"><label for="admin-service">材料类型</label><select class="input" id="admin-service" name="service">' + services.map(s => '<option value="' + s.id + '"' + (s.id === d.service ? ' selected' : '') + '>' + s.name + '</option>').join('') + '</select></div><div class="field"><label for="admin-language">材料语言</label><select class="input" id="admin-language" name="language"><option' + (d.language === '中文' ? ' selected' : '') + '>中文</option><option' + (d.language === '英文' ? ' selected' : '') + '>英文</option></select></div><div class="field full"><label for="admin-purpose">申请用途</label><input class="input" id="admin-purpose" name="purpose" value="' + escape(d.purpose) + '" placeholder="例如：实习申请" maxlength="100" required><small>请说明用途，以便工作人员核对材料。</small></div></div><div class="info-note">' + ai('辅助预审') + '<p>提交前检查必填信息。审批仍由工作人员手动完成。</p></div><div class="field-message" id="admin-error" role="alert"></div></div><div class="form-foot"><span>不会签发真实学校证明</span><div class="form-buttons">' + button('取消','cancel-admin','ghost','type="button"') + '<button class="btn primary" type="submit" ' + (submitting ? 'disabled' : '') + '>' + (submitting ? '<span class="spinner"></span>' : '') + (d.resubmitId ? '补充并重新提交' : '确认申请') + '</button></div></div></form>';
+}
+function recordRows(records) {
+  if (!records.length) return empty('inbox','没有符合条件的事务','换一个筛选条件，或回到首页开始办理。');
+  return records.map(r => '<button class="record-row" data-action="record" data-id="' + r.id + '"><span class="service-icon">' + icon(r.kind === 'repair' ? 'tool' : 'file') + '</span><span class="row-copy"><span class="row-title">' + escape(r.title) + '</span><span class="row-subtitle" style="display:block">' + r.id + ' · ' + escape(r.kind === 'repair' ? r.location : r.purpose) + '</span></span><span class="record-meta">' + badge(r.status) + '<small>' + escape(r.created) + '</small></span>' + icon('chevron') + '</button>').join('');
+}
+function filteredRecords(staff = false) {
+  const kind = staff ? (route === 'staff-repair' ? 'repair' : 'admin') : recordFilter;
+  return state.records.filter(r => (kind === 'all' || r.kind === kind) && (!staff || staffStatus === 'all' || r.status === staffStatus) && (!recordSearch || (r.id + r.title + (r.purpose || '')).toLowerCase().includes(recordSearch.toLowerCase())));
+}
+function progressPage() {
+  return pageTitle('My activity / 04','每一件事，都有进展。','报修与材料申请集中在这里，点击事务查看详情和处理记录。',button(icon('refresh') + '刷新','refresh','secondary sm')) +
+    '<div class="toolbar"><div class="tabs" aria-label="事务筛选">' + [['all','全部'],['repair','维修工单'],['admin','行政申请']].map(([id,label]) => '<button class="tab ' + (recordFilter === id ? 'active' : '') + '" data-action="record-filter" data-value="' + id + '" aria-pressed="' + (recordFilter === id) + '">' + label + '</button>').join('') + '</div><label class="search-box">' + icon('search') + '<input id="record-search" aria-label="搜索事务" placeholder="搜索编号或材料名称" value="' + escape(recordSearch) + '"></label></div><div class="surface records" id="record-list">' + recordRows(filteredRecords()) + '</div>';
+}
+function staffPage() {
+  const repair = route === 'staff-repair';
+  const options = repair ? ['pending','working','done'] : ['review','returned','approved'];
+  return pageTitle('Staff workspace',repair ? '维修工单' : '行政申请','统一工作人员演示 · 所有变更都会同步到学生端。',button(icon('users') + '返回学生端','role','secondary sm')) +
+    '<div class="staff-hint"><div class="staff-label">' + icon('shield') + (repair ? '受理、维修、完成，每一步都有记录。' : '预审只是建议，审批由你决定。') + '</div><p>仅处理模拟记录，无真实派单或审批</p></div><div class="toolbar"><div class="tabs" aria-label="状态筛选"><button class="tab ' + (staffStatus === 'all' ? 'active' : '') + '" data-action="staff-filter" data-value="all" aria-pressed="' + (staffStatus === 'all') + '">全部</button>' + options.map(id => '<button class="tab ' + (staffStatus === id ? 'active' : '') + '" data-action="staff-filter" data-value="' + id + '" aria-pressed="' + (staffStatus === id) + '">' + states[id] + '<span class="tab-count"> ' + state.records.filter(r => r.kind === (repair ? 'repair' : 'admin') && r.status === id).length + '</span></button>').join('') + '</div><label class="search-box">' + icon('search') + '<input id="record-search" aria-label="搜索工单或申请" placeholder="搜索编号或名称" value="' + escape(recordSearch) + '"></label></div><div class="surface records" id="record-list">' + recordRows(filteredRecords(true)) + '</div>';
+}
+function resultFrame(label, content) {
+  return '<div class="result-header">' + ai() + '<span>' + label + '</span><button class="icon-button close-result" data-action="close-result" aria-label="关闭智能结果">' + icon('close') + '</button></div>' + content;
+}
+function successView(record) {
+  return '<section class="surface success-card"><div class="success-mark">' + icon('check') + '</div><h2>' + (record.kind === 'repair' ? '报修已提交' : '申请已提交') + '</h2><p>' + (record.kind === 'repair' ? '工作人员受理后，你可以在这里查看进展。' : '信息已确认，等待工作人员审核。') + '</p><p class="success-id">' + record.id + ' · 本地模拟记录</p>' + button('查看' + (record.kind === 'repair' ? '工单' : '申请') + '进度 ' + icon('arrow'),'record','primary','data-id="' + record.id + '"') + '</section>';
+}
+function resultView() {
+  const r = intentResult;
+  if (!r) return '';
+  if (r.type === 'loading') return '<div class="surface loader" role="status"><span class="spinner"></span><div class="loader-copy">正在匹配校园服务…<div class="skeleton"></div></div></div>';
+  if (r.type === 'success') return resultFrame('操作已完成', successView(state.records.find(x => x.id === r.id)));
+  if (r.type === 'repair') return resultFrame('识别到寝室报修 · 请核对提取的信息', repairForm());
+  if (r.type === 'admin') return resultFrame('识别到材料申请 · 已匹配服务', adminForm());
+  if (r.type === 'tasks') {
+    const tasks = state.tasks.filter(t => r.filter === 'all' || !t.done);
+    return resultFrame('识别到学习任务查询', '<section class="surface query-result"><h2>' + (r.filter === 'pending' ? '这些任务还没完成。' : '你的近期学习任务') + '</h2><p>共 ' + tasks.length + ' 项 · 基于当前演示任务记录</p><div style="margin-top:12px">' + taskRows(tasks,true) + '</div><a href="#learning" class="text-link">前往学习页 ' + icon('arrow') + '</a></section>');
+  }
+  if (r.type === 'course') return resultFrame('识别到课程状态查询', '<section class="surface query-result"><h2>' + (r.course ? courseById(r.course).name : '课程状态概览') + '</h2><p>基于模拟成绩和明确规则整理，不是 AI 预测。</p><div style="margin-top:20px">' + courseRows(r.course) + '</div><a class="text-link" href="#learning">查看全部学习任务 ' + icon('arrow') + '</a></section>');
+  if (r.type === 'repairStatus' || r.type === 'adminStatus') {
+    const records = state.records.filter(x => x.kind === (r.type === 'repairStatus' ? 'repair' : 'admin'));
+    return resultFrame('识别到事务进度查询', '<section class="surface records">' + recordRows(records) + '</section>');
+  }
+  if (r.type === 'clarifyRepair') return resultFrame('识别到报修意图 · 需要补充信息', '<section class="surface query-result"><h2>需要报修什么设备？</h2><p>选择设备后，补充故障描述。地点会默认带入你的寝室。</p><div class="result-options">' + devices.map(d => button(d,'choose-device','secondary','data-value="' + d + '"')).join('') + '</div></section>');
+  if (['clarifyAdmin','services','recommend'].includes(r.type)) {
+    const list = r.type === 'recommend' ? services.filter(s => r.services.includes(s.id)) : services;
+    return resultFrame('校园材料服务匹配', '<section class="surface query-result"><h2>' + (r.type === 'recommend' ? '可以先了解这两类材料。' : r.type === 'clarifyAdmin' ? '你需要哪一种校园材料？' : '目前可以办理三类材料。') + '</h2><p>' + (r.type === 'recommend' ? '签证用途通常会涉及在读证明和成绩单。这只是预设演示建议，请以接收机构的要求为准。' : '选定材料后，填写用途并确认申请。') + '</p><div class="result-options">' + list.map(s => button(s.name + icon('arrow'),'service','secondary','data-id="' + s.id + '"')).join('') + '</div></section>');
+  }
+  return resultFrame('当前能力范围', '<section class="surface query-result"><h2>这件事，还不在当前支持范围内。</h2><p>' + escape(r.reason || '现在可以查询学习任务与课程状态、提交寝室报修，以及办理三类校园材料。不会处理选课、缴费、论文写作或自动审批。') + '</p><div class="result-options">' + button('查看学习任务','prompt','secondary','data-query="近期有哪些任务？"') + button('寝室报修','prompt','secondary','data-query="东西坏了"') + button('可办材料','prompt','secondary','data-query="有哪些可办理的行政服务？"') + '</div></section>');
+}
+function render(animate = true) {
+  header();
+  $('#main').innerHTML = route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? repairPage() : route === 'admin' ? adminPage() : route === 'progress' ? progressPage() : staffPage();
+  document.title = 'SmartCampus · ' + ({home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',progress:'我的事务','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
+  if (animate) animatePage();
+}
+function readRoute() {
+  const next = location.hash.slice(1);
+  route = ['home','learning','repair','admin','progress','staff-repair','staff-admin'].includes(next) ? next : 'home';
+  closeMenu();
+  if ($('#dialog').open) $('#dialog').close();
+  recordSearch = ''; staffStatus = 'all';
+  render();
+  window.scrollTo({ top:0, behavior:'instant' });
+}
+function newRepair(result) {
+  repairDraft = { device:result.device || '空调', location:result.location || student.dorm, description:result.description || '', phone:student.phone };
+}
+function newAdmin(service, purpose = '') { adminDraft = {service, purpose, language:'中文'}; }
+async function runQuery(text, target = 'home') {
+  if (submitting) { toast('正在提交已确认的信息，请稍候再查询。'); return; }
+  const token = ++queryVersion;
+  const result = recognize(text);
+  if (result.type === 'empty') { toast('请先描述你的需求。', true); return; }
+  queryText = text;
+  intentResult = {type:'loading'};
+  const container = target === 'admin' ? $('#admin-result') : $('#intent-result');
+  if (!container) { navigate('home'); await wait(0); }
+  const output = target === 'admin' ? $('#admin-result') : $('#intent-result');
+  output.innerHTML = resultView(); output.setAttribute('aria-busy','true');
+  const submit = target === 'admin' ? $('#admin-query button') : $('#intent-form button');
+  if (submit) submit.disabled = true;
+  await wait(480);
+  if (token !== queryVersion) return;
+  intentResult = result;
+  if (result.type === 'repair') newRepair(result);
+  if (result.type === 'admin') newAdmin(result.service,result.purpose);
+  const liveOutput = route === 'admin' && target === 'admin' ? $('#admin-result') : route === 'home' && target === 'home' ? $('#intent-result') : null;
+  if (liveOutput) {
+    liveOutput.innerHTML = resultView(); liveOutput.removeAttribute('aria-busy');
+    motionEnter(liveOutput);
+    const liveSubmit = target === 'admin' ? $('#admin-query button') : $('#intent-form button');
+    if (liveSubmit) liveSubmit.disabled = false;
+  }
+}
+function openDialog(content) {
+  const dialog = $('#dialog');
+  dialogOpener = document.activeElement;
+  $('#dialog-body').innerHTML = content;
+  if (!dialog.open) dialog.showModal();
+  motionEnter(dialog);
+  setTimeout(() => ($('[autofocus]',dialog) || $('.icon-button',dialog))?.focus(), 0);
+}
+function dialogHeading(eyebrow, title) {
+  return '<div class="dialog-heading"><div><span class="eyebrow">' + escape(eyebrow) + '</span><h2 id="dialog-title">' + escape(title) + '</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭详情">' + icon('close') + '</button></div>';
+}
+function closeDialog() {
+  const dialog = $('#dialog');
+  if (reduced.matches || !window.gsap) dialog.close();
+  else gsap.to(dialog, { autoAlpha:0, y:5, duration:.16, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });
+}
+$('#dialog').addEventListener('close', () => { if (dialogOpener?.isConnected) dialogOpener.focus(); else $('#main').focus({preventScroll:true}); });
+$('#dialog').addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
+$('#dialog').addEventListener('click', event => {
+  if (event.target !== $('#dialog')) return;
+  const rect = $('#dialog').getBoundingClientRect();
+  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDialog();
+});
+function taskDetail(id) {
+  const t = state.tasks.find(x => x.id === id), c = courseById(t.course);
+  openDialog(dialogHeading(c.name + ' / ' + c.code,t.title) + '<div class="dialog-content"><dl class="detail-meta"><div><dt>截止时间</dt><dd>' + t.deadline + '</dd></div><div><dt>任务状态</dt><dd>' + (t.done ? '<span class="badge green">已完成</span>' : '<span class="badge amber">未完成</span>') + '</dd></div></dl><p class="detail-description">' + t.description + '</p><div class="info-note">' + icon('info') + '<p>原型只模拟完成状态，不上传作业，也不会向教务系统提交文件。</p></div></div><div class="dialog-actions">' + button(t.done ? '标记为未完成' : '标记演示任务已完成','toggle-task','primary','data-id="' + id + '"') + '</div>');
+}
+function courseDetail(id) {
+  const c = courseById(id), risk = courseRisk(c,state.tasks);
+  openDialog(dialogHeading('课程状态 · 规则提醒',c.name) + '<div class="dialog-content"><dl class="detail-meta"><div><dt>当前成绩</dt><dd>' + c.score + ' 分</dd></div><div><dt>最近测验</dt><dd>' + c.quiz.join(' / ') + ' 分</dd></div></dl><p class="detail-description">' + c.advice + '</p><div class="info-note ' + (risk.risk ? 'warning' : '') + '">' + icon('info') + '<p>' + risk.rule + '</p></div>' + taskRows(state.tasks.filter(t => t.course === id),true) + '</div>');
+}
+function recordDetail(id) {
+  const r = state.records.find(x => x.id === id);
+  if (!r) { toast('未找到这条演示记录。',true); return; }
+  const staff = route.startsWith('staff');
+  const repair = r.kind === 'repair';
+  const pre = !repair ? precheck(r) : null;
+  const timeline = '<ol class="timeline" aria-label="状态历史">' + r.history.map(h => '<li><span class="timeline-dot">' + icon('check') + '</span><strong>' + escape(h.label) + '</strong><p>' + escape(h.note) + '</p><time>' + escape(h.time) + '</time></li>').join('') + '</ol>';
+  const details = '<dl class="detail-meta"><div><dt>申请人</dt><dd>' + student.name + '</dd></div><div><dt>当前状态</dt><dd>' + badge(r.status) + '</dd></div><div><dt>' + (repair ? '寝室地点' : '申请用途') + '</dt><dd>' + escape(repair ? r.location : r.purpose) + '</dd></div><div><dt>' + (repair ? '联系电话' : '材料语言') + '</dt><dd>' + escape(repair ? r.phone : r.language) + '</dd></div></dl>';
+  let actionForm = '';
+  if (staff && !['done','approved','returned'].includes(r.status)) {
+    actionForm = '<form id="staff-form" data-id="' + r.id + '"><div class="field"><label for="staff-note">' + (repair ? '维修备注' : '审批意见 / 退回原因') + '</label><textarea id="staff-note" name="note" class="input" required maxlength="500" placeholder="' + (repair ? '说明本次处理情况，例如：已受理，正在检查设备。' : '填写核验结论；退回时请说明需要补充什么。') + '"></textarea></div><div class="field-message" id="staff-error" role="alert"></div><div class="result-options">' +
+      (repair ? '<button class="btn primary" type="submit" name="action" value="' + (r.status === 'pending' ? 'working' : 'done') + '">' + (r.status === 'pending' ? '受理并开始维修' : '标记维修完成') + '</button>' : '<button class="btn primary" type="submit" name="action" value="approved">手动批准</button><button class="btn secondary" type="submit" name="action" value="returned">退回补充</button>') +
+      '</div></form>';
+  }
+  const final = !staff && r.status === 'returned' ? button('补充信息并重新提交','resubmit','primary','data-id="' + r.id + '"') : !staff && r.status === 'approved' ? button(icon('file') + '查看模拟材料结果','material','secondary','data-id="' + r.id + '"') : button('关闭','close-dialog','secondary');
+  openDialog(dialogHeading(r.id + ' · 本地模拟记录',r.title) + '<div class="dialog-content">' + details + (repair ? '<p class="detail-description">' + escape(r.description) + '</p>' : (staff ? '<div class="info-note">' + ai('辅助预审') + '<p><strong>' + (pre.ok ? '必填核对通过' : '需要核对') + '</strong><br>' + pre.text + '<br>预设规则模拟；不会自动批准。</p></div>' : '')) + timeline + actionForm + '</div><div class="dialog-actions">' + final + '</div>');
+}
+function closeMenu() { $('#profile-menu').hidden = true; $('#profile-button').setAttribute('aria-expanded','false'); }
+$('#profile-button').addEventListener('click', () => {
+  const menu = $('#profile-menu');
+  menu.hidden = !menu.hidden;
+  $('#profile-button').setAttribute('aria-expanded',String(!menu.hidden));
+  if (!menu.hidden) motionEnter(menu);
+});
+document.addEventListener('click', event => { if (!event.target.closest('.profile-menu,.profile-button')) closeMenu(); });
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('#profile-menu').hidden) { closeMenu(); $('#profile-button').focus(); }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); if (route !== 'home') { navigate('home'); setTimeout(() => $('#intent-input')?.focus(),0); } else $('#intent-input')?.focus(); }
+  if (event.key === 'Enter' && !event.shiftKey && event.target.id === 'intent-input' && !event.isComposing) { event.preventDefault(); $('#intent-form').requestSubmit(); }
+});
+document.addEventListener('input', event => {
+  const el = event.target;
+  if (el.id === 'intent-input') queryText = el.value;
+  if (el.closest('#repair-form') && repairDraft && el.name) repairDraft[el.name] = el.value;
+  if (el.closest('#admin-form') && adminDraft && el.name) adminDraft[el.name] = el.value;
+  if (el.id === 'record-search') {
+    recordSearch = el.value;
+    $('#record-list').innerHTML = recordRows(filteredRecords(route.startsWith('staff')));
+  }
+  if (el.closest('form')) { const err = $('.field-message',el.closest('form')); if (err) err.textContent = ''; el.removeAttribute('aria-invalid'); }
+});
+document.addEventListener('change', event => {
+  const el = event.target;
+  if (el.id === 'admin-service') { adminDraft.service = el.value; const heading = $('h2',el.closest('form')); if (heading) heading.textContent = serviceById(el.value).name + '申请'; }
+  if (el.id === 'admin-language') adminDraft.language = el.value;
+  if (el.id === 'repair-device') repairDraft.device = el.value;
+});
+document.addEventListener('click', async event => {
+  const el = event.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  const action = el.dataset.action, id = el.dataset.id;
+  if (action === 'prompt') {
+    const text = el.dataset.query;
+    if (route !== 'home') { navigate('home'); await wait(0); }
+    queryText = text; $('#intent-input').value = text;
+    runQuery(text);
+  } else if (action === 'role') { closeMenu(); navigate(route.startsWith('staff') ? 'home' : 'staff-repair'); toast('已切换演示角色，使用同一套本地模拟数据。'); }
+  else if (action === 'task') taskDetail(id);
+  else if (action === 'course') courseDetail(id);
+  else if (action === 'toggle-task') { const t = state.tasks.find(x => x.id === id); t.done = !t.done; save(); closeDialog(); render(false); toast(t.done ? '演示任务已标记完成。' : '已恢复未完成状态。'); }
+  else if (action === 'record') recordDetail(id);
+  else if (action === 'task-filter') { taskFilter = el.dataset.value; render(false); }
+  else if (action === 'record-filter') { recordFilter = el.dataset.value; render(false); }
+  else if (action === 'staff-filter') { staffStatus = el.dataset.value; render(false); }
+  else if (action === 'expand-course') {
+    const target = $('#course-detail-' + id);
+    const opening = target.hidden;
+    el.setAttribute('aria-expanded',String(opening));
+    if (opening) { target.hidden = false; motionEnter(target); }
+    else if (reduced.matches || !window.gsap) target.hidden = true;
+    else gsap.to(target,{autoAlpha:0,y:-3,duration:.16,onComplete:()=>{target.hidden=true;gsap.set(target,{clearProps:'all'});}});
+  } else if (action === 'service') {
+    newAdmin(id); intentResult = {type:'admin',service:id};
+    const target = route === 'admin' ? $('#admin-result') : $('#intent-result');
+    if (target) { target.innerHTML = route === 'admin' ? adminForm() : resultView(); reveal(target); $('#admin-purpose')?.focus({preventScroll:true}); }
+  } else if (action === 'choose-device') {
+    newRepair({device:el.dataset.value}); intentResult = {type:'repair'};
+    const output = route === 'admin' ? $('#admin-result') : $('#intent-result');
+    output.innerHTML = resultView(); motionEnter(output); $('#repair-detail').focus({preventScroll:true});
+  } else if (action === 'close-result') { ++queryVersion; dismiss(el.closest('.result'),()=>{ intentResult = null; if (route === 'admin') adminDraft = null; render(false); $('#intent-input')?.focus({preventScroll:true}); }); }
+  else if (action === 'cancel-repair') { dismiss(el.closest('form'),()=>{ repairDraft = null; intentResult = null; render(false); toast('已取消，没有提交工单。'); }); }
+  else if (action === 'cancel-admin') { dismiss(el.closest('form'),()=>{ adminDraft = null; intentResult = null; render(false); toast('已取消，没有提交申请。'); }); }
+  else if (action === 'close-dialog') closeDialog();
+  else if (action === 'refresh') { state = loadState(storage); render(false); toast('已同步当前本地模拟状态。'); }
+  else if (action === 'resubmit') {
+    const record = state.records.find(r => r.id === id);
+    adminDraft = {service:record.service,purpose:record.purpose,language:record.language,resubmitId:id};
+    intentResult = {type:'admin'}; closeDialog(); navigate('admin');
+  } else if (action === 'material') {
+    const record = state.records.find(r => r.id === id);
+    openDialog(dialogHeading(id + ' · 演示结果',record.title + '审核已通过') + '<div class="dialog-content"><div class="info-note">' + icon('shield') + '<p><strong>此处不签发有效学校材料。</strong><br>这是经过 Staff 手动审核的本地模拟结果。正式产品可在此接入经过授权的材料生成与下载服务。</p></div><p class="detail-description">申请人：' + student.name + '<br>申请用途：' + escape(record.purpose) + '<br>材料语言：' + escape(record.language) + '</p></div><div class="dialog-actions">' + button('知道了','close-dialog','primary') + '</div>');
+  } else if (action === 'failure') { failNext = !failNext; closeMenu(); header(); toast(failNext ? '下一次学生提交会失败，不会创建记录；可随后重试。' : '已关闭失败演示。'); }
+  else if (action === 'about') {
+    closeMenu(); openDialog(dialogHeading('Phase 1 · 演示说明','少一点界面，多一点意图。') + '<div class="dialog-content"><p class="detail-description">SmartCampus 是意图驱动的校园服务原型。当前支持学习任务与课程状态、寝室报修与进度、在读证明 / 成绩单 / 学籍证明申请与审核。</p><div class="info-note">' + ai('模拟') + '<p>有限关键词匹配与预设数据，不使用真实语言模型。数据仅存于本浏览器；不同角色共享状态。演示日期固定为 2026 年 10 月 9 日。</p></div><p class="detail-description">提交前需确认；维修状态由工作人员更新；预审只检查必填信息，行政审批由工作人员手动执行。不接入真实教务系统。</p></div><div class="dialog-actions">' + button('开始体验','close-dialog','primary') + '</div>');
+  } else if (action === 'reset') {
+    closeMenu(); openDialog(dialogHeading('演示设置','重置模拟数据？') + '<div class="dialog-content"><p class="detail-description">将清除这一版原型中的模拟工单、申请和任务变更，恢复初始演示数据。旧版原型的存储不会被删除。</p></div><div class="dialog-actions">' + button('取消','close-dialog','secondary') + button('重置演示','confirm-reset','primary') + '</div>');
+  } else if (action === 'confirm-reset') { state = initialState(); save(); repairDraft = null; adminDraft = null; intentResult = null; queryText = ''; failNext = false; closeDialog(); navigate('home'); if (route === 'home') render(false); toast('已恢复初始演示数据。'); }
+});
+function fieldError(form, message, name) {
+  const el = $('.field-message',form);
+  if (el) el.textContent = message; else toast(message,true);
+  if (name) { const input = $('[name="' + name + '"]',form); input?.setAttribute('aria-invalid','true'); input?.focus(); }
+}
+async function submitStudent(form, kind) {
+  if (submitting) return;
+  const values = Object.fromEntries(new FormData(form));
+  Object.keys(values).forEach(k => values[k] = values[k].trim());
+  if (kind === 'repair') {
+    if (!values.location || !/\d+\s*栋.*\d{3,4}/.test(values.location)) { fieldError(form,'请填写寝室楼栋与房间号，例如：南湖 3 栋 512。','location'); return; }
+    if (/教室|实验室|办公室|图书馆/.test(values.location)) { fieldError(form,'当前仅支持寝室设施报修，请核对地点。','location'); return; }
+    if (values.description.length < 4) { fieldError(form,'请补充至少 4 个字的具体故障现象。','description'); return; }
+    if (!/^1\d{10}$/.test(values.phone.replace(/\s/g,''))) { fieldError(form,'请使用 11 位演示手机号，例如 13800138000。','phone'); return; }
+    if (state.records.some(r => r.kind === 'repair' && !['done'].includes(r.status) && r.device === values.device && r.location === values.location && r.description === values.description)) { fieldError(form,'同样的故障已有处理中工单，请在“我的事务”查看，避免重复提交。'); return; }
+  } else {
+    if (values.purpose.length < 2) { fieldError(form,'请补充申请用途，至少 2 个字。','purpose'); return; }
+    if (!serviceById(values.service)) { fieldError(form,'请从支持的三类校园材料中选择。','service'); return; }
+    if (!adminDraft?.resubmitId && state.records.some(r => r.kind === 'admin' && ['review','returned'].includes(r.status) && r.service === values.service && r.purpose === values.purpose && r.language === values.language)) { fieldError(form,'相同材料和用途已有待处理申请，请在“我的事务”查看。'); return; }
+  }
+  const resubmitId = kind === 'admin' ? adminDraft?.resubmitId : null;
+  submitting = true;
+  const submit = $('button[type="submit"]',form), original = submit.innerHTML;
+  form.setAttribute('aria-busy','true');
+  form.querySelectorAll('input,select,textarea,button').forEach(control => { control.disabled = true; });
+  submit.innerHTML = '<span class="spinner"></span>提交中…';
+  await wait(650);
+  if (failNext) {
+    failNext = false; submitting = false; header(); form.removeAttribute('aria-busy');
+    form.querySelectorAll('input,select,textarea,button').forEach(control => { control.disabled = false; });
+    submit.innerHTML = original;
+    fieldError(form,'模拟提交失败，信息已保留，未创建记录。请再次点击确认重试。'); toast('提交未完成，可使用原信息重试。',true); return;
+  }
+  let record;
+  if (resubmitId) {
+    record = state.records.find(r => r.id === resubmitId);
+    Object.assign(record,values,{title:serviceById(values.service).name});
+    updateRecord(record,'review','学生已补充申请信息，重新提交等待审核。');
+  } else record = createRecord(state,kind,{...values,title:kind === 'repair' ? values.device + ' · ' + values.description.slice(0,26) : serviceById(values.service).name});
+  save(); submitting = false;
+  intentResult = {type:'success',id:record.id};
+  if (kind === 'repair') repairDraft = null; else adminDraft = null;
+  if (route === 'home') { render(false); motionEnter($('.success-card'),true); }
+  else if (route === 'repair') { $('.flow-main').innerHTML = successView(record); motionEnter($('.success-card'),true); }
+  else if (route === 'admin') { $('#admin-result').innerHTML = successView(record); motionEnter($('.success-card'),true); }
+  else render(false);
+  toast(kind === 'repair' ? '已创建模拟维修工单。' : '已提交模拟材料申请，等待人工审核。');
+}
+document.addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.target;
+  if (form.id === 'intent-form') runQuery(new FormData(form).get('query'));
+  else if (form.id === 'admin-query') runQuery(new FormData(form).get('query'),'admin');
+  else if (form.id === 'repair-describe') {
+    const text = new FormData(form).get('description');
+    const r = recognize(text);
+    if (r.type === 'unsupported' || !['repair','clarifyRepair'].includes(r.type)) { fieldError(form,'请描述寝室设备的具体故障。当前不支持其他业务地点。'); return; }
+    if (r.type === 'clarifyRepair') { intentResult = r; queryText = text; navigate('home'); return; }
+    newRepair(r); render(false); reveal($('#repair-form'));
+  } else if (form.id === 'repair-form') submitStudent(form,'repair');
+  else if (form.id === 'admin-form') submitStudent(form,'admin');
+  else if (form.id === 'staff-form') {
+    const record = state.records.find(r => r.id === form.dataset.id);
+    const note = new FormData(form).get('note').trim(), action = event.submitter?.value;
+    try {
+      updateRecord(record,action,note); save(); closeDialog(); render(false); toast('已更新模拟状态：' + states[action] + '。学生端已同步。');
+    } catch (error) { fieldError(form,error.message,'note'); }
+  }
+});
+window.addEventListener('hashchange',readRoute);
+window.addEventListener('storage', event => { if (event.key === STORAGE_KEY) { state = loadState(storage); if ($('#dialog').open) $('#dialog').close(); render(false); toast('已同步另一窗口的模拟状态。'); } });
+readRoute();
