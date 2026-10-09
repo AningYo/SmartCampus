@@ -7,6 +7,7 @@
     <title>SmartCampus · Phase 1</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="focus.css" />
+    <link rel="stylesheet" href="theme.css" />
   </head>
   <body>
     <div class="app-shell">
@@ -20,7 +21,7 @@
         </div>
 
         <nav class="nav" aria-label="主导航">
-          <button class="nav-item active" data-page="home"><span data-icon="spark"></span>智能入口</button>
+          <button class="nav-item active" data-page="home"><span data-icon="spark"></span>智能入口 <span class="ai-badge compact" title="智能交互原型">AI</span></button>
           <button class="nav-item" data-page="learning"><span data-icon="book"></span>学习中心</button>
           <button class="nav-item" data-page="repair"><span data-icon="tool"></span>寝室报修</button>
           <button class="nav-item" data-page="admin"><span data-icon="file"></span>行政服务</button>
@@ -60,6 +61,7 @@
                 <div><h2>你的校园助手</h2><p>学习、寝室设施、校园材料</p></div>
               </div>
               <div class="query-box">
+                <div class="composer-label"><span class="ai-badge"><span data-icon="spark"></span>AI</span><span>校园助手</span></div>
                 <textarea id="smartInput" rows="3" aria-label="描述你的校园需求" placeholder="有什么需要帮忙的？"></textarea>
                 <button class="send-btn" id="sendQuery" aria-label="发送需求"><span>开始</span><span data-icon="arrow"></span></button>
               </div>
@@ -103,7 +105,7 @@
           </section>
 
           <section class="page" id="page-learning">
-            <div class="page-intro"><div><span class="eyebrow">ACADEMIC</span><h1>学习中心</h1><p>只回答“现在有哪些事情值得我注意”。</p></div><button class="primary-btn" data-demo-prompt="我还有什么作业没交？"><span data-icon="spark"></span>智能查询</button></div>
+            <div class="page-intro"><div><span class="eyebrow">ACADEMIC</span><h1>学习中心</h1><p>近期任务与课程状态，一眼掌握。</p></div><button class="primary-btn" data-demo-prompt="我还有什么作业没交？"><span class="ai-badge on-accent">AI</span>智能查询</button></div>
             <div class="metric-grid">
               <div class="metric"><span>本周任务</span><strong>5</strong><small>2 项尚未完成</small></div>
               <div class="metric"><span>即将截止</span><strong class="danger-text">2</strong><small>最近：明天 23:59</small></div>
@@ -124,7 +126,7 @@
 
           <section class="page" id="page-admin">
             <div class="page-intro"><div><span class="eyebrow">ADMINISTRATION</span><h1>行政服务</h1><p>说出办事目标，匹配当前可办理的校园材料。</p></div><span class="scope-chip">3 类服务</span></div>
-            <section class="panel admin-ask"><div class="ai-orb"><span data-icon="spark"></span></div><div><h2>你要办什么事？</h2><p>例如“我要办签证”或“开一份在读证明”。</p></div><div class="inline-query"><input id="adminInput" value="我要办签证，需要学校开什么？"/><button id="adminMatch">匹配服务</button></div></section>
+            <section class="panel admin-ask"><div class="ai-orb" title="AI 需求匹配">AI</div><div><h2>你要办什么事？</h2><p>描述用途，帮你找到合适的材料。</p></div><div class="inline-query"><input aria-label="描述行政办事需求" id="adminInput" value="我要办签证，需要学校开什么？"/><button id="adminMatch"><span class="ai-badge on-accent">AI</span>匹配服务</button></div></section>
             <div class="service-match-note" id="adminNote"><span data-icon="spark"></span><p>根据你的目标，建议准备 <strong>在读证明</strong> 和 <strong>成绩单</strong>。申请由工作人员审核，系统不会自动批准。</p></div>
             <div class="document-grid" id="documentGrid"></div>
           </section>
@@ -141,5 +143,6 @@
     <div class="toast" id="toast"><span data-icon="check"></span><div><strong>提交成功</strong><p>演示数据已更新</p></div></div>
     <div class="modal-backdrop hidden" id="modalBackdrop"><div class="modal" id="modalContent"></div></div>
     <script src="app.js"></script>
+    <script src="ui.js"></script>
   </body>
 </html>
