@@ -4,10 +4,10 @@
 
 ## 本地运行
 
-进入项目目录后，用任意静态文件服务器托管 `dist/`。例如：
+进入项目目录后运行：
 
 ```powershell
-python -m http.server 4173 --directory dist
+node server.mjs
 ```
 
 然后访问 `http://localhost:4173`。
