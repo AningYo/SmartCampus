@@ -2,6 +2,18 @@
 
 状态：初轮PO前端验收未通过；两项修正及后续查询区域文字闪烁标注已修复，最新代码56939558b1f9773e19c6db02edaee7b90da9e0a0独立QA PASS，等待PO复验，禁止推送/合并。UNIFY暂停。日期：2026-10-10。以下保留各轮修正和首轮交付历史。
 
+## PO新增视觉授权：三张静态插画
+
+输入e73aa7f4082fe119498bbef3243479d23814fb03，先补记任务卡范围。新增service-illustrations.js/css：手工轻量内联SVG，沿用浅绿设计令牌，球拍/羽毛球/场地、桌椅/书本/对话、寝室设施/工具统一风格，少量像素颗粒及阶梯细节。没有新依赖、图像请求或循环动画。booking介绍区同时保留两张矢量，固定占位只切换visibility；repair-pilot只改学生describeHTML，固定通用插画。styles.css只加作用域样式导入，app.js只给repair-pilot导入增加展示版本参数解决旧预览模块缓存，不改路由/回调/业务逻辑。
+
+本人真实浏览器自验先于独立QA：正常及motion=off各375/800/1280，预约两图同尺寸98×63、168×108、224×144；学生描述图84×54、126×81、168×108，均无横向溢出，桌面靠右、移动不挡文本/控件。真实连续切换4次/组合，额外正常1280十次及375受控慢响应切换；GET只读代理逐帧记录两SVG/shell/grid/14按钮节点恒定、每帧唯一可见图与当前场地一致、图占位尺寸不变。慢请求结束后仍讨论室/date12、焦点date12。没有重建页面、异步图片闪白或新增位移动画；切换不同控件时工具主动滚入视野与查询导致跳动需区分。
+
+真实键盘：正常Enter选择讨论室/date13；motion=off375 Enter选场地/date11/09点→核对，Escape后Dialog关闭、焦点回核对按钮，未确认写入。学生textarea Tab到下一步且焦点可见，Enter直接表单后无插画；返回描述保留原文并恢复固定图。独立localhost临时Staff会话只读查看，无学生描述表单/插画，随后退出此临时会话；用户127预览Student会话及业务记录保持。首页375/1280截图及相同#intent-form计算样式与原main基准一致，无插画泄漏。没有AI调用或业务创建/取消/状态更新。
+
+本轮主负责人：node --check app.js/booking.js/repair-pilot.js/service-illustrations.js、JS102/102、Python240/240（42.12秒）通过。新增两项测试验证两张场地图均保留且切换零写入，以及维修图仅Student描述、核对/Staff不出现。后端、Auth核心、AI/工单接口、数据库结构、共享组件/设计令牌及首页模板零差异。
+
+实际截图与脱敏采样留在忽略的backend/.runtime：m03-art-badminton-1280.png、m03-art-discussion-1280.png、m03-art-repair-{normal,off}-{375,800,1280}.png、m03-art-booking-{normal,off}-{375,800,1280}.png；m03-art-layouts.json、m03-art-frames-*.json、m03-art-switch-summary.json、m03-art-keyboard.json、m03-art-home.json。截图本人已查看。独立QA尚待本轮精确提交核验，不将本人操作冒称QA实际浏览器操作。服务仍4208，用户旧页面请刷新加载新模块，未主动清空/刷新用户页面。此次仅装饰性展示；模型/业务能力和原已知限制不变。等待PO确认插画，不推送/合并，UNIFY暂停。
+
 ## 后续标注：查询区域文字闪烁
 
 基于713ed26，5358d21为查询提示增加250ms延迟，快速响应不短暂显示文字；时段禁用/aria-busy仍立即生效，原48px区域高度保留，错误/重试不延迟。仅改dist/booking.js、tests/booking.test.mjs和本任务文档。QA对5358d21判FAIL：旧慢提示已出现后新查询仍继承queryFeedback；5693955在新查询update前清除该状态，新增慢→快切换回归。旧计时器、旧请求和跨账户回调均不能恢复提示，业务写入机制不变。

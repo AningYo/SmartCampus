@@ -1,4 +1,5 @@
 import { pilotRequest } from './repair-api.js';
+import { serviceIllustration } from './service-illustrations.js';
 import { escapeHTML as esc, icon, aiIdentity, button, statusBadge, emptyState } from './components.js';
 
 const labels = { pending:'待受理', working:'维修中', done:'已完成' };
@@ -51,7 +52,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   }
   function openSettings() { navigate('login'); }
   function describeHTML() {
-    return `<form class="surface flow-intro m04-description" id="pilot-describe" aria-busy="${parsePending}"><div class="form-heading"><div>${aiIdentity()}</div><div><h2>哪里需要维修？</h2><p>描述故障，我们会整理成报修信息。</p></div></div><label class="field" for="pilot-description"><span>故障描述</span><textarea id="pilot-description" class="input" name="description" required maxlength="500" aria-describedby="pilot-description-help pilot-description-error" placeholder="例如：3 栋 512 寝室空调不制冷。">${esc(description)}</textarea><small id="pilot-description-help">最多 500 字，请勿填写姓名或联系方式。仅支持寝室设施报修。</small></label><p id="pilot-description-error" class="field-message" role="alert">${esc(error)}</p><p id="pilot-parse-notice" class="m04-parse-status" role="status" aria-live="polite">${esc(parseNotice)}</p><div class="m04-entry-actions"><button class="btn primary" type="submit" ${busy || parsePending ? 'disabled' : ''}>${parsePending ? '正在整理…' : '下一步'}</button>${act('直接填写报修单','pilot-form','ghost m04-manual-entry',disabled())}</div></form>`;
+    return `<form class="surface flow-intro m04-description" id="pilot-describe" aria-busy="${parsePending}"><div class="m04-description-intro"><div class="form-heading"><div>${aiIdentity()}</div><div><h2>哪里需要维修？</h2><p>描述故障，我们会整理成报修信息。</p></div></div><div class="m04-illustration" aria-hidden="true">${serviceIllustration('repair')}</div></div><label class="field" for="pilot-description"><span>故障描述</span><textarea id="pilot-description" class="input" name="description" required maxlength="500" aria-describedby="pilot-description-help pilot-description-error" placeholder="例如：3 栋 512 寝室空调不制冷。">${esc(description)}</textarea><small id="pilot-description-help">最多 500 字，请勿填写姓名或联系方式。仅支持寝室设施报修。</small></label><p id="pilot-description-error" class="field-message" role="alert">${esc(error)}</p><p id="pilot-parse-notice" class="m04-parse-status" role="status" aria-live="polite">${esc(parseNotice)}</p><div class="m04-entry-actions"><button class="btn primary" type="submit" ${busy || parsePending ? 'disabled' : ''}>${parsePending ? '正在整理…' : '下一步'}</button>${act('直接填写报修单','pilot-form','ghost m04-manual-entry',disabled())}</div></form>`;
   }
   function formHTML() {
     if (identity?.role !== 'student') return gate('student');

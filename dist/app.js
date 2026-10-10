@@ -3,7 +3,7 @@ import { recognize, devices } from './intent.js';
 import { createHomepageMotion } from './homepage-motion.js';
 import { MOTION } from './motion-tokens.js';
 import { escapeHTML as escape, icon, ai, button, statusBadge, aiIdentity, filterTabs, taskRow, emptyState as empty } from './components.js';
-import { createRepairPilot } from './repair-pilot.js';
+import { createRepairPilot } from './repair-pilot.js?visual=m03-static-art';
 import { createAccountUI } from './auth.js';
 import { createBookingUI } from './booking.js';
 import { campusServicesHTML } from './campus-services.js';

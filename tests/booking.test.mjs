@@ -27,6 +27,18 @@ test('Beijing formatting ignores host timezone; selection/review never write',as
   assert.equal(f.calls.filter(c=>c.body).length,0);assert.match(f.ui.pageHTML(),/我的预约/);assert.doesNotMatch(f.ui.pageHTML(),/CDK|API Key|SQLite|规则模拟/);
 });
 
+test('resource artwork switches visibility while retaining both vectors and making no writes',async()=>{
+  const f=fixture();await f.start();
+  const check=kind=>{
+    const html=f.ui.pageHTML();
+    for(const name of ['badminton','discussion'])assert.equal((html.match(new RegExp(`data-illustration="${name}"`,'g'))||[]).length,1);
+    assert.match(html,new RegExp(`booking-illustration-layer is-selected[^>]*><svg[^>]*data-illustration="${kind}"`));
+  };
+  check('badminton');await f.click('booking-resource',{id:'discussion-1'});check('discussion');
+  await f.click('booking-resource',{id:'badminton-1'});check('badminton');
+  assert.equal(f.calls.filter(c=>c.body).length,0);assert.equal(f.renders,0);
+});
+
 test('query preserves fourteen slot placeholders and forbids stale selection/review/create',async()=>{
   let resolve,delayed=false;const pending=new Promise(r=>resolve=r);
   const f=fixture(path=>path.includes('/slots')&&delayed?pending:undefined);
