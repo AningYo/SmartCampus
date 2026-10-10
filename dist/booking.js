@@ -75,7 +75,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   }
   async function start() {
     if(actor?.role!=='student'||loading||busy) return;
-    const token=epoch;
+    const token=epoch;let ready=false;
     loading=true;error='';update();
     try {
       const result=await request('/api/booking-resources');
@@ -83,10 +83,13 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
       resources=result;
       resourceId=resources.some(r=>r.id===resourceId)?resourceId:resources[0]?.id||'';
       loaded=true;
-      if(!snapshot){date='';selected=null;}
-      await Promise.all([loadSlots(),refreshRecords()]);
+      if(!snapshot)selected=null;
+      ready=true;
     } catch(e) {if(token===epoch){error='场地暂时无法加载，请重试。';failure(e,token,error);}}
     finally {if(token===epoch){loading=false;update();}}
+    // Resource discovery must not keep a newer availability response blocked
+    // by an obsolete slot request or a slow independent booking list request.
+    if(ready&&token===epoch)await Promise.all([loadSlots(),refreshRecords()]);
   }
   function confirmationHTML() {
     const value=snapshot||{resource_id:resourceId,...selected};

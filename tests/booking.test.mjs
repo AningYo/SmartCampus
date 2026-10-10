@@ -55,6 +55,41 @@ test('failed availability keeps grid structure, blocks old slots and supports ex
   await f.click('booking-slot',{start:slot.start_at});await f.click('booking-confirm');assert.equal(f.calls.filter(c=>c.body).length,0);
   failed=false;await f.click('booking-slots');assert.doesNotMatch(f.ui.pageHTML(),/时段暂时无法加载/);assert.equal(f.renders,0);
 });
+
+for(const phase of ['first entry','refresh'])test(`${phase}: latest resource query is usable while old slots and booking list are pending`,async()=>{
+  let delayed=phase==='first entry',slotRead=0,releaseSlots,releaseRecords;
+  const oldSlots=new Promise(resolve=>releaseSlots=resolve),oldRecords=new Promise(resolve=>releaseRecords=resolve);
+  const f=fixture((path,options)=>{
+    if(delayed&&path.includes('/slots')&&++slotRead===1)return oldSlots;
+    if(delayed&&path==='/api/bookings'&&!options.body)return oldRecords;
+  });
+  let starting;
+  if(phase==='first entry')starting=f.start();
+  else {await f.start();delayed=true;starting=f.click('booking-refresh');}
+  for(let i=0;i<12&&!slotRead;i++)await Promise.resolve();
+  assert.equal(slotRead,1,'original availability request is pending');
+  await f.click('booking-resource',{id:'discussion-1'});
+  const html=f.ui.pageHTML();
+  assert.match(html,/aria-busy="false"/);
+  assert.match(html,/aria-label="09:00–10:00 可预约"[^>]*><strong>/,'latest slot enabled before old requests finish');
+  await f.select();assert.match(f.dialog,/讨论室/);assert.match(f.dialog,/确认预约/);
+  assert.equal(f.calls.filter(c=>c.body).length,0,'query and review never write');
+  releaseSlots({today:'2026-10-10',date:'2026-10-14',slots:[]});releaseRecords([]);await starting;
+  assert.match(f.ui.pageHTML(),/aria-label="09:00–10:00 可预约"/);assert.doesNotMatch(f.ui.pageHTML(),/data-date="2026-10-14" aria-pressed="true"/);
+});
+
+test('slow resource refresh preserves the later date and resource selection',async()=>{
+  let delayed=false,releaseResources;const pendingResources=new Promise(resolve=>releaseResources=resolve);
+  const f=fixture(path=>{
+    if(delayed&&path==='/api/booking-resources')return pendingResources;
+    if(delayed&&path.includes('/slots')){const chosen=new URL('http://local'+path).searchParams.get('date');return {today:'2026-10-10',date:chosen||'2026-10-10',slots:[{...slot,start_at:(chosen||'2026-10-10')+'T01:00:00Z',end_at:(chosen||'2026-10-10')+'T02:00:00Z'}]};}
+  });
+  await f.start();delayed=true;const refreshing=f.click('booking-refresh');
+  await f.click('booking-date',{date:'2026-10-13'});await f.click('booking-resource',{id:'discussion-1'});
+  releaseResources(resources);await refreshing;
+  assert.match(f.ui.pageHTML(),/data-date="2026-10-13" aria-pressed="true"/);
+  assert.match(f.calls.filter(c=>c.path.includes('/slots')).at(-1).path,/discussion-1\/slots\?date=2026-10-13$/);
+});
 test('double confirm sends one immutable request; unknown failure retains key and selection lock',async()=>{
   let resolve;const pending=new Promise(r=>resolve=r);let writes=0;
   const f=fixture((path,options)=>{if(options.body&&path==='/api/bookings'){writes++;return writes===1?pending:record;}});await f.start();await f.select();
