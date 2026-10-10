@@ -4,6 +4,14 @@
 
 ## PR准备授权与移动标题收尾
 
+### PR #4后续标注：插画移入场地按钮
+
+输入dfbcadb0cc13606fc7a3ca460e37374f12d63c5c；该提交独立局部QA PASS且CI运行38056215041的Node22/24、Python3.12全部SUCCESS。PO随后标注两张预约插画缩小并放进对应按钮右侧，本轮替代原顶部切图展示。先补任务卡，修改booking.js展示结构、service-illustrations.css预约作用域及booking测试；旧装饰图标由本场地插画替代，名称与selected勾、aria-pressed、业务/API/patch逻辑保留。两图总是各在所属按钮内，无切换显隐、额外资源加载或循环动画；报修插画及M04逻辑不变。仍仅更新既有PR，不合并，UNIFY暂停。
+
+本人真实4208截图及同资产GET只读4210观察端验证：normal/off各375/800/1280，无横向溢出、插画超出按钮或文字/勾重叠；图片分别72×46、80×52、96×62，两按钮等高。Enter选择场地后焦点保留且outline可见。连续切换逐帧shell/grid/时段按钮/场地按钮/插画/SVG引用全稳定；慢响应日期11→12最后仍12，查询期间0可用slot，旧响应不覆盖，panel高度964、scroll40保持。失败时明确重试提示，0可用slot、核对禁用，插画与焦点保留。浮点高度微差仅小于0.00004px舍入。没有业务写入、账户切换、在线AI调用或数据库/配置操作。
+
+本轮JS102/102、原check六模块加booking/repair/service-illustrations语法及git diff --check通过。Python本地未重复执行（后端零差异），待推送后CI核验最终代码。独立精确提交局部QA随后执行，实际结论及最终SHA记录在PR #4；不将本人浏览器操作冒称QA操作。证据全部忽略：backend/.runtime/m03-card-{normal,off}-{375,800,1280}.png、m03-card-layouts.json、m03-card-{fast,slow,fail}-800.json。任务Worktree、所有用户文件及4208原服务保留，代码回退使用独立revert，不处理数据。
+
 输入7cab3fd9ec2d7a479a28e50192d10bece01dcf3d，PO确认三张插画并明确允许推送现有feature/M03-BOOK-01-booking分支、创建main PR但不得合并。仅booking.js将标题两段包入span、service-illustrations.css在≤540px作用域中按短句换行且不拆句；桌面仍inline。不改插画尺寸、页面patch器、请求/写入/业务/后端或共享样式。允许范围已先补记任务卡。
 
 本人同4208实际浏览器normal/off各320/375/390/800/1280局部自验：移动两行“给计划，”与“留一片空间。”，无孤字/横向溢出，两段均不溢出文本列；桌面两段inline。Enter连续选讨论室/羽毛球场后焦点正确，插画占位98×63/168×108/224×144不变，时段区高度差最大0.000122px舍入误差。实际375及1280截图本人已查看，证据m03-title-{normal,off}-{375,1280}.png、m03-title-check.json（忽略目录）。node --check booking.js、JS102/102和diff检查通过；Python本次未重跑，后端与此前240通过版本一致，PR CI将核验最终提交。独立局部QA与云CI待创建PR后记录，不冒称已通过。没有重新执行业务写入或在线模型调用。

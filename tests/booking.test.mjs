@@ -27,12 +27,19 @@ test('Beijing formatting ignores host timezone; selection/review never write',as
   assert.equal(f.calls.filter(c=>c.body).length,0);assert.match(f.ui.pageHTML(),/我的预约/);assert.doesNotMatch(f.ui.pageHTML(),/CDK|API Key|SQLite|规则模拟/);
 });
 
-test('resource artwork switches visibility while retaining both vectors and making no writes',async()=>{
+test('each resource retains its own decorative artwork through selection without writes',async()=>{
   const f=fixture();await f.start();
   const check=kind=>{
     const html=f.ui.pageHTML();
     for(const name of ['badminton','discussion'])assert.equal((html.match(new RegExp(`data-illustration="${name}"`,'g'))||[]).length,1);
-    assert.match(html,new RegExp(`booking-illustration-layer is-selected[^>]*><svg[^>]*data-illustration="${kind}"`));
+    const cards=html.match(/<button class="booking-resource [\s\S]*?<\/button>/g);
+    assert.equal(cards.length,2);
+    for(const name of ['badminton','discussion']){
+      const card=cards.find(value=>value.includes(`data-id="${name}-1"`));
+      assert.match(card,new RegExp(`booking-resource-art" aria-hidden="true"><svg[^>]*data-illustration="${name}"`));
+      assert.match(card,new RegExp(`aria-pressed="${name===kind}"`));
+    }
+    assert.doesNotMatch(html,/booking-illustration/);
   };
   check('badminton');await f.click('booking-resource',{id:'discussion-1'});check('discussion');
   await f.click('booking-resource',{id:'badminton-1'});check('badminton');
