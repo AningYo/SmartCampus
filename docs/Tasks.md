@@ -4,6 +4,7 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
+| S2-UX-01 | PO批准M04描述→核对→进度；技术负责人唯一实施，任务卡tasks/S2-UX-01.md | 实施完成，代码54d7e7f独立只读QA PASS，Python153/JS71；真实在线及Student→Staff→Student浏览器验证完成，待PO最终验收；不push/merge |
 | S2-FIX-01 | PO批准M04 AI地点规范化/否定纠正/输入状态/明确原文恢复，独立修复分支与Worktree；tasks/S2-FIX-01.md | 实施完成，代码4c93c66独立QA PASS，待PO验收；固定真实输出离线回放，无新增模型调用；Python153/JS64通过 |
 | S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | 无凭据代码e2541cd／独立本地QA PASS，Python73/JS61；真实API、人工样本／在线评测、在线QA与PO验收待完成；tasks/S2-M04-AI.md |
 | S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 已获PO最终验收，PR#1合并main 9b459ce；任务Worktree与数据库保留 |

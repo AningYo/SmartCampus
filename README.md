@@ -199,7 +199,7 @@ try {
 .\.venv\Scripts\python.exe -m backend.run --port 4194
 ```
 
-服务端默认只监听 localhost。本次启动生成的Student/Staff演示码与供应商API Key是不同凭据；前者用于本地会话、后者只在服务端进程中使用。输入演示码后到 `http://127.0.0.1:4194/?backend=pilot#repair`，输入合成描述，主动点“使用在线AI整理”，核对草稿，明确确认后才创建工单。缺Key／坏配置／没额度时，普通表单和Staff功能仍可用。
+服务端默认只监听 localhost。本次启动生成的Student/Staff演示码与供应商API Key是不同凭据；前者用于本地会话、后者只在服务端进程中使用。输入演示码后到 `http://127.0.0.1:4194/?backend=pilot#repair`，输入合成描述，主动点“下一步”，核对可编辑表单后点“确认提交”创建工单。缺Key／坏配置／没额度时，普通表单和Staff功能仍可用。
 
 若 `.venv` 不存在，先 `py -3.12 -m venv .venv`，再 `.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt`；本任务Worktree已安装通过。不要复制或提交虚拟环境和SQLite。
 
@@ -219,7 +219,7 @@ node --test tests/*.test.mjs
 
 服务端默认15秒HTTP timeout／20秒整体上限、输出700 Tokens（可配置128–1024）、无自动重试；每Student每分钟10次／同Student1个与全服务2个并发。失败时只提示用户，普通表单不受限。更换供应商设 `SMARTCAMPUS_AI_PROVIDER=openai_compatible`、其HTTPS Base URL（含需要的/v1）、Model与 `SMARTCAMPUS_AI_API_KEY`；不发送DeepSeek专有thinking参数，需要另行兼容性验证。
 
-回退：不配置Key或显式选规则／普通表单，继续Sprint1闭环；不自动导入localStorage。代码回退用获批的任务提交revert，不删数据库、不清理Worktree。完整任务和待办见 `docs/tasks/S2-M04-AI.md`、`docs/handoffs/S2-M04-AI.md`。
+回退：不配置Key时直接填写普通表单，继续Sprint1闭环；学生主流程不再提供规则模式，内部规则评测工具保留。不自动导入localStorage。代码回退用获批的任务提交revert，不删数据库、不清理Worktree。完整任务和待办见 `docs/tasks/S2-M04-AI.md`、`docs/handoffs/S2-M04-AI.md`。
 
 ### S2-FIX-01：保存响应的离线回放
 
@@ -234,3 +234,20 @@ Set-Location C:\Users\77259\Documents\SmartCampus-worktrees\s2-fix-01-ai-validat
 ```
 
 命令仅回放 `tests/fixtures/repair_ai_saved_outputs.json` 中原24条真实合成响应，对照原校验和当前校验，写入被忽略的 `backend/.runtime/ai-fix-replay.json`；不加载AI配置、不调用供应商、不打开业务SQLite、不改变原始样本和历史报告。模型原始质量、校验后质量与最终可提交性分别记录；“字段通过”仍必须编辑核对并明确确认，不会自动创建工单。观察指标不是新的人工评分或生产准确率，见 `docs/evaluation/S2-FIX-01.md`。最终验收/合并仍待PO。
+
+### S2-UX-01：学生报修三阶段
+
+本任务继承完整S2-FIX-01基准1d88986，分支`feature/S2-UX-01-repair-flow`、Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/s2-ux-01-repair-flow`。Student在正式`#repair`页面描述故障→“下一步”在线整理→编辑核对四项信息→“确认提交”直接创建→查看进度或继续报修。普通表单始终可用，不增加重复只读确认页。内部规则基线/保存响应评测保留，学生主流程不显示模型、字段来源、回放或模式选项。此前S1流程说明是历史基线，以本节为当前Pilot交互。
+
+启动仍使用既有`python -m backend.run --port 4202`。切换到本任务Worktree后，可复用兄弟目录已安装的Python3.12环境：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-ux-01-repair-flow'
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.run --port 4202
+```
+
+环境变量或本Worktree的`backend/config.local.yml`配置由用户自行填写，文件被Git忽略；新Worktree不会自动复制其他目录私密YAML或用户SQLite。未配置在线模型时，错误保留原文，直接填写仍可用。右上角演示设置输入本次启动随机码；Staff仍在独立`#staff-repair`受理/完成，备注必填。演示会话不属于生产认证。
+
+核对阶段的“确认提交”是唯一创建入口。未知提交结果保留快照和request_id，原样重试；编辑后须先核实上次结果，不能悄悄换key重复创建。已成功但列表刷新失败仍显示成功。缺失字段留空、多设备需选一个设备并核对描述；超范围/失败不自动模拟提交。编辑原文、切换普通表单、返回或取消解析均会使旧响应失效。
+
+同hostname不同端口共享浏览器cookie，多个本地演示实例可能互相覆盖会话，需要在目标实例重新登录；可用localhost与127.0.0.1分别隔离两次演示。完全刷新仍会丢失未提交内存草稿。代码54d7e7f的Python153/JS71及独立QA通过；三阶段规定尺寸、故障场景和最终代码完整业务旅程见`docs/handoffs/S2-UX-01.md`。本任务待PO验收，不表示整个Sprint2已获合并授权。
