@@ -39,7 +39,7 @@ test('Beijing dates and account-owned course/detail reads never create submissio
 test('only explicit confirmation writes trimmed text and an immutable request, without frontend identity',async()=>{
   const f=fixture();await f.start();await f.ui.openAssignment(assignment.id);await f.ui.confirm('  我的答案  ');
   assert.deepEqual(f.writes()[0].body,{request_id:'request-1',text:'我的答案'});assert.equal(f.writes().length,1);
-  assert.match(f.dialog,/SUB-saved/);assert.match(f.dialog,/作业已提交/);assert.doesNotMatch(f.dialog,/textarea|确认提交/);
+  assert.doesNotMatch(f.dialog,/SUB-saved|提交回执/);assert.match(f.dialog,/提交时间（北京时间）/);assert.match(f.dialog,/作业已提交/);assert.doesNotMatch(f.dialog,/textarea|确认提交/);
   await f.ui.confirm('第二次答案');assert.equal(f.writes().length,1);
   await f.click('learn-filter',{value:'submitted'});assert.match(f.ui.pageHTML(),/已提交/);
   assert.doesNotMatch(f.ui.pageHTML().split('未来 48 小时')[1].split('我的作业')[0],/关系模型练习/,'acknowledged receipt suppresses even stale reminder reads');
@@ -56,7 +56,7 @@ test('double confirm is guarded while the first transaction is unresolved',async
   let resolve;const f=fixture(path=>path.endsWith('/submissions')?new Promise(r=>resolve=r):undefined);
   await f.start();await f.ui.openAssignment(assignment.id);const first=f.ui.confirm('原答案');assert.equal(f.ui.isBusy(),true);
   await f.ui.confirm('重复答案');assert.equal(f.writes().length,1);assert.match(f.dialog,/正在提交/);
-  resolve(receipt);await first;assert.equal(f.ui.isBusy(),false);assert.match(f.dialog,/SUB-saved/);
+  resolve(receipt);await first;assert.equal(f.ui.isBusy(),false);assert.doesNotMatch(f.dialog,/SUB-saved|提交回执/);assert.match(f.dialog,/提交时间（北京时间）/);
 });
 
 test('unknown network result preserves original text/key, retry cannot silently change the payload',async()=>{
@@ -68,7 +68,7 @@ test('unknown network result preserves original text/key, retry cannot silently 
 test('successful submission remains success if refreshing lists fails',async()=>{
   let wrote=false;const f=fixture((path,options)=>{if(options.body){wrote=true;return receipt;}if(wrote&&path==='/api/learning/assignments')throw failure(503);});
   await f.start();await f.ui.openAssignment(assignment.id);await f.ui.confirm('答案');
-  assert.match(f.dialog,/作业已提交/);assert.match(f.dialog,/SUB-saved/);assert.ok(f.notices.some(n=>n[0].includes('提交已成功')));
+  assert.match(f.dialog,/作业已提交/);assert.doesNotMatch(f.dialog,/SUB-saved|提交回执/);assert.match(f.dialog,/提交时间（北京时间）/);assert.ok(f.notices.some(n=>n[0].includes('提交已成功')));
   assert.doesNotMatch(f.dialog,/提交结果尚未确认/);assert.equal(f.writes().length,1);
 });
 
@@ -81,7 +81,7 @@ test('known validation rejection permits corrected content with a new request ID
 test('conflict fetches durable prior receipt rather than retrying or rewriting',async()=>{
   const f=fixture(path=>{if(path.endsWith('/submissions'))throw failure(409);});
   await f.start();await f.ui.openAssignment(assignment.id);await f.ui.confirm('第二窗口内容');
-  assert.match(f.dialog,/我的答案/);assert.match(f.dialog,/SUB-saved/);assert.equal(f.writes().length,1);assert.ok(f.calls.some(c=>c.path.endsWith('/submission')));
+  assert.match(f.dialog,/我的答案/);assert.doesNotMatch(f.dialog,/SUB-saved|提交回执/);assert.match(f.dialog,/提交时间（北京时间）/);assert.equal(f.writes().length,1);assert.ok(f.calls.some(c=>c.path.endsWith('/submission')));
 });
 
 test('deadline crossing at confirmation is authoritative and does not suggest repeated retry',async()=>{
