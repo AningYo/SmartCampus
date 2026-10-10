@@ -15,7 +15,7 @@ function patch(current,next) {
   if(current.nodeType!==next.nodeType||current.nodeName!==next.nodeName){current.replaceWith(next.cloneNode(true));return;}
   if(current.nodeType===3){if(current.nodeValue!==next.nodeValue)current.nodeValue=next.nodeValue;return;}
   if(current.nodeType!==1)return;
-  for(const a of [...current.attributes])if(!next.hasAttribute(a.name))current.removeAttribute(a.name);
+  for(const a of [...current.attributes])if(!next.hasAttribute(a.name)&&!(current.tagName==='DETAILS'&&a.name==='open'))current.removeAttribute(a.name);
   for(const a of [...next.attributes])if(current.getAttribute(a.name)!==a.value)current.setAttribute(a.name,a.value);
   if(current.tagName==='TEXTAREA')return; // The controlled draft is changed only by input or a new detail.
   const before=[...current.childNodes],after=[...next.childNodes];
@@ -27,13 +27,26 @@ function patch(current,next) {
 export function createLearningUI({root=globalThis.document,request=pilotRequest,notify,openDialog,
   onUnauthorized=()=>{},makeRequestId=()=>globalThis.crypto.randomUUID(),view=globalThis.window,
   setTimer=globalThis.setTimeout,clearTimer=globalThis.clearTimeout,
+  setReadTimer=globalThis.setTimeout,clearReadTimer=globalThis.clearTimeout,
   isPageVisible=()=>!root.hidden&&(!view?.location||view.location.hash==='#learning')&&!!root.querySelector('.learning-live-shell')}) {
   let actor=null,owner=null,epoch=0,loadVersion=0,detailVersion=0,loading=false,loaded=false,busy=false;
-  let autoTimer=null,autoVersion=0,suspended=false;
+  let autoTimer=null,autoVersion=0,suspended=false,readController=null;
   let courses=[],assignments=[],schedule=null,pageError='',filter='pending',period='today',active=null,detail=null,detailError='';
   const drafts=new Map(),pending=new Map(),receipts=new Map();
   const ownerId=value=>value?.account_id||null;
   const merged=row=>receipts.has(row.id)?{...row,status:'submitted',urgent:false,overdue:false,submission:receipts.get(row.id)}:row;
+  function cancelRead() {readController?.abort();readController=null;}
+  // A bounded read group is cancelled together. A failed sibling cannot leave
+  // fetches running across the next automatic cycle, and writes are never aborted.
+  function read(path,signal) {
+    return new Promise((resolve,reject)=>{
+      const abort=()=>{signal.removeEventListener('abort',abort);reject(new Error('Learning read cancelled'));};
+      if(signal.aborted){abort();return;}
+      signal.addEventListener('abort',abort,{once:true});
+      try {Promise.resolve(request(path,{signal})).then(value=>{signal.removeEventListener('abort',abort);resolve(value);},error=>{signal.removeEventListener('abort',abort);reject(error);});}
+      catch(error){signal.removeEventListener('abort',abort);reject(error);}
+    });
+  }
   function stopAuto() {
     autoVersion++;if(autoTimer!==null)clearTimer(autoTimer);autoTimer=null;
   }
@@ -60,7 +73,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   function setIdentity(next,forget=false) {
     const nextId=ownerId(next);
     if(!forget&&ownerId(actor)===nextId&&actor?.role===next?.role)return;
-    stopAuto();
+    stopAuto();cancelRead();
     epoch++;loadVersion++;detailVersion++;active=null;detail=null;detailError='';
     if(forget||(nextId&&owner!==nextId)){drafts.clear();pending.clear();receipts.clear();owner=nextId;}
     if(nextId)owner=nextId;
@@ -71,13 +84,25 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   }
   async function start() {
     if(actor?.role!=='student'||busy)return;
-    stopAuto();const token=epoch,version=++loadVersion;loading=true;update();
+    stopAuto();cancelRead();const token=epoch,version=++loadVersion,openedVersion=detailVersion;
+    const controller=new AbortController();readController=controller;
+    const timeout=setReadTimer(()=>controller.abort(),12000);
+    loading=true;update();
     try {
-      const [c,a,s]=await Promise.all([request('/api/learning/courses'),request('/api/learning/assignments'),request('/api/learning/schedule')]);
+      const [c,a,s]=await Promise.all(['/api/learning/courses','/api/learning/assignments','/api/learning/schedule'].map(path=>read(path,controller.signal)));
       if(token!==epoch||version!==loadVersion)return;
       courses=c;assignments=a.map(merged);schedule=s;loaded=true;pageError='';
-    } catch(error){if(token===epoch&&version===loadVersion){pageError='学习信息暂时无法更新，连接恢复后会自动重试。';unauthorized(error,token);}}
-    finally{if(token===epoch&&version===loadVersion){loading=false;update();queueAuto();}}
+      const fresh=assignments.find(row=>row.id===active);
+      if(fresh&&detail&&openedVersion===detailVersion){detail=fresh;display(detailHTML());}
+    } catch(error){
+      controller.abort();
+      if(token===epoch&&version===loadVersion){
+        pageError=loaded?'学习信息暂时无法更新，显示的信息可能不是最新；连接恢复后会自动重试。':'学习信息暂时无法更新，连接恢复后会自动重试。';
+        if(detail&&openedVersion===detailVersion)display(detailHTML());
+        unauthorized(error,token);
+      }
+    }
+    finally{clearReadTimer(timeout);if(readController===controller)readController=null;if(token===epoch&&version===loadVersion){loading=false;update();queueAuto();}}
   }
   const assignmentRow=row=>`<button class="learn-assignment" data-action="learn-assignment" data-id="${esc(row.id)}"><span class="learn-symbol">${icon(row.status==='submitted'?'check':'file')}</span><span class="learn-row-copy"><strong>${esc(row.title)}</strong><small>${esc(row.course_name)} · ${esc(moment(row.due_at))} 截止</small></span><span class="learn-row-status">${badge(row)}${icon('chevron')}</span></button>`;
   function sessionRows(values) {
@@ -94,14 +119,14 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     return `<div class="dialog-heading"><div><span class="eyebrow">${esc(caption)}</span><h2 id="dialog-title">${esc(title)}</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭学习详情">${icon('close')}</button></div>`;
   }
   function receiptHTML(row,receipt) {
-    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><h3 id="learning-receipt-title" tabindex="-1">${icon('check')} 作业已提交</h3><dl class="detail-meta"><div><dt>提交时间（北京时间）</dt><dd>${esc(moment(receipt.submitted_at))}</dd></div></dl><h3>提交内容</h3><pre class="learn-submission-text">${esc(receipt.text)}</pre><p class="learn-caption">提交已保存，本轮不支持修改或撤销。</p></div><div class="dialog-actions">${button('完成','close-dialog','primary')}</div></div>`;
+    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><h3 id="learning-receipt-title" tabindex="-1">${icon('check')} 作业已提交</h3><dl class="detail-meta"><div><dt>提交时间（北京时间）</dt><dd>${esc(moment(receipt.submitted_at))}</dd></div></dl><p class="learn-read-notice" role="status">${pageError?'显示的是先前载入的信息，可能不是最新。':''}</p><h3>提交内容</h3><pre class="learn-submission-text">${esc(receipt.text)}</pre><p class="learn-caption">提交已保存，本轮不支持修改或撤销。</p><details class="learn-course-sessions"><summary>查看作业要求</summary><p class="learn-caption">截止时间（北京时间）：${esc(moment(row.due_at))}</p><p class="detail-description">${esc(row.description)}</p></details></div><div class="dialog-actions">${button('完成','close-dialog','primary')}</div></div>`;
   }
   function detailHTML() {
     const row=detail&&merged(detail);
     if(!row)return `<div class="learning-dialog">${heading('作业详情')}<div class="dialog-content"><p role="${detailError?'alert':'status'}">${esc(detailError||'正在加载作业…')}</p>${detailError?button('重试加载','learn-assignment','secondary',`data-id="${esc(active)}"`):''}</div></div>`;
     const receipt=receipts.get(row.id)||row.submission;if(receipt)return receiptHTML(row,receipt);
     const held=pending.get(row.id);
-    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><dl class="detail-meta"><div><dt>截止时间（北京时间）</dt><dd>${esc(moment(row.due_at))}</dd></div><div><dt>作业状态</dt><dd>${badge(row)}</dd></div></dl><p class="detail-description">${esc(row.description)}</p><form id="learning-submit" data-assignment="${esc(row.id)}" aria-busy="${busy}"><div class="field"><label for="learning-text">作业内容</label><textarea id="learning-text" name="text" class="input" rows="7" maxlength="5000" required aria-describedby="learning-submit-rule learning-submit-error" ${busy||held?'readonly':''}>${esc(held?.text??drafts.get(row.id)??'')}</textarea></div><p id="learning-submit-rule" class="learn-caption">最多 5000 字；每份作业仅可提交一次，确认后内容将只读。</p><p class="field-message" id="learning-submit-error" role="alert">${esc(detailError)}</p><div class="learn-submit-actions"><span>${held?'上次结果尚未确认，重试将使用原内容。':row.overdue?'截止时间已过，无法提交。':'请核对内容后提交。'}</span><button type="submit" class="btn primary" ${busy||row.overdue&&!held?'disabled':''}>${busy?'正在提交…':held?'重试原提交':'确认提交'}</button></div></form></div></div>`;
+    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><dl class="detail-meta"><div><dt>截止时间（北京时间）</dt><dd>${esc(moment(row.due_at))}</dd></div><div><dt>作业状态</dt><dd>${badge(row)}</dd></div></dl><p class="learn-read-notice" role="status">${pageError?'显示的是先前载入的信息，可能不是最新。':''}</p><p class="detail-description">${esc(row.description)}</p><form id="learning-submit" data-assignment="${esc(row.id)}" aria-busy="${busy}"><div class="field"><label for="learning-text">作业内容</label><textarea id="learning-text" name="text" class="input" rows="7" maxlength="5000" required aria-describedby="learning-submit-rule learning-submit-error" ${busy||held?'readonly':''}>${esc(held?.text??drafts.get(row.id)??'')}</textarea></div><p id="learning-submit-rule" class="learn-caption">最多 5000 字；每份作业仅可提交一次，确认后内容将只读。</p><p class="field-message" id="learning-submit-error" role="alert">${esc(detailError)}</p><div class="learn-submit-actions"><span>${held?'上次结果尚未确认，重试将使用原内容。':row.overdue?'截止时间已过，无法提交。':'请核对内容后提交。'}</span><button type="submit" class="btn primary" ${busy||row.overdue&&!held?'disabled':''}>${busy?'正在提交…':held?'重试原提交':'确认提交'}</button></div></form></div></div>`;
   }
   async function openAssignment(id) {
     if(actor?.role!=='student'||busy)return;
@@ -130,7 +155,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
       if(detail.overdue){detailError='作业已截止，无法提交。';display(detailHTML());return;}
       snapshot=Object.freeze({request_id:makeRequestId(),text:cleaned});pending.set(id,snapshot);
     }
-    busy=true;detailError='';loadVersion++;loading=false;display(detailHTML());update();
+    busy=true;detailError='';loadVersion++;cancelRead();loading=false;display(detailHTML());update();
     try {
       const receipt=await request('/api/learning/assignments/'+encodeURIComponent(id)+'/submissions',{body:snapshot});
       if(token!==epoch)return;

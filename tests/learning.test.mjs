@@ -208,15 +208,66 @@ test('automatic refresh recovers failed reads, preserves editing and skips overl
     if(options.body&&holdWrite)return new Promise(r=>resolveWrite=r);
   },clock.options);
   await f.start();await f.ui.openAssignment(assignment.id);
-  f.handlers.input({target:{id:'learning-text',value:'正在编辑的答案'}});const before=f.dialog;
-  fail=true;await clock.tick();assert.match(f.ui.pageHTML(),/自动重试/);assert.match(f.ui.pageHTML(),/数据库基础/);assert.equal(f.dialog,before);
-  fail=false;await clock.events.online();assert.doesNotMatch(f.ui.pageHTML(),/学习信息暂时无法更新/);assert.equal(f.dialog,before);
+  f.handlers.input({target:{id:'learning-text',value:'正在编辑的答案'}});
+  fail=true;await clock.tick();assert.match(f.ui.pageHTML(),/自动重试/);assert.match(f.ui.pageHTML(),/数据库基础/);assert.match(f.dialog,/正在编辑的答案/);assert.match(f.dialog,/可能不是最新/);
+  fail=false;await clock.events.online();assert.doesNotMatch(f.ui.pageHTML(),/学习信息暂时无法更新/);assert.match(f.dialog,/正在编辑的答案/);assert.doesNotMatch(f.dialog,/可能不是最新/);
   holdRead=true;const read=clock.events.focus(),count=f.calls.length;await clock.events.online();assert.equal(f.calls.length,count);
   holdRead=false;resolveRead([course]);await read;
   await f.ui.openAssignment(assignment.id);assert.match(f.dialog,/正在编辑的答案/);
   holdWrite=true;const write=f.ui.confirm('正在编辑的答案');const during=f.calls.length;
   await clock.tick();assert.equal(f.calls.length,during);assert.equal(f.writes().length,1);
   holdWrite=false;resolveWrite(receipt);await write;assert.match(f.dialog,/作业已提交/);assert.equal(clock.timers.size,1);
+});
+
+test('failed sibling reads abort the whole group before the next automatic cycle',async()=>{
+  const clock=autoClock();let fail=true;const aborted=[];
+  const f=fixture((path,{signal})=>{
+    if(!fail)return;
+    if(path==='/api/learning/courses')throw failure(503);
+    signal.addEventListener('abort',()=>aborted.push(path),{once:true});
+    return new Promise(()=>{});
+  },clock.options);
+  await f.start();assert.equal(aborted.length,2);assert.ok(f.calls.every(c=>c.signal.aborted));
+  fail=false;await clock.tick();assert.equal(f.calls.length,6);assert.match(f.ui.pageHTML(),/数据库基础/);assert.equal(clock.timers.size,1);assert.equal(f.writes().length,0);
+});
+
+test('a hung read group has a bounded timeout and later connectivity can recover',async()=>{
+  const clock=autoClock();const timeouts=new Map();let sequence=0,hang=true;
+  const f=fixture(()=>hang?new Promise(()=>{}):undefined,{...clock.options,
+    setReadTimer:(fn,delay)=>{assert.equal(delay,12000);timeouts.set(++sequence,fn);return sequence;},clearReadTimer:id=>timeouts.delete(id)});
+  f.ui.setIdentity(student);const first=f.ui.start();assert.equal(f.calls.length,3);
+  [...timeouts.values()][0]();await first;assert.equal(timeouts.size,0);assert.ok(f.calls.every(c=>c.signal.aborted));
+  assert.match(f.ui.pageHTML(),/自动重试/);assert.doesNotMatch(f.ui.pageHTML(),/aria-busy="true"/);
+  hang=false;await clock.events.online();assert.match(f.ui.pageHTML(),/数据库基础/);assert.equal(timeouts.size,0);
+});
+
+test('open assignment deadline follows automatic reads without losing draft; stale failures retain it',async()=>{
+  const clock=autoClock();let overdue=false,fail=false;
+  const f=fixture(path=>{
+    if(path==='/api/learning/assignments'){if(fail)throw failure(503);return [{...assignment,overdue}];}
+  },clock.options);
+  await f.start();await f.ui.openAssignment(assignment.id);f.handlers.input({target:{id:'learning-text',value:'未提交草稿'}});
+  overdue=true;await clock.tick();assert.match(f.dialog,/未提交草稿/);assert.match(f.dialog,/截止时间已过/);assert.match(f.dialog,/type="submit"[^>]*disabled/);
+  await f.ui.confirm('未提交草稿');assert.equal(f.writes().length,0);
+  fail=true;await clock.tick();assert.match(f.dialog,/未提交草稿|可能不是最新/);assert.match(f.ui.pageHTML(),/可能不是最新/);
+});
+
+test('unknown prior submission remains retryable with its original key after the refreshed deadline',async()=>{
+  const clock=autoClock();let overdue=false,tries=0;
+  const f=fixture(path=>{
+    if(path==='/api/learning/assignments')return [{...assignment,overdue}];
+    if(path.endsWith('/submissions')&&++tries===1)throw failure(0);
+  },clock.options);
+  await f.start();await f.ui.openAssignment(assignment.id);await f.ui.confirm('原始答案');overdue=true;await clock.tick();
+  assert.match(f.dialog,/重试原提交/);assert.doesNotMatch(f.dialog,/type="submit"[^>]*disabled/);
+  await f.ui.confirm('不能替换');assert.deepEqual(f.writes()[0].body,f.writes()[1].body);assert.match(f.dialog,/作业已提交/);
+});
+
+test('submitted detail retains original requirements and deadline without edit or receipt identifiers',async()=>{
+  const f=fixture(path=>path.includes('/assignments/')?{...assignment,description:'<原始要求>',submission:receipt}:undefined);
+  await f.start();await f.ui.openAssignment(assignment.id);
+  assert.match(f.dialog,/<details[^>]*><summary>查看作业要求<\/summary>/);assert.match(f.dialog,/截止时间（北京时间）/);assert.match(f.dialog,/&lt;原始要求&gt;/);
+  assert.match(f.dialog,/我的答案/);assert.doesNotMatch(f.dialog,/SUB-saved|textarea|确认提交|重新提交/);assert.equal(f.writes().length,0);
 });
 
 test('failed confirmation overlapping an automatic read re-arms periodic recovery and retains its snapshot',async()=>{
