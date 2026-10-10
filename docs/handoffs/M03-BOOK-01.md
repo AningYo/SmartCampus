@@ -1,6 +1,6 @@
 # M03-BOOK-01 交付与验证记录
 
-状态：初轮PO前端验收未通过；两项修正及后续查询区域文字闪烁标注已修复，最新代码56939558b1f9773e19c6db02edaee7b90da9e0a0独立QA PASS，等待PO复验，禁止推送/合并。UNIFY暂停。日期：2026-10-10。以下保留各轮修正和首轮交付历史。
+状态：初轮PO前端验收未通过；切换/校园服务/文字闪烁修正及新增三张插画已完成，最新代码ae278bcdf22170482a20a1664c526ab00d3ca3fc独立QA PASS，等待PO插画及页面最终确认，禁止推送/合并。UNIFY暂停。日期：2026-10-10。以下保留各轮修正和首轮交付历史。
 
 ## PO新增视觉授权：三张静态插画
 
@@ -12,7 +12,11 @@
 
 本轮主负责人：node --check app.js/booking.js/repair-pilot.js/service-illustrations.js、JS102/102、Python240/240（42.12秒）通过。新增两项测试验证两张场地图均保留且切换零写入，以及维修图仅Student描述、核对/Staff不出现。后端、Auth核心、AI/工单接口、数据库结构、共享组件/设计令牌及首页模板零差异。
 
-实际截图与脱敏采样留在忽略的backend/.runtime：m03-art-badminton-1280.png、m03-art-discussion-1280.png、m03-art-repair-{normal,off}-{375,800,1280}.png、m03-art-booking-{normal,off}-{375,800,1280}.png；m03-art-layouts.json、m03-art-frames-*.json、m03-art-switch-summary.json、m03-art-keyboard.json、m03-art-home.json。截图本人已查看。独立QA尚待本轮精确提交核验，不将本人操作冒称QA实际浏览器操作。服务仍4208，用户旧页面请刷新加载新模块，未主动清空/刷新用户页面。此次仅装饰性展示；模型/业务能力和原已知限制不变。等待PO确认插画，不推送/合并，UNIFY暂停。
+实际截图与脱敏采样留在忽略的backend/.runtime：m03-art-badminton-1280.png、m03-art-discussion-1280.png、m03-art-repair-{normal,off}-{375,800,1280}.png、m03-art-booking-{normal,off}-{375,800,1280}.png；m03-art-layouts.json、m03-art-frames-*.json、m03-art-switch-summary.json、m03-art-keyboard.json、m03-art-home.json。截图本人已查看。服务仍4208，用户旧页面请刷新加载新模块，未主动清空/刷新用户页面。此次仅装饰性展示；模型/业务能力和原已知限制不变。等待PO确认插画，不推送/合并，UNIFY暂停。
+
+独立qa_reviewer精确ae278bcdf22170482a20a1664c526ab00d3ca3fc PASS：独立JS102/102、四个JS语法、diff/保护范围/装饰无障碍通过；只读审阅移动预约/报修与桌面讨论室/报修截图无遮挡，重新汇总七组原始frame，节点引用及可见图匹配全true，宽度偏差0，高度最大0.000030517578125px（浮点舍入，非布局跳动，原严格sizes_stable false需如此解释）。QA没有独立操作浏览器、读取私密配置/DB或调用在线模型；后端零差异所以本轮QA未重跑Python，本人本轮240与原独立240分开报告。技术PASS不代表PO视觉验收。
+
+后续交付提交仅更新本任务文档，源码与ae278bc相同。Git全部提交树/对象扫描147个唯一tracked blob，禁止文件及凭据模式均0，不读取私密文件；配置/DB/运行时证据依旧忽略。已停止本人GET只读代理、关闭本人临时验证页并恢复视口；4208原进程42332保持监听，HTTP200；正式main43b39fb及原修改/Proposal/output/所有Worktree保持。回退本次插画可在获授权后恢复输入e73aa7f对应代码，无数据库或业务数据回退操作。
 
 ## 后续标注：查询区域文字闪烁
 
