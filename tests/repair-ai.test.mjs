@@ -10,7 +10,7 @@ function fixture() {
   const handlers={},calls=[],response=deferred(),nodes=new Map();
   let actor={id:'s1',role:'student'},view='#repair', entered='';
   const root={addEventListener:(type,fn)=>{handlers[type]=fn;},getElementById:id=>nodes.get(id),querySelector:()=>null};
-  const request=async (path,options={})=>{calls.push({path,...options});if(path==='/api/repair-parses')return response.promise;if(path==='/api/demo/session')return actor;if(path==='/api/repairs')return options.body ? {id:'RP-test',...options.body,status:'pending'} : [];};
+  const request=async (path,options={})=>{calls.push({path,...options});if(path==='/api/repair-parses')return response.promise;if(path==='/api/auth/session')return actor;if(path==='/api/repairs')return options.body ? {id:'RP-test',...options.body,status:'pending'} : [];};
   const ui=createRepairPilot({student:{dorm:'南湖 3 栋 512',phone:'13800138000'},root,request,currentView:()=>view,render:()=>{},notify:()=>{},openDialog:()=>{},closeDialog:()=>{}});
   const click=action=>action==='pilot-ai' ? submit('pilot-describe',{description:entered}) : handlers.click({target:{closest:()=>({disabled:false,dataset:{action}})}});
   const input=(value,name='description',form=false)=>{if(!form)entered=value;handlers.input({target:{id:form?'repair-detail':'pilot-description',name,value,closest:()=>form?{}:null}});};

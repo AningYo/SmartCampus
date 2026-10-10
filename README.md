@@ -3,9 +3,9 @@
 
 所有用户、任务、工单、申请与处理结果均为演示。不是学校官方上线平台，不连接真实校园系统。默认是旧 Mock 模式；Sprint 1 新增可选 M04 Backend Pilot，将演示报修存入本机 SQLite。
 
-## 当前交付：PR A（Sprint 2，等待 PO 合并授权）
+## 当前交付：PR A 已合并，PR B Auth Lite 待审查
 
-本节是当前集成状态；下方 Sprint 1 与早期 Sprint 2 的说明保留为历史记录。PO 已验收 Online AI、S2-FIX-01、S2-UX-01 及局部 UI；PR A 还包含已验收的口语故障与寝室简称修复。Auth Lite 账户、登录与会话更新不在本 PR 中，后续 PR B 必须以 PR A 合并后的 main 为基线。
+本节是当前集成状态；下方 Sprint 1 与早期 Sprint 2 的说明保留为历史记录。PR #2 已按 PO 授权合并，main 基线为 `743367bb8d940f19b00c440faed1203ae1032d4f`。PR B 仅在此基线增加已验收的 Auth Lite：统一登录、退出与安全切换账号、服务端 Student/Staff 权限、账户及会话持久化；没有重做 AI 或其他业务模块。PR B 未获合并授权。
 
 Python 3.12 安装锁定依赖，复制无密钥模板（已有文件时禁止覆盖），在本地编辑器自行填写 `ai.api_key`，启动：
 
@@ -18,11 +18,21 @@ notepad backend/config.local.yml
 .\.venv\Scripts\python.exe -m backend.run --port 4180
 ```
 
-打开 `http://127.0.0.1:4180/?backend=pilot#repair`。服务默认 localhost，使用启动窗口提供的随机 Student/Staff 演示码建立服务端会话。正式学生流程是描述故障→下一步（真实在线解析）→编辑核对→确认提交→查看进度；直接填写作为次级入口。学生主流程没有规则模式选择、模型 ID 或重复确认页。普通表单不依赖 AI。解析不写工单，创建、幂等、Staff `pending→working→done`、SQLite 持久化及权限仍遵循 Sprint 1 契约。仅本机演示会话，不是生产认证；统一账户留待 PR B。
+启动前，在本地 YAML 设置 `auth.environment: local`、`auth.bootstrap_development_accounts: true`，填写模板账户的用户名、角色、显示名及自行选定的 12–128 字密码。模板密码为空，没有可用固定凭据；不在 Git、前端、日志或聊天中填写密码。只初始化不存在的账户，重启不重置密码/角色/归属。初始化后可关闭开关并移除 YAML 中明文账户密码，数据库保留加盐 scrypt 哈希。
+
+打开 `http://127.0.0.1:4180/`，服务端标记 Auth 模式，不再依赖 backend URL 参数；统一登录后 Student 使用原导航，Staff 进入维修工单。用户菜单“切换账号”先结束服务端会话，再进入登录页；“退出登录”也结束会话。正式页面无 CDK、前端角色提升或测试控制；删 URL 参数不会绕过登录。原 Node 入口仍为独立旧 Mock。
+
+认证接口为 POST /api/auth/login（username/password）、GET /api/auth/session、POST /api/auth/logout。随机会话只存 SHA-256 摘要，Cookie HttpOnly/SameSite=Strict，production 下 Secure 且 API 要求 HTTPS；登录要求 JSON、X-SmartCampus-Client: web，无 CORS，其他写入要求 X-CSRF-Token 并核对 Origin/Fetch Metadata。刷新与重启保留有效会话，默认固定8小时。auth 环境变量优先于本地 YAML：SMARTCAMPUS_AUTH_ENVIRONMENT、SMARTCAMPUS_AUTH_BOOTSTRAP（严格 true/false）、SMARTCAMPUS_AUTH_SESSION_HOURS（1–72）。开发账户初始化仅显式 local；缺配置不创建账户，错误配置脱敏拒绝启动。
+
+只增量创建 auth_accounts/auth_sessions，不重写原 repairs/repair_history。新账户默认新身份；仅首次初始化明确配置 legacy_student_id 才关联同一旧学生的工单，保留原 owner 与幂等键。默认不认领旧工单、不得混合不同人的数据；重复/冲突关联拒绝事务，不覆盖已有账户。没有开放注册、改密、找回或账户管理；本地 Auth Lite 不是生产校园认证，生产部署仍需另审。
+
+正式 M04 保持描述→在线整理→编辑核对→确认提交→进度，普通表单不依赖 AI；原 API/幂等/Staff 状态机保持。账号切换清除前一账户草稿，业务操作进行中禁止切换；完全刷新仍丢失未提交草稿。账号密码与 CSRF 不写 localStorage。其他模块仍是演示业务，本次只保证 M04 的服务端账户归属隔离。
 
 DeepSeek 官方 `https://api.deepseek.com` / `deepseek-flash`，非思考 JSON 输出，经 Pydantic 和业务护栏二次验证；环境变量优先于 YAML，没有默认密钥。HTTPX 适配器、超时、Token 上限与无自动重试策略沿用已验收实现。简称如“南4-203”规范化为“南4栋203”，不补猜“南区”或“南湖”，仍提示人工核对。口语故障无需命中固定故障词，但必须有原文依据；模糊、多设备、超范围及无效输入继续要求核对或拒绝。真实模型会波动，固定 24 样本评估与故障注入分别报告，不宣称生产准确率。
 
-本次独立代码 QA、Python 194 / JS 73、真实在线 Student→Staff→Student 与重启持久化均通过。完整提交组成、证据、限制与回退见 `docs/handoffs/S2-PR-A.md`。私密 YAML、数据库、测试会话、评测缓存和虚拟环境均不进入 Git。回退可停用 AI 后直接填写；旧 Mock 用不含 `backend=pilot` 的 URL，不能自动回退写入或混合数据。提交撤销需另获 PO 授权，保留数据库和 Worktree。
+PR A 的独立 QA、Python194/JS73、真实旅程及合并证据保留于 docs/handoffs/S2-PR-A.md。PR B 对精确最终代码另行执行 Python203/JS82、独立 QA 和隔离浏览器回归，证据见 docs/handoffs/S2-PR-B.md；不把旧检查当作新提交的验证。私密 YAML、DB、评测缓存/凭据/虚拟环境仍不进入 Git。
+
+回退时保留全部配置和 SQLite，恢复 PR A 基线/Worktree 或独立 Node Mock；不要在 Auth 服务上删 URL 参数当作 Mock 回退。新增 auth 表不会影响旧 repair 表读取，不逆向删除账户或工单；新会话不能复用旧演示码 Cookie。任何代码撤销和合并由 PO 另批。
 
 ## Sprint 1 · M04 Backend Pilot
 

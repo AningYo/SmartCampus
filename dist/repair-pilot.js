@@ -6,9 +6,9 @@ const devices = ['空调','照明','水电','网络','其他'];
 const stamp = value => new Date(value).toLocaleString();
 const act = (label, action, kind = 'secondary', attrs = '') => button(label, action, kind, `type="button" ${attrs}`);
 
-export function createRepairPilot({ render, notify, openDialog, closeDialog, student, navigate = () => {}, request = pilotRequest, root = globalThis.document, currentView = () => globalThis.location?.hash || '#repair', makeRequestId = () => crypto.randomUUID() }) {
+export function createRepairPilot({ render, notify, openDialog, closeDialog, student, navigate = () => {}, request = pilotRequest, root = globalThis.document, currentView = () => globalThis.location?.hash || '#repair', onIdentity = () => {}, makeRequestId = () => crypto.randomUUID() }) {
   let identity = null, records = [], phase = 'describe', description = '', confirmed = null, requestId = null;
-  let busy = false, loading = true, error = '', listError = '', settingsError = '', draftOwner = null, created = null;
+  let busy = false, loading = true, error = '', listError = '', draftOwner = null, created = null;
   let refreshVersion = 0, statusFilter = 'all', search = '', fieldErrors = [];
   const normalDraft = () => ({device:'',location:'',description:'',phone:student.phone});
   let draft = normalDraft();
@@ -41,18 +41,15 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     if (next.role === 'student') draftOwner = next.id;
     else { confirmed = null; requestId = null; }
     if (identity?.id !== next.id) records = [];
-    identity = next;
+    identity = next; onIdentity(next);
   }
   function gate(role) {
-    if (loading && !identity) return '<div class="surface panel-pad" role="status" aria-busy="true">正在确认演示会话…</div>';
-    if (!identity) return `<div class="surface panel-pad m04-session"><h2>开始前，确认你的演示身份</h2><p>请在本地演示设置中建立会话。</p>${alert(listError)}${act('打开本地演示设置','pilot-settings','primary')}</div>`;
-    if (identity.role !== role) return `<div class="surface panel-pad m04-session"><h2>${role === 'staff' ? '这是工作人员视图' : '这是学生报修视图'}</h2><p>当前${identity.role === 'staff' ? '工作人员' : '学生'}会话不能使用此视图的操作。</p>${act(role === 'staff' ? '返回学生报修' : '前往维修工单','pilot-view','primary',`data-view="${role === 'staff' ? 'repair' : 'staff-repair'}"`)}${act('本地演示设置','pilot-settings')}</div>`;
+    if (loading && !identity) return '<div class="surface panel-pad" role="status" aria-busy="true">正在确认登录状态…</div>';
+    if (!identity) return `<div class="surface panel-pad m04-session"><h2>登录后，开始报修</h2><p>使用你的 SmartCampus 账户登录。</p>${alert(listError)}${act('前往登录','pilot-view','primary','data-view="login"')}</div>`;
+    if (identity.role !== role) return `<div class="surface panel-pad m04-session"><h2>${role === 'staff' ? '这是工作人员视图' : '这是学生报修视图'}</h2><p>当前${identity.role === 'staff' ? '工作人员' : '学生'}会话不能使用此视图的操作。</p>${act(role === 'staff' ? '返回学生报修' : '前往维修工单','pilot-view','primary',`data-view="${role === 'staff' ? 'repair' : 'staff-repair'}"`)}</div>`;
     return '';
   }
-  function settingsHTML() {
-    return `<div class="m04-dialog"><div class="dialog-heading"><div><span class="eyebrow">受控本机环境</span><h2 id="dialog-title">本地演示设置</h2></div>${act(icon('close'),'close-dialog','icon-button','aria-label="关闭设置"')}</div><div class="dialog-content"><p>当前模式：Python 报修（Backend Pilot）</p><p>当前会话：${identity ? (identity.role === 'staff' ? '工作人员' : '学生') : '未登录'}</p><form id="pilot-login"><div class="field"><label for="pilot-code">本次启动的演示码</label><input class="input" id="pilot-code" name="code" type="password" autocomplete="off" required maxlength="100" aria-describedby="pilot-code-help pilot-settings-error"><small id="pilot-code-help">由本机启动窗口提供；切换视图不会授予权限。</small></div><p id="pilot-settings-error" class="field-message" role="alert">${esc(settingsError)}</p><button class="btn primary" type="submit" ${disabled()}>${busy ? '正在建立会话…' : '建立或切换会话'}</button></form><div class="result-options">${identity ? act('退出当前会话','pilot-logout') : ''}${act('学生报修','pilot-view','ghost','data-view="repair"')}${act('工作人员工单','pilot-view','ghost','data-view="staff-repair"')}</div><div class="info-note">${icon('info')}<p>本地演示会话不是生产认证。报修记录存于本机 SQLite；旧 Mock 数据保持独立，不自动导入或混合。在线 AI 需由本机服务端配置，规则模拟不调用在线模型。</p></div><a class="text-link" href="?#repair">切换到旧 Mock 模式</a></div><div class="dialog-actions">${act('返回页面','close-dialog')}</div></div>`;
-  }
-  function openSettings() { settingsError = ''; openDialog(settingsHTML()); }
+  function openSettings() { navigate('login'); }
   function describeHTML() {
     return `<form class="surface flow-intro m04-description" id="pilot-describe" aria-busy="${parsePending}"><div class="form-heading"><div>${aiIdentity()}</div><div><h2>哪里需要维修？</h2><p>描述故障，我们会整理成报修信息。</p></div></div><label class="field" for="pilot-description"><span>故障描述</span><textarea id="pilot-description" class="input" name="description" required maxlength="500" aria-describedby="pilot-description-help pilot-description-error" placeholder="例如：3 栋 512 寝室空调不制冷。">${esc(description)}</textarea><small id="pilot-description-help">最多 500 字，请勿填写姓名或联系方式。仅支持寝室设施报修。</small></label><p id="pilot-description-error" class="field-message" role="alert">${esc(error)}</p><p id="pilot-parse-notice" class="m04-parse-status" role="status" aria-live="polite">${esc(parseNotice)}</p><div class="m04-entry-actions"><button class="btn primary" type="submit" ${busy || parsePending ? 'disabled' : ''}>${parsePending ? '正在整理…' : '下一步'}</button>${act('直接填写报修单','pilot-form','ghost m04-manual-entry',disabled())}</div></form>`;
   }
@@ -87,7 +84,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const version = ++refreshVersion;
     loading = true; update();
     try {
-      const session = await request('/api/demo/session');
+      const session = await request('/api/auth/session');
       if (version !== refreshVersion) return;
       acceptIdentity(session);
       const list = await request('/api/repairs');
@@ -95,7 +92,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       records = list; listError = '';
     } catch (e) {
       if (version !== refreshVersion) return;
-      if (e.status === 401) { invalidateParse(); identity = null; records = []; listError = '演示会话已失效，请打开本地演示设置。'; }
+      if (e.status === 401) { invalidateParse(); identity = null; onIdentity(null); records = []; listError = '登录已失效，请重新登录；填写内容已保留。'; }
       else listError = '暂时无法加载工单，请重试。';
     } finally { if (version === refreshVersion) { loading = false; update(); } }
   }
@@ -137,20 +134,18 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       originalText = text; originalContext = result.uncertain_fields.includes('device'); formDescriptionEdited = false; fieldErrors = [];
       parseNotice = ''; invalidateParse(); phase = 'form';
     } catch (e) {
-      if (current()) { error = e.status === 401 ? '演示会话已失效，请打开本地演示设置。' : '暂时无法整理，原文已保留；你可以直接填写报修单，或点击下一步重试。'; parseNotice = ''; }
+      if (current()) { error = e.status === 401 ? '登录已失效，请重新登录；填写内容已保留。' : '暂时无法整理，原文已保留；你可以直接填写报修单，或点击下一步重试。'; parseNotice = ''; }
     } finally {
       if (ticket === parseTicket) { parsePending = false; update(phase === 'form' ? (draft.device ? 'pilot-form-title' : 'pilot-device') : undefined); }
     }
   }
-  async function perform(work, {settings = false, renderBusy = true} = {}) {
+  async function perform(work, {renderBusy = true} = {}) {
     if (busy) return;
     busy = true; error = ''; if (renderBusy) update();
     try { await work(); }
     catch (e) {
-      if (settings) { settingsError = e.message; const node = root.getElementById('pilot-settings-error'); if (node) node.textContent = e.message; }
-      else {
-        error = e.message;
-      }
+      if (e.status === 401) { invalidateParse(); identity = null; records = []; onIdentity(null); }
+      error = e.message;
       notify(e.message,true);
     } finally { busy = false; update(); }
   }
@@ -209,11 +204,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       await perform(async () => {
         try { created = await request('/api/repairs',{body:{...snapshot,request_id:key}}); }
         catch (e) {
+          if (e.status === 401) { invalidateParse(); identity = null; records = []; onIdentity(null); }
           if (e.status === 422) {
             confirmed = null; requestId = null; fieldErrors = (e.fields || []).filter(name => ['device','location','description','phone'].includes(name));
             for (const name of fieldErrors) hints[name] = name === 'location' ? '请填写寝室楼栋及房间号，如 3 栋 512。' : name === 'phone' ? '请输入有效的 11 位手机号码。' : '请核对这里的信息。';
           }
-          throw new Error(e.status === 401 ? '演示会话已失效，请打开本地演示设置。' : e.status === 409 ? '提交信息与已有记录冲突，请刷新工单核对。' : e.status === 422 ? '请核对标记的字段后重新提交。' : '暂时无法提交，已保留填写内容，请重试。');
+          throw new Error(e.status === 401 ? '登录已失效，请重新登录；填写内容已保留。' : e.status === 409 ? '提交信息与已有记录冲突，请刷新工单核对。' : e.status === 422 ? '请核对标记的字段后重新提交。' : '暂时无法提交，已保留填写内容，请重试。');
         }
         // Acknowledged creation stays successful even if subsequent reads fail.
         phase = 'success'; confirmed = null; requestId = null;
@@ -222,11 +218,6 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
         await refresh();
       });
       if (phase === 'form' && fieldErrors.length) focus(fieldErrors[0] === 'description' ? 'repair-detail' : 'pilot-' + fieldErrors[0]);
-    } else if (form.id === 'pilot-login') {
-      const data = values(form), submit = form.querySelector('button[type="submit"]');
-      if (submit) submit.disabled = true;
-      await perform(async () => { acceptIdentity(await request('/api/demo/session',{body:data})); closeDialog(); await refresh(); notify('演示会话已建立。'); },{settings:true});
-      if (submit) submit.disabled = false;
     } else if (form.id === 'pilot-transition') {
       if (form.dataset.conflict === 'true') return;
       const note = values(form).note;
@@ -248,8 +239,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const control = event.target.closest('[data-action^="pilot-"]');
     if (!control || control.disabled || busy) return;
     const action = control.dataset.action;
-    if (action === 'pilot-settings') openSettings();
-    else if (action === 'pilot-view') { closeDialog(); navigate(control.dataset.view); }
+    if (action === 'pilot-view') { closeDialog(); navigate(control.dataset.view); }
     else if (action === 'pilot-form') { cancelParse(); phase = 'form'; error = ''; update('pilot-form-title'); }
     else if (action === 'pilot-describe-mode') { cancelParse(); if (formDescriptionEdited) description = draft.description; phase = 'describe'; error = ''; update('pilot-description'); }
     else if (action === 'pilot-new') { resetDraft(); update('pilot-description'); }
@@ -261,10 +251,10 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       const field = root.getElementById('pilot-note'); if (field) field.value = note;
       else if (note) root.querySelector('.m04-dialog .dialog-content')?.insertAdjacentHTML('beforeend',`<p class="info-note">未提交的备注：${esc(note)}</p>`);
     },{renderBusy:false});
-    else if (action === 'pilot-logout') await perform(async () => { invalidateParse(); await request('/api/demo/logout',{body:{}}); identity = null; records = []; closeDialog(); });
   });
   return {
     start: refresh, formHTML, pageHTML, progressHTML, openSettings,
+    signOut(forget = false) { ++refreshVersion; cancelParse(); identity = null; records = []; loading = false; if (forget) { resetDraft(); draftOwner = null; } },
     setDraft(data) {
       cancelParse();
       draft = {...draft,...Object.fromEntries(Object.entries(data).filter(([k,v]) => ['device','location','description'].includes(k) && v !== undefined))};
