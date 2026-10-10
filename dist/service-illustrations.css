@@ -13,6 +13,7 @@
   .m04-shell #pilot-describe .m04-description-intro {gap:16px;}
 }
 @media(max-width:540px){
+  .booking-shell .booking-intro-copy h1>span {display:block;white-space:nowrap;}
   .booking-shell .page-heading {gap:12px;}
   .booking-shell .booking-illustration {flex-basis:98px;width:98px;height:63px;}
   .m04-shell #pilot-describe .m04-description-intro {position:relative;display:block;}

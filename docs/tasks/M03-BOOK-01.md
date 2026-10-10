@@ -1,8 +1,10 @@
 # M03-BOOK-01 — 场地预约业务切片
 
-状态：首轮PO验收未通过；切换/校园服务/查询文字修正5693955独立QA PASS。新增三张静态插画代码ae278bcdf22170482a20a1664c526ab00d3ca3fc独立QA PASS，本人正常及motion=off、375/800/1280实际自验完成，JS102与Python240重新通过。等待PO插画及页面最终确认。UNIFY继续暂停，暂不推送/合并。
+状态：首轮PO验收及后续修正历史保留；插画ae278bc独立QA PASS，PO已认可三张插画效果并授权移动标题局部收尾后推送/创建main PR。标题正常/off 320/375/390/800/1280本人实际自验及JS102通过，待精确提交局部QA和PR CI。未获合并授权，UNIFY暂停。
 
 ## PO补充授权：前端验收修正
+
+- PO已认可三张插画，授权移动预约标题局部断行修正（输入7cab3fd9ec2d7a479a28e50192d10bece01dcf3d）：仅dist/booking.js标题标记、dist/service-illustrations.css移动作用域规则及本任务文档；不改插画尺寸/业务。局部normal/off移动浏览器自验及必要JS检查后，允许推送现有分支并创建main PR、检查CI；无需再次整套产品验收，仍禁止合并，UNIFY暂停。
 
 - 新增局部视觉授权（输入e73aa7f4082fe119498bbef3243479d23814fb03）：羽毛球场、讨论室、寝室报修三张统一浅绿/低饱和静态SVG，少量像素颗粒/阶梯细节。预约介绍区按选中场地切换，两个SVG同时保留同尺寸占位，仅显隐变化；学生报修描述区固定通用插画，不跟AI结果变化。桌面靠右、移动缩小，业务阅读优先，无新依赖/循环动画。
 - 新增允许路径：dist/service-illustrations.js、dist/service-illustrations.css；dist/booking.js/css的介绍区；dist/repair-pilot.js仅describeHTML展示，dist/styles.css仅导入作用域样式；tests/booking.test.mjs及现有报修UI测试的展示边界验证；本任务卡/Tasks/handoff。M04显示层是PO本轮明确新增授权，AI/确认提交/工单/Staff逻辑不得改；保护首页、共享组件/设计令牌、后端及全部用户数据。
