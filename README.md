@@ -3,6 +3,27 @@
 
 所有用户、任务、工单、申请与处理结果均为演示。不是学校官方上线平台，不连接真实校园系统。默认是旧 Mock 模式；Sprint 1 新增可选 M04 Backend Pilot，将演示报修存入本机 SQLite。
 
+## 当前交付：PR A（Sprint 2，等待 PO 合并授权）
+
+本节是当前集成状态；下方 Sprint 1 与早期 Sprint 2 的说明保留为历史记录。PO 已验收 Online AI、S2-FIX-01、S2-UX-01 及局部 UI；PR A 还包含已验收的口语故障与寝室简称修复。Auth Lite 账户、登录与会话更新不在本 PR 中，后续 PR B 必须以 PR A 合并后的 main 为基线。
+
+Python 3.12 安装锁定依赖，复制无密钥模板（已有文件时禁止覆盖），在本地编辑器自行填写 `ai.api_key`，启动：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+if (Test-Path -LiteralPath backend/config.local.yml) { throw '本地配置已存在，不得覆盖' }
+Copy-Item -LiteralPath backend/config.example.yml -Destination backend/config.local.yml
+notepad backend/config.local.yml
+.\.venv\Scripts\python.exe -m backend.run --port 4180
+```
+
+打开 `http://127.0.0.1:4180/?backend=pilot#repair`。服务默认 localhost，使用启动窗口提供的随机 Student/Staff 演示码建立服务端会话。正式学生流程是描述故障→下一步（真实在线解析）→编辑核对→确认提交→查看进度；直接填写作为次级入口。学生主流程没有规则模式选择、模型 ID 或重复确认页。普通表单不依赖 AI。解析不写工单，创建、幂等、Staff `pending→working→done`、SQLite 持久化及权限仍遵循 Sprint 1 契约。仅本机演示会话，不是生产认证；统一账户留待 PR B。
+
+DeepSeek 官方 `https://api.deepseek.com` / `deepseek-flash`，非思考 JSON 输出，经 Pydantic 和业务护栏二次验证；环境变量优先于 YAML，没有默认密钥。HTTPX 适配器、超时、Token 上限与无自动重试策略沿用已验收实现。简称如“南4-203”规范化为“南4栋203”，不补猜“南区”或“南湖”，仍提示人工核对。口语故障无需命中固定故障词，但必须有原文依据；模糊、多设备、超范围及无效输入继续要求核对或拒绝。真实模型会波动，固定 24 样本评估与故障注入分别报告，不宣称生产准确率。
+
+本次独立代码 QA、Python 194 / JS 73、真实在线 Student→Staff→Student 与重启持久化均通过。完整提交组成、证据、限制与回退见 `docs/handoffs/S2-PR-A.md`。私密 YAML、数据库、测试会话、评测缓存和虚拟环境均不进入 Git。回退可停用 AI 后直接填写；旧 Mock 用不含 `backend=pilot` 的 URL，不能自动回退写入或混合数据。提交撤销需另获 PO 授权，保留数据库和 Worktree。
+
 ## Sprint 1 · M04 Backend Pilot
 
 在本任务 Worktree 中使用 Python 3.12（实际验证为 3.12.10），PowerShell 执行：
