@@ -4,7 +4,7 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
-| M03-BOOK-01 | PO确认M03场地预约业务切片；tasks/M03-BOOK-01.md；技术负责人协调实施/测试/独立QA | 已实施，代码7ab4d2e；Python240/JS89、独立QA PASS、真实浏览器与375/800/1280验证通过；handoffs/M03-BOOK-01.md；等待PO验收，无推送/合并授权，UNIFY暂停 |
+| M03-BOOK-01 | PO确认M03场地预约及补充前端修正；tasks/M03-BOOK-01.md；技术负责人协调实施/测试/独立QA | 初轮PO前端未通过，已修切换稳定性与校园服务分区；最终代码d6a6351独立QA PASS（两P2关闭）、本人真实浏览器正常/关动效375/800/1280及业务自验、Python240/JS97通过；handoffs/M03-BOOK-01.md；等待PO仅复验两项，无推送/合并授权，UNIFY暂停 |
 | S2-PR-B | Auth Lite 独立增量／技术负责人；tasks/S2-PR-B.md | PO锁定fb24b83授权PR#3合并；main43b39fb40f658934d7e158cf0902902f20f27c2e，CI全通过，Python203/JS82与main认证/M04隔离冒烟通过；旧用户文件/配置/DB/Worktree保留 |
 | S2-AUTH-01 | 登录/退出/切换账号、角色/会话及学生隔离；tasks/S2-AUTH-01.md | PO五项手动验收通过；源b6a0cb5已验收实现只移入PR B，不带旧Sprint2祖先链 |
 | S2-PR-A | Sprint 2 独立集成／技术负责人；tasks/S2-PR-A.md | PO本轮授权PR#2合并，main743367bb8d940f19b00c440faed1203ae1032d4f；验收HEAD3c97a2b未变，三项PR及main CI成功，本地Python194/JS73/真实启动业务冒烟通过 |
