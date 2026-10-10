@@ -1,6 +1,6 @@
 # M03-BOOK-01 — 场地预约业务切片
 
-状态：PO于本会话确认后授权开发，最终交付等待PO验收和合并授权；UNIFY继续暂停。
+状态：PO于本会话确认后授权开发，现已实施并通过独立技术QA；交付证据见docs/handoffs/M03-BOOK-01.md，等待PO验收和合并授权；UNIFY继续暂停。
 
 - 基准：main `43b39fb40f658934d7e158cf0902902f20f27c2e`，Auth Lite PR #3已合并。输入：本提交项目/架构/协作基线、docs/design四份规范及PAGE_INVENTORY，PO本会话最新北京时间规则。
 - 分支：feature/M03-BOOK-01-booking；独立Worktree：C:/Users/77259/Documents/SmartCampus-worktrees/m03-book-01-booking。保留正式main的文档改动、Proposal/output、全部旧Worktree、配置、数据库。

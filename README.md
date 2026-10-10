@@ -17,9 +17,9 @@ M03-BOOK-01 基于已合并 Auth Lite main `43b39fb40f658934d7e158cf0902902f20f2
 
 所有用户、任务、工单、申请与处理结果均为演示。不是学校官方上线平台，不连接真实校园系统。默认是旧 Mock 模式；Sprint 1 新增可选 M04 Backend Pilot，将演示报修存入本机 SQLite。
 
-## 当前交付：PR A 已合并，PR B Auth Lite 待审查
+## Auth Lite 交付记录（PR B 已合并，以下保留原审查基线）
 
-本节是当前集成状态；下方 Sprint 1 与早期 Sprint 2 的说明保留为历史记录。PR #2 已按 PO 授权合并，main 基线为 `743367bb8d940f19b00c440faed1203ae1032d4f`。PR B 仅在此基线增加已验收的 Auth Lite：统一登录、退出与安全切换账号、服务端 Student/Staff 权限、账户及会话持久化；没有重做 AI 或其他业务模块。PR B 未获合并授权。
+PR #3 后续按 PO 锁定 `fb24b832b46bc5bded2dd4891b4bcc128f2105fd` 的授权合并，main 为 `43b39fb40f658934d7e158cf0902902f20f27c2e`。原 PR #2 合并基线为 `743367bb8d940f19b00c440faed1203ae1032d4f`，PR B 仅在该基线上增加已验收的 Auth Lite：统一登录、退出与安全切换账号、服务端 Student/Staff 权限、账户及会话持久化；没有重做 AI 或其他业务模块。下方 Sprint 1 与早期 Sprint 2 的说明保留为历史记录。
 
 Python 3.12 安装锁定依赖，复制无密钥模板（已有文件时禁止覆盖），在本地编辑器自行填写 `ai.api_key`，启动：
 
