@@ -1,6 +1,6 @@
 # M01-M02-LEARN-01 — 学习子系统任务卡
 
-状态：PO本会话已确认全部规则，进行中。main基准：176bbddd225b68d85290cf618025a54429c3f6da（M03 PR #4已合并）。分支feature/M01-M02-LEARN-01-learning；独立Worktree C:/Users/77259/Documents/SmartCampus-worktrees/m01-m02-learn-01-learning。输入：PO本会话范围、该SHA的Auth Lite/SQLite/学习页、AGENTS及docs/design四份规范。技术负责人协调实施、持续测试和独立只读QA，整批交付；不推送或合并，UNIFY暂停。
+状态：实施与本人浏览器自验完成，精确代码SHA 0c7d733b1d16ca97c3f590fd59a2148d09731fa0独立QA PASS，待PO整批验收。main基准：176bbddd225b68d85290cf618025a54429c3f6da（M03 PR #4已合并）。分支feature/M01-M02-LEARN-01-learning；独立Worktree C:/Users/77259/Documents/SmartCampus-worktrees/m01-m02-learn-01-learning。输入：PO本会话范围、该SHA的Auth Lite/SQLite/学习页、AGENTS及docs/design四份规范。技术负责人协调实施、持续测试和独立只读QA，整批交付；不推送或合并，UNIFY暂停。
 
 | 项目 | 方案与边界 |
 |---|---|

@@ -1,6 +1,6 @@
 # M01-M02-LEARN-01 — 学习子系统交付记录
 
-PO 本会话确认任务卡全部数据/北京时间/提交规则；基准 `176bbddd225b68d85290cf618025a54429c3f6da`。独立分支 `feature/M01-M02-LEARN-01-learning`，Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/m01-m02-learn-01-learning`。完整子系统交付，待精确提交独立 QA 和 PO 验收；不推送/合并，UNIFY/M05/M06暂停。
+PO 本会话确认任务卡全部数据/北京时间/提交规则；基准 `176bbddd225b68d85290cf618025a54429c3f6da`。独立分支 `feature/M01-M02-LEARN-01-learning`，Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/m01-m02-learn-01-learning`。完整子系统已完成本人浏览器自验与精确代码提交独立 QA PASS，待 PO 验收；不推送/合并，UNIFY/M05/M06暂停。
 
 ## 实现与代码边界
 
@@ -22,7 +22,7 @@ GET `/api/learning/courses`、`/courses/{id}`、`/assignments`、`/assignments/{
 
 Python3.12与原锁定依赖：后端实施 Agent 执行完整 `python -m pytest backend/tests -q`，**290/290 PASS**，53.20秒、exit0（旧240 + Store40 + 真Auth HTTP10）。覆盖截止/48小时/午夜周界、两学生选课与回执隔离、Staff/未登录/CSRF/伪造owner拒绝、并发不同key/同key、同学生一次提交、截止后原key重放、SQLite重启、显式幂等seed及原Auth/M03/M04rows保持。
 
-技术负责人执行 `node --test tests/*.test.mjs`，**120/120 PASS**（旧102 + 学习18）、exit0；`node --check dist/app.js`、`dist/learning.js`与diff检查通过。新增：提交双击保护/不可替换快照/422改正新key/409原回执/截止跨越/读失败/迟到版本/同账号过期重试/显式退出与新账号清缓存/实际M04身份回调/XSS文本转义。独立QA将对精确提交再次核查，不能把实施者测试写成QA结果。
+技术负责人执行 `node --test tests/*.test.mjs`，**121/121 PASS**（旧102 + 学习19）、exit0；`node --check dist/app.js`、`dist/learning.js`与diff检查通过。新增：提交双击保护/不可替换快照/422改正新key/409原回执/截止跨越/读失败/迟到版本/同账号过期重试/显式退出与新账号清缓存/实际M04身份回调/XSS文本转义，以及慢刷新和失败提交重叠后的加载状态恢复。
 
 ## 技术负责人本人真实浏览器自验
 
@@ -36,6 +36,7 @@ Python3.12与原锁定依赖：后端实施 Agent 执行完整 `python -m pytest
 6. M03：校园服务→预约→明日08:00–09:00→核对确认→我的预约→确认取消；时段从占用恢复可预约，原插画/路由保留。Auth错误密码明确拒绝、切换账号结束会话、正常登录恢复导航。
 7. normal与motion=off、375/800/1280学习页截图实际查看：移动单列、桌面双列，均无横向溢出；375回执可读、表单与按钮可用，Tab/Enter提交与关闭/筛选键盘检查。今日/本周、未提交/全部/已提交及暂无临期状态正常。
 8. 只读main静态首页与当前静态首页，在1280/375比较h1、助手面板、任务面板、底部布局和像素签名的computed色彩/字体/间距/边框/尺寸，完全一致；截图保留home-baseline/current-{375,1280}.png，摘要home-comparison.json。独立隔离静态端口复验旧Mock学习筛选、任务详情/完成/撤销、课程展开，原功能保持；不操作用户原浏览器Mock记录。完成比较后临时服务器已停止。
+9. QA发现慢刷新与失败提交重叠会锁住刷新按钮。修复后本人真实浏览器注入3s课程查询及无写入503提交：失败保留原请求快照，aria-busy恢复false，旧查询结束后可关闭详情并用键盘再次刷新成功。证据qa-fix-overlap.png；随后恢复标准服务。修复未更改业务接口或布局。
 
 本机截图/布局证据位于被忽略 `backend/.runtime/`：learning-{375,800,1280}-{normal,off}.png、receipt-desktop.png、receipt-375.png、unknown-result-800.png、success-refresh-failed-800.png、student-two-isolation.png、m04-student-completed.png、browser-layouts.json。独立QA本人操作与上述负责人操作分开记录。
 
@@ -45,4 +46,12 @@ Python3.12与原锁定依赖：后端实施 Agent 执行完整 `python -m pytest
 
 合成课表首次生成当周及次周，作业24/48/72小时截止，不随重启重新延长；过期后无后续课/临期是预期。后续新学生无自动选课，未建课程管理后台。一次提交后不可改/撤；未知结果/草稿仅内存，完全刷新后先查已交状态/回执，服务端唯一约束继续防重复。刷新以服务端时间重新计算，不做动态倒计时。首页仍沿用Mock与原视觉，UNIFY暂停；在线AI不因本次学习开发重新评测。
 
-正式main及其未提交docs/Proposal/output保留，全部历史Worktree、配置、数据库保留。回退运行原main服务，不删除学习增量表/用户提交；分支精确提交保留，后续revert/集成需PO授权。Git工作区与敏感对象扫描、独立QA结论将追加记录。
+正式main及其未提交docs/Proposal/output保留，全部历史Worktree、配置、数据库保留。回退运行原main服务，不删除学习增量表/用户提交；分支精确提交保留，后续revert/集成需PO授权。
+
+## 精确提交独立 QA 与交付门禁
+
+- 实现提交 `8aa15098ef66910cfd6837b07d1e781c205d1a5f`；加载状态修复提交暨最终代码 SHA `0c7d733b1d16ca97c3f590fd59a2148d09731fa0`。交付记录收尾仅文档，代码证据以该 SHA 为准。
+- 独立 qa_reviewer 对首提交自行运行 Python **290/290**、JS **120/120**及语法/diff/依赖检查；发现上述 P2，初审 FAIL。对精确修复提交复审 **PASS**，独立 JS **121/121**、语法/diff检查通过，扩展验证网络失败/422/409、旧查询与新查询重叠、原内容/request_id重试；原 P2关闭，无未关闭阻塞缺陷。
+- 后端未在修复中改变，独立 QA 继承自身首审 Python290结果，没有在复审中重复运行。负责人本人操作真实浏览器；QA只读审阅截图/布局与首页比较证据，没有宣称自行操作浏览器。
+- QA扫描两代码提交124个唯一Git blob，禁止路径与凭据模式均零匹配；私密YAML、数据库、运行时故障工具/截图及虚拟环境未进入Git。保护的Auth核心、M03/M04、共享设计令牌/组件与依赖零差异，任务Worktree干净。
+- 当前未推送，GitHub CI未触发；上述均为本地实际测试。QA PASS不代表PO验收或推送/合并授权。最终文档提交将再核对为仅文档差异，等待PO一次验收。
