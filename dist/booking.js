@@ -58,7 +58,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     if(!resourceId || actor?.role!=='student') return;
     const token=epoch,version=++selectionVersion,requestedDate=date,requestedResource=resourceId;
     if(!snapshot)selected=null;
-    cancelFeedback();
+    cancelFeedback();queryFeedback=false;
     slotsLoading=true;slotError='';update();
     // Fast availability requests should not flash a one-frame status message.
     // The slot guard stays immediate; a slow query still receives visible feedback.

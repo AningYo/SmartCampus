@@ -79,6 +79,16 @@ test('superseded or old-account feedback timers cannot restore stale loading tex
   assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);assert.equal(f.calls.filter(c=>c.body).length,0);
 });
 
+test('switching from a visible slow query to a fast query clears old feedback immediately',async()=>{
+  const timers=new Map();let timerId=0,delayed=false;const pending=[];
+  const options={schedule:callback=>{timers.set(++timerId,callback);return timerId;},cancelScheduled:id=>timers.delete(id)};
+  const f=fixture(path=>path.includes('/slots')&&delayed?new Promise(resolve=>pending.push(resolve)):undefined,options);await f.start();delayed=true;
+  const slow=f.click('booking-date',{date:'2026-10-12'}),oldTimer=[...timers.values()][0];oldTimer();assert.match(f.ui.pageHTML(),/正在查询可用时段/);
+  const fast=f.click('booking-date',{date:'2026-10-13'});assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+  oldTimer();pending[0]({today:'2026-10-10',date:'2026-10-12',slots:[]});await slow;assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+  pending[1]({today:'2026-10-10',date:'2026-10-13',slots:[]});await fast;assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+});
+
 for(const phase of ['first entry','refresh'])test(`${phase}: latest resource query is usable while old slots and booking list are pending`,async()=>{
   let delayed=phase==='first entry',slotRead=0,releaseSlots,releaseRecords;
   const oldSlots=new Promise(resolve=>releaseSlots=resolve),oldRecords=new Promise(resolve=>releaseRecords=resolve);
