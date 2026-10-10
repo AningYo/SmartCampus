@@ -11,3 +11,5 @@
 证据在忽略backend/.runtime/booking-list-first-loading.png、booking-list-failed-retained.png、booking-list-{375,800,1280}.png及booking-list-layouts.json。合成账号、密码、SQLite及故障harness均忽略且不提交，未接触原预览4208或用户数据库。标准预览方式仍README中的backend.run（仅此分支代码改变）；故障harness专用于内部自验。
 
 限制：保留的信息可能已过时，最终取消/预约仍由服务端检验；该改动不增加预约自动轮询。回退使用main原代码服务，不删除配置、表或用户文件，保留全部Worktree。
+
+精确代码65084edab65516cb8ee3ee06b22c62d68be0684e独立QA PASS：自行JS113/113、语法/diff、初读/空/失败恢复/身份版本边界审查通过，无未关闭阻塞；5新增Git blob禁止路径/凭据模式0，WT干净，后台与保护模块0差异。QA仅审阅负责人浏览器证据，未本人操作/读取DB私密配置/重跑后台。375全页截图固定header中置是非零滚动截屏伪影，仅作为预约列表状态证据，不作为真实初始布局结论。负责人已停止专用故障harness，4218恢复标准backend.run，同一合成DB保留，HTTP200；4214及原4208不变。后续仅本交接文档提交，不改变上述代码；不推送/合并。
