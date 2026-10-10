@@ -1,6 +1,14 @@
 # M03-BOOK-01 — 场地预约业务切片
 
-状态：PO于本会话确认后授权开发，现已实施并通过独立技术QA；交付证据见docs/handoffs/M03-BOOK-01.md，等待PO验收和合并授权；UNIFY继续暂停。
+状态：首轮PO验收未通过；2026-10-10 PO授权在同任务中完成以下前端修正，完成自验及精确提交独立QA后再交PO复验。UNIFY继续暂停，暂不推送/合并。
+
+## PO补充授权：前端验收修正
+
+- 输入代码版本03130cef9af343e0c5a080c94ab4f44e55227228；原main基准、分支、Worktree及业务范围不变。
+- M03-UX-01：场地/日期切换局部更新，不重建页面骨架/时段区域；保留区域高度、滚动及焦点；最后一次查询获胜，加载/失败不能确认旧slot；保留确认、幂等、失败恢复。
+- M03-UX-02：#admin统一校园服务总览，场地与空间/材料与证明同级分区；材料匹配仅在材料分区，不改变旧材料路由/申请逻辑、预约API及规则。
+- 新增前端允许路径：dist/campus-services.js、dist/campus-services.css、tests/campus-services.test.mjs；仍允许dist/app.js、dist/booking.js/css、dist/styles.css导入、tests/booking.test.mjs及本任务文档。技术负责人统一维护，不改Auth/M04/首页/其他业务、后端、依赖或用户数据。
+- 验收：本人真实浏览器正常动效与motion=off、375/800/1280、键盘、快速切换、受控慢响应/失败；检查节点/高度/scroll/focus稳定、迟到不覆盖、旧slot不能提交；正式校园服务→预约→查询→取消与原材料申请贯通；Python/JS全套、语法、首页桌面移动回归，然后独立QA精确SHA。注明自验/QA各自证据，不以自动测试替代实际页面。
 
 - 基准：main `43b39fb40f658934d7e158cf0902902f20f27c2e`，Auth Lite PR #3已合并。输入：本提交项目/架构/协作基线、docs/design四份规范及PAGE_INVENTORY，PO本会话最新北京时间规则。
 - 分支：feature/M03-BOOK-01-booking；独立Worktree：C:/Users/77259/Documents/SmartCampus-worktrees/m03-book-01-booking。保留正式main的文档改动、Proposal/output、全部旧Worktree、配置、数据库。
