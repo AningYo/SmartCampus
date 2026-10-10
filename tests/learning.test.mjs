@@ -9,7 +9,7 @@ const receipt={id:'SUB-saved',assignment_id:assignment.id,student_id:student.acc
 const course={id:'course-a',name:'数据库基础',code:'DB101',description:'合成课程',sessions:[],assignments:[assignment]};
 const schedule={now:'2026-10-11T00:00:00Z',today_sessions:[],week_sessions:[],next_session:null,upcoming_assignments:[assignment]};
 const failure=status=>Object.assign(new Error('private transport detail'),{status});
-function fixture(override=()=>undefined){
+function fixture(override=()=>undefined,options={}){
   const handlers={},calls=[],notices=[];let dialog='',sequence=0;
   const root={addEventListener:(name,fn)=>handlers[name]=fn,querySelector:()=>null,getElementById:()=>null};
   let ui;
@@ -23,7 +23,7 @@ function fixture(override=()=>undefined){
     if(path.includes('/courses/'))return course;
     return assignment;
   };
-  ui=createLearningUI({root,request,openDialog:html=>dialog=html,notify:(...args)=>notices.push(args),onUnauthorized:()=>ui.setIdentity(null),makeRequestId:()=>`request-${++sequence}`});
+  ui=createLearningUI({root,request,openDialog:html=>dialog=html,notify:(...args)=>notices.push(args),onUnauthorized:()=>ui.setIdentity(null),makeRequestId:()=>`request-${++sequence}`,...options});
   const click=async(action,data={})=>handlers.click({target:{closest:()=>({dataset:{action,...data},disabled:false})}});
   const start=async()=>{ui.setIdentity(student);await ui.start();};
   return {ui,calls,notices,click,start,handlers,get dialog(){return dialog;},writes:()=>calls.filter(c=>c.body)};
@@ -149,7 +149,7 @@ test('assignment and receipt text are escaped, never interpreted as markup',asyn
 
 test('failed initial reads report retry instead of an endless loading claim; refresh accepts only latest data',async()=>{
   const failed=fixture(path=>{if(path==='/api/learning/courses')throw failure(503);});await failed.start();
-  assert.match(failed.ui.pageHTML(),/暂未载入，请刷新重试/);assert.doesNotMatch(failed.ui.pageHTML(),/正在加载|正在查询/);
+  assert.match(failed.ui.pageHTML(),/暂未载入，连接恢复后会自动重试/);assert.doesNotMatch(failed.ui.pageHTML(),/正在加载|正在查询/);
   const resolves=[];const f=fixture(path=>path==='/api/learning/courses'?new Promise(r=>resolves.push(r)):undefined);
   f.ui.setIdentity(student);const first=f.ui.start(),last=f.ui.start();resolves[1]([{...course,name:'最新课程'}]);await last;
   resolves[0]([{...course,name:'迟到旧课程'}]);await first;assert.match(f.ui.pageHTML(),/最新课程/);assert.doesNotMatch(f.ui.pageHTML(),/迟到旧课程/);
@@ -167,7 +167,7 @@ test('a failed confirmation supersedes a slow read without permanently locking r
     assert.equal(f.ui.isBusy(),false);assert.doesNotMatch(f.ui.pageHTML(),/aria-disabled="true"|aria-busy="true"/);
     assert.match(f.dialog,/保留失败提交/);if(status===0)assert.match(f.dialog,/重试原提交/);
     slow=false;resolve([course]);await refresh;
-    const before=f.calls.length;await f.click('learn-refresh');assert.equal(f.calls.length,before+3,'explicit refresh becomes usable again');
+    const before=f.calls.length;await f.ui.start();assert.equal(f.calls.length,before+3,'refresh becomes usable again');
   }
 });
 
@@ -178,4 +178,57 @@ test('actual M04 identity refresh also clears learning receipts on another-tab a
   const identities=[];const actual=new Function('next','bookingUI','learningUI','account',callback);
   actual({...student,account_id:'account-b'},{setIdentity:value=>identities.push(value)},f.ui,student);
   await f.ui.openAssignment(assignment.id);assert.doesNotMatch(f.dialog,/SUB-saved|私有答案/);assert.equal(identities[0].account_id,'account-b');
+});
+
+function autoClock() {
+  let sequence=0,visible=true;const timers=new Map(),events={};
+  return {timers,events,setVisible:value=>visible=value,
+    options:{view:{addEventListener:(name,fn)=>events[name]=fn},isPageVisible:()=>visible,
+      setTimer:(fn,delay)=>{assert.equal(delay,30000);timers.set(++sequence,fn);return sequence;},clearTimer:id=>timers.delete(id)},
+    tick:async()=>{assert.equal(timers.size,1);const [id,fn]=timers.entries().next().value;timers.delete(id);await fn();}};
+}
+
+test('automatic reads use one timer, pause away/hidden/logout and resume without business writes',async()=>{
+  const clock=autoClock(),f=fixture(undefined,clock.options);await f.start();
+  assert.doesNotMatch(f.ui.pageHTML(),/刷新学习信息|Learning \/ 01|learn-refresh/);
+  await clock.tick();assert.equal(f.calls.length,6);assert.equal(clock.timers.size,1);assert.equal(f.writes().length,0);
+  clock.setVisible(false);clock.events.hashchange();assert.equal(clock.timers.size,0);
+  await clock.events.focus();assert.equal(f.calls.length,6);
+  clock.setVisible(true);await clock.events.focus();assert.equal(f.calls.length,9);
+  clock.setVisible(false);await f.handlers.visibilitychange();assert.equal(clock.timers.size,0);
+  clock.setVisible(true);await f.handlers.visibilitychange();assert.equal(f.calls.length,12);
+  const stale=[...clock.timers.values()][0];f.ui.setIdentity(null,true);await stale();assert.equal(f.calls.length,12);assert.equal(clock.timers.size,0);
+  f.ui.setIdentity({role:'staff',account_id:'staff'});await clock.events.online();assert.equal(f.calls.length,12);
+});
+
+test('automatic refresh recovers failed reads, preserves editing and skips overlapping query/submission',async()=>{
+  const clock=autoClock();let fail=false,holdRead=false,holdWrite=false,resolveRead,resolveWrite;
+  const f=fixture((path,options)=>{
+    if(path==='/api/learning/courses'){if(holdRead)return new Promise(r=>resolveRead=r);if(fail)throw failure(503);}
+    if(options.body&&holdWrite)return new Promise(r=>resolveWrite=r);
+  },clock.options);
+  await f.start();await f.ui.openAssignment(assignment.id);
+  f.handlers.input({target:{id:'learning-text',value:'正在编辑的答案'}});const before=f.dialog;
+  fail=true;await clock.tick();assert.match(f.ui.pageHTML(),/自动重试/);assert.match(f.ui.pageHTML(),/数据库基础/);assert.equal(f.dialog,before);
+  fail=false;await clock.events.online();assert.doesNotMatch(f.ui.pageHTML(),/学习信息暂时无法更新/);assert.equal(f.dialog,before);
+  holdRead=true;const read=clock.events.focus(),count=f.calls.length;await clock.events.online();assert.equal(f.calls.length,count);
+  holdRead=false;resolveRead([course]);await read;
+  await f.ui.openAssignment(assignment.id);assert.match(f.dialog,/正在编辑的答案/);
+  holdWrite=true;const write=f.ui.confirm('正在编辑的答案');const during=f.calls.length;
+  await clock.tick();assert.equal(f.calls.length,during);assert.equal(f.writes().length,1);
+  holdWrite=false;resolveWrite(receipt);await write;assert.match(f.dialog,/作业已提交/);assert.equal(clock.timers.size,1);
+});
+
+test('failed confirmation overlapping an automatic read re-arms periodic recovery and retains its snapshot',async()=>{
+  const clock=autoClock();let hold=false,resolve;
+  const f=fixture(path=>{
+    if(hold&&path==='/api/learning/courses')return new Promise(r=>resolve=r);
+    if(path.endsWith('/submissions'))throw failure(0);
+  },clock.options);
+  await f.start();hold=true;const read=clock.events.focus();await f.ui.openAssignment(assignment.id);await f.ui.confirm('原提交快照');
+  assert.equal(clock.timers.size,1);assert.match(f.dialog,/原提交快照|重试原提交/);
+  hold=false;resolve([course]);await read;const count=f.calls.length;await clock.tick();assert.equal(f.calls.length,count+3);
+  assert.match(f.dialog,/原提交快照/);assert.equal(f.writes().length,1);
+  clock.events.pagehide();assert.equal(clock.timers.size,0);await clock.events.focus();assert.equal(f.calls.length,count+3);
+  await clock.events.pageshow();assert.equal(f.calls.length,count+6);
 });

@@ -25,12 +25,28 @@ function patch(current,next) {
 }
 
 export function createLearningUI({root=globalThis.document,request=pilotRequest,notify,openDialog,
-  onUnauthorized=()=>{},makeRequestId=()=>globalThis.crypto.randomUUID()}) {
+  onUnauthorized=()=>{},makeRequestId=()=>globalThis.crypto.randomUUID(),view=globalThis.window,
+  setTimer=globalThis.setTimeout,clearTimer=globalThis.clearTimeout,
+  isPageVisible=()=>!root.hidden&&(!view?.location||view.location.hash==='#learning')&&!!root.querySelector('.learning-live-shell')}) {
   let actor=null,owner=null,epoch=0,loadVersion=0,detailVersion=0,loading=false,loaded=false,busy=false;
+  let autoTimer=null,autoVersion=0,suspended=false;
   let courses=[],assignments=[],schedule=null,pageError='',filter='pending',period='today',active=null,detail=null,detailError='';
   const drafts=new Map(),pending=new Map(),receipts=new Map();
   const ownerId=value=>value?.account_id||null;
   const merged=row=>receipts.has(row.id)?{...row,status:'submitted',urgent:false,overdue:false,submission:receipts.get(row.id)}:row;
+  function stopAuto() {
+    autoVersion++;if(autoTimer!==null)clearTimer(autoTimer);autoTimer=null;
+  }
+  function queueAuto() {
+    stopAuto();if(suspended||actor?.role!=='student'||!isPageVisible())return;
+    const version=autoVersion;
+    autoTimer=setTimer(()=>{if(version!==autoVersion)return;autoTimer=null;return autoRefresh();},30000);
+  }
+  function autoRefresh() {
+    if(suspended||actor?.role!=='student'||!isPageVisible()){stopAuto();return;}
+    if(loading||busy){queueAuto();return;}
+    return start();
+  }
   function update() {
     const current=root.querySelector('.learning-live-shell');
     if(!current||!root.createElement)return;
@@ -44,6 +60,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   function setIdentity(next,forget=false) {
     const nextId=ownerId(next);
     if(!forget&&ownerId(actor)===nextId&&actor?.role===next?.role)return;
+    stopAuto();
     epoch++;loadVersion++;detailVersion++;active=null;detail=null;detailError='';
     if(forget||(nextId&&owner!==nextId)){drafts.clear();pending.clear();receipts.clear();owner=nextId;}
     if(nextId)owner=nextId;
@@ -54,13 +71,13 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   }
   async function start() {
     if(actor?.role!=='student'||busy)return;
-    const token=epoch,version=++loadVersion;loading=true;pageError='';update();
+    stopAuto();const token=epoch,version=++loadVersion;loading=true;update();
     try {
       const [c,a,s]=await Promise.all([request('/api/learning/courses'),request('/api/learning/assignments'),request('/api/learning/schedule')]);
       if(token!==epoch||version!==loadVersion)return;
-      courses=c;assignments=a.map(merged);schedule=s;loaded=true;
-    } catch(error){if(token===epoch&&version===loadVersion){pageError='学习信息暂时无法更新，请重试。';unauthorized(error,token);}}
-    finally{if(token===epoch&&version===loadVersion){loading=false;update();}}
+      courses=c;assignments=a.map(merged);schedule=s;loaded=true;pageError='';
+    } catch(error){if(token===epoch&&version===loadVersion){pageError='学习信息暂时无法更新，连接恢复后会自动重试。';unauthorized(error,token);}}
+    finally{if(token===epoch&&version===loadVersion){loading=false;update();queueAuto();}}
   }
   const assignmentRow=row=>`<button class="learn-assignment" data-action="learn-assignment" data-id="${esc(row.id)}"><span class="learn-symbol">${icon(row.status==='submitted'?'check':'file')}</span><span class="learn-row-copy"><strong>${esc(row.title)}</strong><small>${esc(row.course_name)} · ${esc(moment(row.due_at))} 截止</small></span><span class="learn-row-status">${badge(row)}${icon('chevron')}</span></button>`;
   function sessionRows(values) {
@@ -71,7 +88,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     const shown=assignments.map(merged).filter(a=>filter==='all'||(filter==='submitted'?a.status==='submitted':a.status!=='submitted'));
     const upcoming=(schedule?.upcoming_assignments||[]).map(merged).filter(a=>a.status!=='submitted');
     const next=schedule?.next_session;
-    return `<div class="learning-shell learning-live-shell"><div class="page-heading"><div class="learn-intro"><div class="learn-intro-copy"><span class="eyebrow">Learning / 01 + 02</span><h1>学习，保持自己的节奏。</h1><p>课程、作业与日程，在这里有条理地安排。</p></div><div class="learn-illustration" aria-hidden="true">${learningIllustration()}</div></div>${button('刷新学习信息','learn-refresh','secondary',loading?'aria-disabled="true"':'')}</div><p class="learn-page-error" role="alert">${esc(pageError)}</p><section class="surface panel-pad learn-schedule" aria-busy="${loading}"><div class="panel-head"><div><h2>我的课表</h2><p>${schedule?esc(learningDate(schedule.now))+' · 北京时间':'北京时间'}</p></div>${filterTabs([['today','今日'],['week','本周']],period,'learn-period','课表范围')}</div><div class="learn-schedule-grid"><div class="learn-sessions">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，请刷新重试。':'正在加载课程日程…'}</p>`:sessionRows(period==='today'?schedule.today_sessions:schedule.week_sessions)}</div><aside class="learn-next"><h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))}</p><p>${esc(next.location||'演示教室')}</p>`:`<p>${loaded?'暂时没有后续课程':(pageError?'暂未载入':(pageError?'暂未载入':'正在查询…'))}</p>`}<div class="learn-due"><h3>即将到期</h3><p class="small">未来 48 小时 · 尚未提交</p>${upcoming.length?upcoming.map(assignmentRow).join(''):`<p>${loaded?'暂无临期作业':(pageError?'暂未载入':'正在查询…')}</p>`}</div></aside></div></section><div class="learn-content-grid"><section class="surface panel-pad learn-assignments"><div class="panel-head"><div><h2>我的作业</h2><p>核对内容后确认提交，随时查看提交状态。</p></div></div>${filterTabs([['pending','未提交'],['all','全部'],['submitted','已提交']],filter,'learn-filter','作业状态')}<div class="learn-assignment-list">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，请刷新重试。':'正在加载作业…'}</p>`:shown.length?shown.map(assignmentRow).join(''):emptyState('check',filter==='submitted'?'还没有提交记录':'这里暂时没有作业','可以查看其他状态或课程。')}</div></section><section class="surface panel-pad learn-courses"><div class="panel-head"><div><h2>我的课程</h2><p>查看课程安排与相关作业。</p></div></div>${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，请刷新重试。':'正在加载课程…'}</p>`:courses.length?courses.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}"><span class="learn-symbol">${icon('book')}</span><span class="learn-row-copy"><strong>${esc(c.name)}</strong><small>${esc(c.code)}</small></span>${icon('chevron')}</button>`).join(''):emptyState('book','还没有课程','当前账户暂无演示选课数据。')}</section></div><p class="learn-caption">本地演示课程与文本提交 · 不接入学校教务或评分系统</p></div>`;
+    return `<div class="learning-shell learning-live-shell"><div class="page-heading"><div class="learn-intro"><div class="learn-intro-copy"><h1>学习，保持自己的节奏。</h1><p>课程、作业与日程，在这里有条理地安排。</p></div></div></div><p class="learn-page-error" role="alert">${esc(pageError)}</p><section class="surface panel-pad learn-schedule" aria-busy="${loading}"><div class="panel-head"><div><h2>我的课表</h2><p>${schedule?esc(learningDate(schedule.now))+' · 北京时间':'北京时间'}</p></div><div class="learn-schedule-controls"><div class="learn-illustration" aria-hidden="true">${learningIllustration()}</div>${filterTabs([['today','今日'],['week','本周']],period,'learn-period','课表范围')}</div></div><div class="learn-schedule-grid"><div class="learn-sessions">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载课程日程…'}</p>`:sessionRows(period==='today'?schedule.today_sessions:schedule.week_sessions)}</div><aside class="learn-next"><h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))}</p><p>${esc(next.location||'演示教室')}</p>`:`<p>${loaded?'暂时没有后续课程':(pageError?'暂未载入':(pageError?'暂未载入':'正在查询…'))}</p>`}<div class="learn-due"><h3>即将到期</h3><p class="small">未来 48 小时 · 尚未提交</p>${upcoming.length?upcoming.map(assignmentRow).join(''):`<p>${loaded?'暂无临期作业':(pageError?'暂未载入':'正在查询…')}</p>`}</div></aside></div></section><div class="learn-content-grid"><section class="surface panel-pad learn-assignments"><div class="panel-head"><div><h2>我的作业</h2><p>核对内容后确认提交，随时查看提交状态。</p></div></div>${filterTabs([['pending','未提交'],['all','全部'],['submitted','已提交']],filter,'learn-filter','作业状态')}<div class="learn-assignment-list">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载作业…'}</p>`:shown.length?shown.map(assignmentRow).join(''):emptyState('check',filter==='submitted'?'还没有提交记录':'这里暂时没有作业','可以查看其他状态或课程。')}</div></section><section class="surface panel-pad learn-courses"><div class="panel-head"><div><h2>我的课程</h2><p>查看课程安排与相关作业。</p></div></div>${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载课程…'}</p>`:courses.length?courses.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}"><span class="learn-symbol">${icon('book')}</span><span class="learn-row-copy"><strong>${esc(c.name)}</strong><small>${esc(c.code)}</small></span>${icon('chevron')}</button>`).join(''):emptyState('book','还没有课程','当前账户暂无演示选课数据。')}</section></div><p class="learn-caption">本地演示课程与文本提交 · 不接入学校教务或评分系统</p></div>`;
   }
   function heading(title,caption='作业详情') {
     return `<div class="dialog-heading"><div><span class="eyebrow">${esc(caption)}</span><h2 id="dialog-title">${esc(title)}</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭学习详情">${icon('close')}</button></div>`;
@@ -137,14 +154,14 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     } finally {
       if(token===epoch){busy=false;if(active===id&&!receipts.has(id))display(detailHTML());update();}
     }
-    if(token===epoch&&receipts.has(id)){await start();if(token===epoch&&pageError)notify('提交已成功；学习列表暂未更新，请稍后刷新。',true);}
+    if(token===epoch&&receipts.has(id)){await start();if(token===epoch&&pageError)notify('提交已成功；学习列表稍后会自动更新。',true);}
+    else if(token===epoch)queueAuto();
   }
   root.addEventListener('click',event=>{
     const el=event.target.closest('[data-action]');if(!el||el.disabled)return;
     const {action,id,value}=el.dataset;
     if(action==='learn-assignment')return openAssignment(id);
     if(action==='learn-course')return openCourse(id);
-    if(action==='learn-refresh'&&!loading)return start();
     if(action==='learn-filter'){filter=value;update();}
     if(action==='learn-period'){period=value;update();}
     if(action==='close-dialog'){detailVersion++;active=null;detail=null;}
@@ -152,5 +169,11 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   root.addEventListener('input',event=>{if(event.target.id==='learning-text'&&active&&!pending.has(active)){drafts.set(active,event.target.value);detailError='';}});
   root.addEventListener('submit',event=>{if(event.target.id!=='learning-submit')return;event.preventDefault();return confirm(event.target.querySelector('textarea').value);});
   root.getElementById?.('dialog')?.addEventListener('close',()=>{detailVersion++;active=null;detail=null;});
+  root.addEventListener('visibilitychange',()=>{if(root.hidden)stopAuto();else return autoRefresh();});
+  view?.addEventListener('focus',autoRefresh);
+  view?.addEventListener('online',autoRefresh);
+  view?.addEventListener('hashchange',()=>{if(!isPageVisible())stopAuto();});
+  view?.addEventListener('pagehide',()=>{suspended=true;stopAuto();});
+  view?.addEventListener('pageshow',()=>{suspended=false;return autoRefresh();});
   return {pageHTML,start,setIdentity,isBusy:()=>busy,openAssignment,confirm};
 }
