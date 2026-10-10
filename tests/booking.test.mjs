@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createBookingUI,bookingTime,bookingDate} from '../dist/booking.js';
 const slot={start_at:'2026-10-11T01:00:00Z',end_at:'2026-10-11T02:00:00Z',available:true,past:false};
 const resources=[{id:'badminton-1',name:'羽毛球场',kind:'badminton'},{id:'discussion-1',name:'讨论室',kind:'discussion'}];
@@ -56,4 +57,14 @@ test('late data from the old account cannot reappear after switching',async()=>{
 });
 test('cancelled original create replay displays cancelled result instead of success reservation',async()=>{
   const f=fixture((path,options)=>path==='/api/bookings'&&options.body?{...record,status:'cancelled'}:undefined);await f.start();await f.select();await f.click('booking-confirm');assert.match(f.ui.pageHTML(),/这笔预约已取消/);assert.doesNotMatch(f.ui.pageHTML(),/预约成功，时间已为你留好/);
+});
+test('actual M04 identity callback clears M03 tickets and unknown request when another tab switches account',async()=>{
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  const body=app.match(/onIdentity:next => \{([\s\S]*?)\n\} \}\) : null;/)?.[1];assert.ok(body,'actual M04 integration callback');
+  const identityCallback=new Function('bookingUI','account','route','next',body+';return {account,route};');
+  let requests=0;const f=fixture((path,options)=>{if(path==='/api/bookings'){if(options.body){requests++;throw new Error('offline');}return [record];}});
+  await f.start();await f.select();await f.click('booking-confirm');assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/重试原预约/);
+  const next={id:'student-2',role:'student'};const updated=identityCallback(f.ui,{id:'student-1',role:'student'},'repair',next);
+  assert.equal(updated.account,next);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|重试原预约/);await f.click('booking-confirm');assert.equal(requests,1);
+  identityCallback(f.ui,next,'repair',null);assert.match(f.ui.pageHTML(),/学生账户/);
 });
