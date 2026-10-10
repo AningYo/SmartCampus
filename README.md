@@ -1,6 +1,20 @@
 # SmartCampus · Calm, Alive & Playful
 意图驱动的智能校园服务平台 · Phase 1 高保真交互原型
 
+## M03 场地预约（独立任务，待 PO 验收）
+
+M03-BOOK-01 基于已合并 Auth Lite main `43b39fb40f658934d7e158cf0902902f20f27c2e`。复用统一登录；学生进入“校园服务 → 预约场地”（或 #booking），选择羽毛球场/讨论室、日期与时段，核对后明确确认，再查看自己的预约或确认取消。普通学生不能访问他人预约，工作人员无预约管理功能。旧 Node Mock 模式不增加假预约，也不自动导入旧数据。
+
+两类各一个固定演示资源。业务日期、窗口和展示统一北京时间 Asia/Shanghai，数据库/接口 UTC。服务器从今天起开放7个自然日，每天08:00–22:00，14个整点60分钟时段；仅开始前可预约和取消。confirmed→cancelled，取消释放时段，重复取消幂等。已取消订单的原创建key重放仍返回cancelled；重新预约使用新key。SQLite事务及活动时段唯一索引保障并发抢同slot仅一成功；不可把查询结果当作占位。
+
+沿用Python3.12和原锁定依赖，无新增框架或依赖；启动 `python -m backend.run --port 4208 --db backend/.runtime/m03-preview.sqlite3`。账户在被忽略的本地YAML按Auth Lite说明显式初始化，不覆盖已有配置/数据库。使用原账户服务的Cookie/CSRF，前端不持有密码/会话密钥。只增量创建bookings表和索引，不重写M04/账户表。Windows服务端当前业务窗口使用命名Asia/Shanghai的UTC+08:00，避免新增时区数据依赖；页面Intl显式指定Asia/Shanghai。
+
+接口：GET /api/booking-resources；GET /api/booking-resources/{resource_id}/slots?date=YYYY-MM-DD（省略date使用服务端北京时间今天）；POST /api/bookings（request_id/resource_id/start_at）；GET /api/bookings；GET /api/bookings/{id}；POST /api/bookings/{id}/cancel（空JSON）。创建201，原请求重放200，重复/过期状态冲突409，字段/窗口错误422，未登录401，非Student订单接口403，跨学生404。场地与时段对已登录账户可读，不暴露预约者资料。
+
+创建未知网络失败保留不可变快照和request_id，只允许重试原预约；成功后即使列表刷新失败仍显示成功回执。切换账户清除旧数据，业务写入中阻止切换。未提交选择/未知失败快照仅在内存，完全刷新后丢失；恢复连接后应先核对“我的预约”。固定资源，无容量/设备配置后台、支付、学校接口或自动过期任务；过去的预约仍为confirmed但不再可取消。预览使用隔离合成数据，详细证据见 docs/handoffs/M03-BOOK-01.md。
+
+回退：任务尚未合并，main及旧Worktree保持；启动main服务即可。保留新增预约表、私密配置、DB，不执行删表/硬重置。UNIFY暂停，推送/合并等待PO授权。下方各Sprint状态为历史交付记录，Auth Lite PR #3已合并。
+
 所有用户、任务、工单、申请与处理结果均为演示。不是学校官方上线平台，不连接真实校园系统。默认是旧 Mock 模式；Sprint 1 新增可选 M04 Backend Pilot，将演示报修存入本机 SQLite。
 
 ## 当前交付：PR A 已合并，PR B Auth Lite 待审查

@@ -1,0 +1,13 @@
+# M03-BOOK-01 — 场地预约业务切片
+
+状态：PO于本会话确认后授权开发，最终交付等待PO验收和合并授权；UNIFY继续暂停。
+
+- 基准：main `43b39fb40f658934d7e158cf0902902f20f27c2e`，Auth Lite PR #3已合并。输入：本提交项目/架构/协作基线、docs/design四份规范及PAGE_INVENTORY，PO本会话最新北京时间规则。
+- 分支：feature/M03-BOOK-01-booking；独立Worktree：C:/Users/77259/Documents/SmartCampus-worktrees/m03-book-01-booking。保留正式main的文档改动、Proposal/output、全部旧Worktree、配置、数据库。
+- 需求：M03-01 羽毛球场/讨论室各一演示场地；M03-02 可用时段；M03-03 可编辑选择与核对后确认预约；M03-04 我的预约；M03-05 取消/释放；M03-06 并发冲突、请求幂等、归属权限。
+- 规则：Asia/Shanghai，北京时间日期/过去判定和展示，UTC数据库时间。今天起7个自然日，08:00–22:00固定60分钟，最后21:00–22:00；只允许尚未开始时段。confirmed→cancelled；重复取消幂等；已取消原创建key重放仍cancelled，新预约用新key。Student只读写自己的订单；Staff不新增预约管理。
+- 允许路径：backend/app.py（仅M03接入）、新增backend/booking*.py、backend/tests/test_booking*.py；dist/booking*.js/css、dist/app.js（M03路由/入口/生命周期）、dist/styles.css（导入）；tests/booking*.test.mjs；README、Tasks及docs/tasks/M03-BOOK-01.md、docs/handoffs/M03-BOOK-01.md。不新增依赖；复用Auth Cookie/CSRF及设计令牌/组件。
+- 写入归属：后端developer独占backend上述路径；技术负责人独占前端/文档，集成时顺序协调。独立QA只读精确提交，不自行改代码。所有源码编辑用apply_patch；不覆盖他人编辑。
+- 排除：保护首页视觉/主体、Auth核心、M04 API/状态机、其他模块；只增量建表，不删除或自动迁移Mock/用户数据；无支付、学校接口、场地后台、测试UI、LLM/RAG新增；不推送/合并，不启新业务。
+- 验收：两种场地查看/核对/确认/我的预约/取消闭环；两学生并发同slot仅一成功；同key重试不重复、异payload冲突、cancel重试及旧key取消后重放不占slot；未登录/Staff/跨学生拒绝；上海跨午夜/窗口/整点/过去时段；重启保留账户和预约；375/800/1280、键盘/焦点；Python/JS全套、Auth/M04闭环回归、首页/学习/行政保护；精确提交独立QA PASS，安全扫描，交付可运行预览/截图/SHA/限制。
+- 回退：独立分支未合并，main不变；保留新增业务DB与旧配置，不逆向删表，恢复main服务即可。阻塞或范围变化才向PO报告。
