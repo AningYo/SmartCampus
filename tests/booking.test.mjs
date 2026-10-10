@@ -1,0 +1,186 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createBookingUI,bookingTime,bookingDate} from '../dist/booking.js';
+const slot={start_at:'2026-10-11T01:00:00Z',end_at:'2026-10-11T02:00:00Z',available:true,past:false};
+const resources=[{id:'badminton-1',name:'羽毛球场',kind:'badminton'},{id:'discussion-1',name:'讨论室',kind:'discussion'}];
+const record={id:'BK-demo',resource_id:'badminton-1',resource_name:'羽毛球场',...slot,status:'confirmed'};
+const failure=status=>Object.assign(new Error('private technical error'),{status});
+function fixture(override=()=>undefined,timerOptions={}){
+  const handlers={},calls=[],notices=[],nodes=new Map();let dialog='',sequence=0,renders=0;
+  const request=async(path,options={})=>{calls.push({path,...options});const value=await override(path,options);if(value!==undefined)return value;
+    if(path==='/api/booking-resources')return resources;
+    if(path.includes('/slots'))return {today:'2026-10-10',last_date:'2026-10-16',date:'2026-10-11',timezone:'Asia/Shanghai',slots:[slot]};
+    if(path==='/api/bookings')return options.body?record:[];
+    return {...record,status:'cancelled'};
+  };
+  const root={addEventListener:(event,fn)=>handlers[event]=fn,getElementById:id=>nodes.get(id),querySelector:()=>null};
+  const ui=createBookingUI({root,request,render:()=>renders++,notify:(...args)=>notices.push(args),openDialog:html=>dialog=html,closeDialog:()=>dialog='',makeRequestId:()=>`request-${++sequence}`,now:()=>Date.parse('2026-10-10T00:00:00Z'),...timerOptions});
+  const click=async(action,data={})=>handlers.click({target:{closest:()=>({dataset:{action,...data},disabled:false,textContent:''})}});
+  const start=async()=>{ui.setIdentity({id:'student-1',role:'student'});await ui.start();};
+  const select=async()=>{await click('booking-slot',{start:slot.start_at});await click('booking-review');};
+  return {ui,calls,notices,click,start,select,nodes,get dialog(){return dialog;},get renders(){return renders;}};
+}
+test('Beijing formatting ignores host timezone; selection/review never write',async()=>{
+  assert.equal(bookingTime('2026-10-11T13:00:00Z'),'21:00');assert.match(bookingDate('2026-10-10T16:00:00Z'),/11/);
+  const f=fixture();await f.start();await f.select();assert.match(f.dialog,/确认预约/);assert.match(f.dialog,/北京时间/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);assert.match(f.ui.pageHTML(),/我的预约/);assert.doesNotMatch(f.ui.pageHTML(),/CDK|API Key|SQLite|规则模拟/);
+});
+
+test('each resource retains its own decorative artwork through selection without writes',async()=>{
+  const f=fixture();await f.start();
+  const check=kind=>{
+    const html=f.ui.pageHTML();
+    for(const name of ['badminton','discussion'])assert.equal((html.match(new RegExp(`data-illustration="${name}"`,'g'))||[]).length,1);
+    const cards=html.match(/<button class="booking-resource [\s\S]*?<\/button>/g);
+    assert.equal(cards.length,2);
+    for(const name of ['badminton','discussion']){
+      const card=cards.find(value=>value.includes(`data-id="${name}-1"`));
+      assert.match(card,new RegExp(`booking-resource-art" aria-hidden="true"><svg[^>]*data-illustration="${name}"`));
+      assert.match(card,new RegExp(`aria-pressed="${name===kind}"`));
+    }
+    assert.doesNotMatch(html,/booking-illustration/);
+  };
+  check('badminton');await f.click('booking-resource',{id:'discussion-1'});check('discussion');
+  await f.click('booking-resource',{id:'badminton-1'});check('badminton');
+  assert.equal(f.calls.filter(c=>c.body).length,0);assert.equal(f.renders,0);
+});
+
+test('query preserves fourteen slot placeholders and forbids stale selection/review/create',async()=>{
+  let resolve,delayed=false;const pending=new Promise(r=>resolve=r);
+  const f=fixture(path=>path.includes('/slots')&&delayed?pending:undefined);
+  await f.start();await f.select();await f.click('booking-again');await f.click('booking-slot',{start:slot.start_at});
+  delayed=true;const query=f.click('booking-date',{date:'2026-10-12'});
+  assert.match(f.ui.pageHTML(),/aria-busy="true"/);assert.equal((f.ui.pageHTML().match(/class="booking-slot /g)||[]).length,14);
+  await f.click('booking-slot',{start:slot.start_at});await f.click('booking-review');await f.click('booking-confirm');assert.equal(f.calls.filter(c=>c.body).length,0);
+  resolve({today:'2026-10-10',date:'2026-10-12',slots:[{...slot,start_at:'2026-10-12T01:00:00Z',end_at:'2026-10-12T02:00:00Z'}]});await query;
+  assert.equal(f.renders,0,'availability never rebuilds the outer app');
+});
+
+test('fast date/resource queries accept only the latest response and never steal focus',async()=>{
+  const pending=[];let delayed=false;
+  const f=fixture(path=>path.includes('/slots')&&delayed?new Promise((resolve,reject)=>pending.push({path,resolve,reject})):undefined);
+  await f.start();delayed=true;
+  const first=f.click('booking-date',{date:'2026-10-11'});const second=f.click('booking-resource',{id:'discussion-1'});const last=f.click('booking-date',{date:'2026-10-13'});
+  assert.match(pending[1].path,/discussion-1.*date=2026-10-11/,'resource switch keeps selected date');
+  pending[2].resolve({today:'2026-10-10',date:'2026-10-13',slots:[{...slot,start_at:'2026-10-13T01:00:00Z',end_at:'2026-10-13T02:00:00Z'}]});await last;
+  const final=f.ui.pageHTML();pending[0].reject(failure(503));pending[1].resolve({today:'2026-10-10',date:'2026-10-11',slots:[]});await Promise.all([first,second]);
+  assert.equal(f.ui.pageHTML(),final);assert.equal(f.notices.length,0);assert.equal(f.renders,0);
+});
+
+test('failed availability keeps grid structure, blocks old slots and supports explicit query retry',async()=>{
+  let failed=false;const f=fixture(path=>{if(path.includes('/slots')&&failed)throw failure(503);});await f.start();await f.select();failed=true;
+  await f.click('booking-date',{date:'2026-10-12'});assert.match(f.ui.pageHTML(),/重新查询/);assert.equal((f.ui.pageHTML().match(/class="booking-slot /g)||[]).length,14);
+  await f.click('booking-slot',{start:slot.start_at});await f.click('booking-confirm');assert.equal(f.calls.filter(c=>c.body).length,0);
+  failed=false;await f.click('booking-slots');assert.doesNotMatch(f.ui.pageHTML(),/时段暂时无法加载/);assert.equal(f.renders,0);
+});
+
+test('fast queries suppress transient text, slow queries show it without enabling stale slots',async()=>{
+  const timers=new Map();let timerId=0,delayed=false,release;
+  const options={schedule:(callback,delay)=>{assert.equal(delay,250);timers.set(++timerId,callback);return timerId;},cancelScheduled:id=>timers.delete(id)};
+  const f=fixture(path=>path.includes('/slots')&&delayed?new Promise(resolve=>release=resolve):undefined,options);
+  await f.start();assert.equal(timers.size,0);assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+  delayed=true;const query=f.click('booking-date',{date:'2026-10-12'});
+  assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);assert.match(f.ui.pageHTML(),/aria-busy="true"/);
+  await f.click('booking-slot',{start:slot.start_at});await f.click('booking-confirm');assert.equal(f.calls.filter(c=>c.body).length,0);
+  for(const callback of timers.values())callback();timers.clear();assert.match(f.ui.pageHTML(),/正在查询可用时段/);
+  release({today:'2026-10-10',date:'2026-10-12',slots:[]});await query;assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+});
+
+test('superseded or old-account feedback timers cannot restore stale loading text',async()=>{
+  const timers=new Map();let timerId=0,delayed=false;const pending=[];
+  const options={schedule:callback=>{timers.set(++timerId,callback);return timerId;},cancelScheduled:id=>timers.delete(id)};
+  const f=fixture(path=>path.includes('/slots')&&delayed?new Promise(resolve=>pending.push(resolve)):undefined,options);await f.start();delayed=true;
+  const first=f.click('booking-date',{date:'2026-10-12'}),oldTimer=[...timers.values()][0];
+  const last=f.click('booking-date',{date:'2026-10-13'});oldTimer();assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);assert.equal(timers.size,1);
+  const accountTimer=[...timers.values()][0];f.ui.setIdentity({id:'student-2',role:'student'});assert.equal(timers.size,0);accountTimer();
+  pending[0]({today:'2026-10-10',date:'2026-10-12',slots:[]});pending[1]({today:'2026-10-10',date:'2026-10-13',slots:[]});await Promise.all([first,last]);
+  assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('switching from a visible slow query to a fast query clears old feedback immediately',async()=>{
+  const timers=new Map();let timerId=0,delayed=false;const pending=[];
+  const options={schedule:callback=>{timers.set(++timerId,callback);return timerId;},cancelScheduled:id=>timers.delete(id)};
+  const f=fixture(path=>path.includes('/slots')&&delayed?new Promise(resolve=>pending.push(resolve)):undefined,options);await f.start();delayed=true;
+  const slow=f.click('booking-date',{date:'2026-10-12'}),oldTimer=[...timers.values()][0];oldTimer();assert.match(f.ui.pageHTML(),/正在查询可用时段/);
+  const fast=f.click('booking-date',{date:'2026-10-13'});assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+  oldTimer();pending[0]({today:'2026-10-10',date:'2026-10-12',slots:[]});await slow;assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+  pending[1]({today:'2026-10-10',date:'2026-10-13',slots:[]});await fast;assert.doesNotMatch(f.ui.pageHTML(),/正在查询可用时段/);
+});
+
+for(const phase of ['first entry','refresh'])test(`${phase}: latest resource query is usable while old slots and booking list are pending`,async()=>{
+  let delayed=phase==='first entry',slotRead=0,releaseSlots,releaseRecords;
+  const oldSlots=new Promise(resolve=>releaseSlots=resolve),oldRecords=new Promise(resolve=>releaseRecords=resolve);
+  const f=fixture((path,options)=>{
+    if(delayed&&path.includes('/slots')&&++slotRead===1)return oldSlots;
+    if(delayed&&path==='/api/bookings'&&!options.body)return oldRecords;
+  });
+  let starting;
+  if(phase==='first entry')starting=f.start();
+  else {await f.start();delayed=true;starting=f.click('booking-refresh');}
+  for(let i=0;i<12&&!slotRead;i++)await Promise.resolve();
+  assert.equal(slotRead,1,'original availability request is pending');
+  await f.click('booking-resource',{id:'discussion-1'});
+  const html=f.ui.pageHTML();
+  assert.match(html,/aria-busy="false"/);
+  assert.match(html,/aria-label="09:00–10:00 可预约"[^>]*><strong>/,'latest slot enabled before old requests finish');
+  await f.select();assert.match(f.dialog,/讨论室/);assert.match(f.dialog,/确认预约/);
+  assert.equal(f.calls.filter(c=>c.body).length,0,'query and review never write');
+  releaseSlots({today:'2026-10-10',date:'2026-10-14',slots:[]});releaseRecords([]);await starting;
+  assert.match(f.ui.pageHTML(),/aria-label="09:00–10:00 可预约"/);assert.doesNotMatch(f.ui.pageHTML(),/data-date="2026-10-14" aria-pressed="true"/);
+});
+
+test('slow resource refresh preserves the later date and resource selection',async()=>{
+  let delayed=false,releaseResources;const pendingResources=new Promise(resolve=>releaseResources=resolve);
+  const f=fixture(path=>{
+    if(delayed&&path==='/api/booking-resources')return pendingResources;
+    if(delayed&&path.includes('/slots')){const chosen=new URL('http://local'+path).searchParams.get('date');return {today:'2026-10-10',date:chosen||'2026-10-10',slots:[{...slot,start_at:(chosen||'2026-10-10')+'T01:00:00Z',end_at:(chosen||'2026-10-10')+'T02:00:00Z'}]};}
+  });
+  await f.start();delayed=true;const refreshing=f.click('booking-refresh');
+  await f.click('booking-date',{date:'2026-10-13'});await f.click('booking-resource',{id:'discussion-1'});
+  releaseResources(resources);await refreshing;
+  assert.match(f.ui.pageHTML(),/data-date="2026-10-13" aria-pressed="true"/);
+  assert.match(f.calls.filter(c=>c.path.includes('/slots')).at(-1).path,/discussion-1\/slots\?date=2026-10-13$/);
+});
+test('double confirm sends one immutable request; unknown failure retains key and selection lock',async()=>{
+  let resolve;const pending=new Promise(r=>resolve=r);let writes=0;
+  const f=fixture((path,options)=>{if(options.body&&path==='/api/bookings'){writes++;return writes===1?pending:record;}});await f.start();await f.select();
+  const first=f.click('booking-confirm');await f.click('booking-confirm');assert.equal(writes,1);assert.ok(f.ui.isBusy());
+  resolve(Promise.reject(new Error('offline')));await first;
+  const snapshot=f.calls.find(c=>c.body).body;assert.ok(Object.isFrozen(snapshot));assert.match(f.ui.pageHTML(),/重试原预约/);
+  await f.click('booking-resource',{id:'discussion-1'});await f.click('booking-confirm');
+  const bodies=f.calls.filter(c=>c.body&&c.path==='/api/bookings').map(c=>c.body);assert.deepEqual(bodies,[snapshot,snapshot]);assert.equal(bodies[1].resource_id,'badminton-1');
+  assert.match(f.ui.pageHTML(),/预约成功/);assert.equal(f.ui.isBusy(),false);
+});
+test('successful create remains success when list reload fails; no extra create',async()=>{
+  let created=false;const f=fixture((path,options)=>{if(path==='/api/bookings'){if(options.body){created=true;return record;}if(created)throw new Error('offline');}});
+  await f.start();await f.select();await f.click('booking-confirm');assert.match(f.ui.pageHTML(),/预约成功/);assert.match(f.ui.pageHTML(),/记录暂时无法更新/);
+  await f.click('booking-confirm');assert.equal(f.calls.filter(c=>c.body).length,1);
+});
+test('conflict requires a new choice, cannot automatically resend; cancellation is separate confirmed write',async()=>{
+  let conflict=true;const f=fixture((path,options)=>{if(path==='/api/bookings') {if(options.body&&conflict)throw failure(409);if(!options.body)return [record];}});
+  await f.start();await f.select();await f.click('booking-confirm');assert.match(f.notices.at(-1)[0],/重新查询/);
+  await f.click('booking-confirm');assert.equal(f.calls.filter(c=>c.body).length,1);
+  await f.click('booking-cancel',{id:record.id});assert.match(f.dialog,/确认取消/);assert.equal(f.calls.filter(c=>c.body).length,1);
+  await f.click('booking-cancel-confirm',{id:record.id});assert.deepEqual(f.calls.filter(c=>c.body).at(-1).body,{});
+});
+test('late data from the old account cannot reappear after switching',async()=>{
+  let resolve;const pending=new Promise(r=>resolve=r);let reads=0;
+  const f=fixture(path=>{if(path==='/api/booking-resources'&&++reads===1)return pending;});
+  f.ui.setIdentity({id:'old',role:'student'});const old=f.ui.start();f.ui.setIdentity({id:'new',role:'student'});await f.ui.start();
+  resolve([{id:'private-old',name:'旧账户数据',kind:'discussion'}]);await old;assert.doesNotMatch(f.ui.pageHTML(),/旧账户数据/);assert.match(f.ui.pageHTML(),/讨论室/);
+  f.ui.setIdentity({id:'staff',role:'staff'});await f.ui.start();assert.doesNotMatch(f.ui.pageHTML(),/booking-confirm/);assert.match(f.ui.pageHTML(),/学生账户/);
+});
+test('cancelled original create replay displays cancelled result instead of success reservation',async()=>{
+  const f=fixture((path,options)=>path==='/api/bookings'&&options.body?{...record,status:'cancelled'}:undefined);await f.start();await f.select();await f.click('booking-confirm');assert.match(f.ui.pageHTML(),/这笔预约已取消/);assert.doesNotMatch(f.ui.pageHTML(),/预约成功，时间已为你留好/);
+});
+test('actual M04 identity callback clears M03 tickets and unknown request when another tab switches account',async()=>{
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  const body=app.match(/onIdentity:next => \{([\s\S]*?)\n\} \}\) : null;/)?.[1];assert.ok(body,'actual M04 integration callback');
+  const identityCallback=new Function('bookingUI','account','route','next',body+';return {account,route};');
+  let requests=0;const f=fixture((path,options)=>{if(path==='/api/bookings'){if(options.body){requests++;throw new Error('offline');}return [record];}});
+  await f.start();await f.select();await f.click('booking-confirm');assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/重试原预约/);
+  const next={id:'student-2',role:'student'};const updated=identityCallback(f.ui,{id:'student-1',role:'student'},'repair',next);
+  assert.equal(updated.account,next);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|重试原预约/);await f.click('booking-confirm');assert.equal(requests,1);
+  identityCallback(f.ui,next,'repair',null);assert.match(f.ui.pageHTML(),/学生账户/);
+});

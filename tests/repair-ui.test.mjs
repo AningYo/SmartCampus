@@ -40,6 +40,16 @@ test('formal student page has description, form and own tickets; no CDK or role 
   assert.doesNotMatch(html,/pilot-settings|pilot-code|pilot-login|切换身份/);
 });
 
+test('fixed repair illustration belongs only to Student description, never form or Staff', async () => {
+  const f=fixture();await f.ui.start();
+  assert.equal((f.ui.pageHTML().match(/data-illustration="repair"/g)||[]).length,1);
+  await f.click('pilot-form');assert.doesNotMatch(f.ui.pageHTML(),/data-illustration/);
+  await f.click('pilot-describe-mode');assert.match(f.ui.formHTML(),/data-illustration="repair"/);
+  f.setActor({id:'staff-1',role:'staff'});await f.ui.start();
+  assert.doesNotMatch(f.ui.pageHTML(true),/data-illustration/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
 test('both entries share editable draft; confirmation directly creates and failure retries identical snapshot', async () => {
   let fail=true;
   const f=fixture((path,options)=>{if(path==='/api/repairs'&&options.body&&fail)throw new Error('offline');});

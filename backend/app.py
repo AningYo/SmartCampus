@@ -16,18 +16,21 @@ from .store import RepairStore
 from .repair_ai import CompatibleProvider, ParseRequest, RepairParser
 from .auth import AUTH_COOKIE, AuthStore, LoginBody, csrf_token
 from .auth_config import AuthSettings, load_auth_settings
+from .booking import BookingCancel, BookingCreate, BookingStore, RESOURCES
 
 COOKIE = "smartcampus_pilot_session"
 
 
 def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing: bool = False,
-               repair_parser: RepairParser | None = None, auth_settings: AuthSettings | None = None) -> FastAPI:
+               repair_parser: RepairParser | None = None, auth_settings: AuthSettings | None = None,
+               booking_clock=None) -> FastAPI:
     """Legacy grant injection is restricted to independent test harnesses."""
     if grants is not None and not testing:
         raise ValueError("Demo grants are only allowed in explicit testing mode")
     app = FastAPI(title="SmartCampus M04 local pilot", docs_url=None, redoc_url=None)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"] + (["testserver"] if testing else []))
     store = RepairStore(db_path)
+    bookings = BookingStore(store, clock=booking_clock)
     auth = None if grants is not None else AuthStore(store, auth_settings or load_auth_settings())
     parser = repair_parser if repair_parser is not None else RepairParser(CompatibleProvider.from_env())
     sessions: dict[str, tuple[dict, float]] = {}
@@ -187,6 +190,39 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     @app.post("/api/repairs/{repair_id}/transitions")
     def transition(repair_id: str, data: Transition, identity: dict = Depends(staff)):
         return store.transition(repair_id, data, identity)
+
+    if auth is not None:
+        # New reservations require unified accounts, never legacy grant-test sessions.
+        def booking_student(identity: dict = Depends(actor)) -> dict:
+            if identity["role"] != "student":
+                raise HTTPException(403, "仅学生账户可管理自己的预约")
+            return identity
+
+        @app.get("/api/booking-resources")
+        def booking_resources(identity: dict = Depends(actor)):
+            return [resource.copy() for resource in RESOURCES]
+
+        @app.get("/api/booking-resources/{resource_id}/slots")
+        def booking_slots(resource_id: str, date: str | None = None, identity: dict = Depends(actor)):
+            return bookings.slots(resource_id, date)
+
+        @app.post("/api/bookings")
+        def create_booking(data: BookingCreate, response: Response, identity: dict = Depends(booking_student)):
+            record, created = bookings.create(data, identity["id"])
+            response.status_code = 201 if created else 200
+            return record
+
+        @app.get("/api/bookings")
+        def list_bookings(identity: dict = Depends(booking_student)):
+            return bookings.list(identity["id"])
+
+        @app.get("/api/bookings/{booking_id}")
+        def booking_detail(booking_id: str, identity: dict = Depends(booking_student)):
+            return bookings.get(booking_id, identity["id"])
+
+        @app.post("/api/bookings/{booking_id}/cancel")
+        def cancel_booking(booking_id: str, data: BookingCancel, identity: dict = Depends(booking_student)):
+            return bookings.cancel(booking_id, identity["id"])
 
     @app.get("/api/{unknown:path}")
     def unknown_api(unknown: str):

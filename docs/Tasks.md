@@ -4,7 +4,8 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
-| S2-PR-B | Auth Lite 独立增量／技术负责人；tasks/S2-PR-B.md | PO已手动验收并授权PR准备；基于已合并main整理，不含新AI/业务功能；测试与独立QA完成后创建PR，未授权合并 |
+| M03-BOOK-01 | PO确认M03预约、前端修正及插画；tasks/M03-BOOK-01.md；技术负责人协调实施/测试/独立QA | 插画ae278bc独立QA PASS且PO认可；移动标题局部收尾normal/off 320/375/390/800/1280本人自验及JS102通过；已获推送和创建main PR授权，待局部QA/CI，禁止合并，UNIFY暂停 |
+| S2-PR-B | Auth Lite 独立增量／技术负责人；tasks/S2-PR-B.md | PO锁定fb24b83授权PR#3合并；main43b39fb40f658934d7e158cf0902902f20f27c2e，CI全通过，Python203/JS82与main认证/M04隔离冒烟通过；旧用户文件/配置/DB/Worktree保留 |
 | S2-AUTH-01 | 登录/退出/切换账号、角色/会话及学生隔离；tasks/S2-AUTH-01.md | PO五项手动验收通过；源b6a0cb5已验收实现只移入PR B，不带旧Sprint2祖先链 |
 | S2-PR-A | Sprint 2 独立集成／技术负责人；tasks/S2-PR-A.md | PO本轮授权PR#2合并，main743367bb8d940f19b00c440faed1203ae1032d4f；验收HEAD3c97a2b未变，三项PR及main CI成功，本地Python194/JS73/真实启动业务冒烟通过 |
 | S2-UX-01 | PO批准M04描述→核对→进度及后续标注微调；技术负责人唯一实施 | 已获PO产品视觉验收；e0f7a9d完整纳入PR A，等待PR合并授权；原验收记录保留 |

@@ -1,0 +1,23 @@
+/* Decorative illustrations only; no shared tokens, motion or business controls. */
+.booking-shell .booking-intro-copy {min-width:0;flex:1;}
+.booking-shell .booking-resource .booking-resource-copy {min-width:0;}
+.booking-shell .booking-resource .booking-resource-art {flex:0 0 96px;width:96px;height:62px;pointer-events:none;}
+.booking-shell .booking-resource-art svg,.m04-shell #pilot-describe .m04-illustration svg {display:block;width:100%;height:100%;}
+.m04-shell #pilot-describe .m04-description-intro {display:flex;align-items:center;gap:24px;}
+.m04-shell #pilot-describe .m04-description-intro .form-heading {flex:1;min-width:0;}
+.m04-shell #pilot-describe .m04-illustration {flex:0 0 168px;width:168px;height:108px;pointer-events:none;}
+@media(max-width:800px){
+  .booking-shell .booking-resource .booking-resource-art {flex-basis:80px;width:80px;height:52px;}
+  .m04-shell #pilot-describe .m04-illustration {flex-basis:126px;width:126px;height:81px;}
+  .m04-shell #pilot-describe .m04-description-intro {gap:16px;}
+}
+@media(max-width:540px){
+  .booking-shell .booking-intro-copy h1>span {display:block;white-space:nowrap;}
+  .booking-shell .page-heading {gap:12px;}
+  .booking-shell .booking-resource {gap:12px;}
+  .booking-shell .booking-resource .booking-resource-art {flex-basis:72px;width:72px;height:46px;}
+  .m04-shell #pilot-describe .m04-description-intro {position:relative;display:block;}
+  .m04-shell #pilot-describe .m04-illustration {position:absolute;top:0;right:0;width:84px;height:54px;}
+  .m04-shell #pilot-describe .m04-description-intro .form-heading {display:block;}
+  .m04-shell #pilot-describe .m04-description-intro .form-heading>div:first-child {min-height:54px;padding-right:92px;margin-bottom:12px;}
+}
