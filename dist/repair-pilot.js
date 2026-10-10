@@ -77,7 +77,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const steps = `<div class="steps" aria-label="报修步骤">${['描述故障','核对信息','查看进度'].map((label,i) => `<span class="step ${i === (phase === 'success' ? 2 : phase === 'describe' ? 0 : 1) ? 'current' : ''}"><span>${i+1}</span><span>${label}</span></span>${i < 2 ? '<span class="step-line"></span>' : ''}`).join('')}</div>`;
     const heading = `<div class="page-heading"><div><span class="eyebrow">${staffView ? 'Staff workspace' : 'Dormitory / 02'}</span><h1>${staffView ? '维修工单' : '把故障交给我们。'}</h1><p>${staffView ? '查看待处理事务，记录每一次受理与维修。' : '描述故障，核对信息，确认后提交。'}</p></div>${staffView ? '<span class="badge">本地演示</span>' : ''}</div>`;
     if (blocked) return `<div class="m04-shell">${heading}${blocked}</div>`;
-    return `<div class="m04-shell">${heading}${staffView ? toolbar() + '<div id="pilot-record-list">' + listHTML(true) + '</div>' : `<div class="flow-layout"><div class="flow-main">${steps}${formHTML()}<section class="m04-my-tickets"><div class="panel-head"><div><h2>我的工单</h2><p>这里只显示你的报修记录。</p></div></div>${toolbar()}<div id="pilot-record-list">${listHTML()}</div></section></div></div>`}</div>`;
+    return `<div class="m04-shell">${heading}${staffView ? toolbar() + '<div id="pilot-record-list">' + listHTML(true) + '</div>' : `<div class="flow-layout"><div class="flow-main">${steps}${formHTML()}<section class="m04-my-tickets"><div class="panel-head"><div><h2>我的工单</h2></div></div>${toolbar()}<div id="pilot-record-list">${listHTML()}</div></section></div></div>`}</div>`;
   }
   function progressHTML() {
     const blocked = gate('student');
