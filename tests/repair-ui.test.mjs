@@ -40,7 +40,7 @@ test('formal student page has description, form and own tickets; session control
   f.ui.openSettings();assert.match(f.dialog,/pilot-code/);assert.match(f.dialog,/不是生产认证/);
 });
 
-test('both entries share editable draft; review has no writes; failure retries identical API payload', async () => {
+test('both entries share editable draft; confirmation directly creates and failure retries identical snapshot', async () => {
   let fail=true;
   const f=fixture((path,options)=>{if(path==='/api/repairs'&&options.body&&fail)throw new Error('offline');});
   await f.ui.start();
@@ -49,9 +49,9 @@ test('both entries share editable draft; review has no writes; failure retries i
   await f.click('pilot-describe-mode');await f.click('pilot-form');
   assert.match(f.ui.formHTML(),/南湖 3 栋 512 寝室空调不制冷了/);
   await f.submit(f.form('pilot-repair-form',payload));
-  assert.equal(f.calls.filter(c=>c.body&&c.path==='/api/repairs').length,0);
-  await f.click('pilot-create');assert.match(f.ui.formHTML(),/offline/);assert.match(f.ui.formHTML(),/确认提交报修/);
-  fail=false;await f.click('pilot-create');
+  assert.equal(f.calls.filter(c=>c.body&&c.path==='/api/repairs').length,1);
+  assert.match(f.ui.formHTML(),/暂时无法提交/);assert.match(f.ui.formHTML(),/确认提交/);
+  fail=false;await f.submit(f.form('pilot-repair-form',payload));
   const writes=f.calls.filter(c=>c.path==='/api/repairs'&&c.body);
   assert.equal(writes.length,2);assert.deepEqual(writes[0].body,writes[1].body);
   assert.match(f.ui.formHTML(),/报修已提交/);
@@ -60,10 +60,10 @@ test('both entries share editable draft; review has no writes; failure retries i
 test('acknowledged create survives list failure and cannot accidentally create again', async () => {
   let listFails=false;
   const f=fixture((path,options)=>{if(path==='/api/repairs'){if(options.body){listFails=true;return record;}if(listFails)throw new Error('read offline');}});
-  await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));await f.click('pilot-create');
-  assert.match(f.ui.formHTML(),/报修已提交/);assert.doesNotMatch(f.ui.formHTML(),/确认提交报修/);
-  assert.match(f.ui.pageHTML(),/read offline/);assert.match(f.ui.pageHTML(),/上次读取/);
-  await f.click('pilot-create');assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,1);
+  await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));
+  assert.match(f.ui.formHTML(),/报修已提交/);assert.doesNotMatch(f.ui.formHTML(),/确认提交/);
+  assert.match(f.ui.pageHTML(),/暂时无法加载工单/);assert.match(f.ui.pageHTML(),/上次读取/);
+  await f.submit(f.form('pilot-repair-form',payload));assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,1);
 });
 
 test('switching entries before parsing preserves typed text and deliberate clearing', async () => {
@@ -75,7 +75,7 @@ test('switching entries before parsing preserves typed text and deliberate clear
   f.input('pilot-description','寝室照明不亮，请检查');await f.click('pilot-form');
   assert.match(f.ui.formHTML(),/寝室照明不亮，请检查/);
   await f.click('pilot-form');f.input('repair-detail','',true);await f.click('pilot-describe-mode');
-  assert.match(f.ui.formHTML(),/寝室空调不制冷了"><\/textarea>/);
+  assert.match(f.ui.formHTML(),/id="pilot-description"[^>]*><\/textarea>/);
   assert.doesNotMatch(f.ui.formHTML(),/寝室空调漏水，需要检查/);
   f.input('pilot-description','寝室网络断线了');f.input('pilot-description','');await f.click('pilot-form');
   assert.match(f.ui.formHTML(),/id="repair-detail"[^>]*><\/textarea>/);
@@ -114,15 +114,16 @@ test('Staff conflict preserves note and disables resubmit until an explicit deta
 test('expired session and same-owner login keep failed create snapshot and request id', async () => {
   let expired=false;
   const f=fixture((path,options)=>{if(expired&&path==='/api/demo/session'&&!options.body)throw apiError(401,'expired');if(path==='/api/repairs'&&options.body)throw new Error('offline');});
-  await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));await f.click('pilot-create');
+  await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));
   expired=true;await f.ui.start();assert.match(f.ui.pageHTML(),/演示会话已失效/);
-  expired=false;await f.submit(f.form('pilot-login',{code:'local-code'}));await f.click('pilot-create');
+  expired=false;await f.submit(f.form('pilot-login',{code:'local-code'}));
+  await f.submit(f.form('pilot-repair-form',payload));
   const writes=f.calls.filter(c=>c.path==='/api/repairs'&&c.body);assert.deepEqual(writes[0].body,writes[1].body);
 });
 
 test('server validation returns to editable form with associated invalid field', async () => {
   const f=fixture((path,options)=>{if(path==='/api/repairs'&&options.body)throw apiError(422,'寝室地点格式错误',['location']);});
-  await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));await f.click('pilot-create');
-  assert.match(f.ui.formHTML(),/name="location"[^>]*aria-invalid="true" aria-describedby="pilot-form-error"/);
-  assert.match(f.ui.formHTML(),/寝室地点格式错误/);assert.match(f.ui.formHTML(),/空调不制冷了/);
+  await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));
+  assert.match(f.ui.formHTML(),/name="location"[^>]*aria-describedby="pilot-hint-location"[^>]*aria-invalid="true"/);
+  assert.match(f.ui.formHTML(),/请填写寝室楼栋及房间号/);assert.match(f.ui.formHTML(),/空调不制冷了/);
 });

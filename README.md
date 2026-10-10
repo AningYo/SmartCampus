@@ -3,6 +3,27 @@
 
 所有用户、任务、工单、申请与处理结果均为演示。不是学校官方上线平台，不连接真实校园系统。默认是旧 Mock 模式；Sprint 1 新增可选 M04 Backend Pilot，将演示报修存入本机 SQLite。
 
+## 当前交付：PR A（Sprint 2，等待 PO 合并授权）
+
+本节是当前集成状态；下方 Sprint 1 与早期 Sprint 2 的说明保留为历史记录。PO 已验收 Online AI、S2-FIX-01、S2-UX-01 及局部 UI；PR A 还包含已验收的口语故障与寝室简称修复。Auth Lite 账户、登录与会话更新不在本 PR 中，后续 PR B 必须以 PR A 合并后的 main 为基线。
+
+Python 3.12 安装锁定依赖，复制无密钥模板（已有文件时禁止覆盖），在本地编辑器自行填写 `ai.api_key`，启动：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+if (Test-Path -LiteralPath backend/config.local.yml) { throw '本地配置已存在，不得覆盖' }
+Copy-Item -LiteralPath backend/config.example.yml -Destination backend/config.local.yml
+notepad backend/config.local.yml
+.\.venv\Scripts\python.exe -m backend.run --port 4180
+```
+
+打开 `http://127.0.0.1:4180/?backend=pilot#repair`。服务默认 localhost，使用启动窗口提供的随机 Student/Staff 演示码建立服务端会话。正式学生流程是描述故障→下一步（真实在线解析）→编辑核对→确认提交→查看进度；直接填写作为次级入口。学生主流程没有规则模式选择、模型 ID 或重复确认页。普通表单不依赖 AI。解析不写工单，创建、幂等、Staff `pending→working→done`、SQLite 持久化及权限仍遵循 Sprint 1 契约。仅本机演示会话，不是生产认证；统一账户留待 PR B。
+
+DeepSeek 官方 `https://api.deepseek.com` / `deepseek-flash`，非思考 JSON 输出，经 Pydantic 和业务护栏二次验证；环境变量优先于 YAML，没有默认密钥。HTTPX 适配器、超时、Token 上限与无自动重试策略沿用已验收实现。简称如“南4-203”规范化为“南4栋203”，不补猜“南区”或“南湖”，仍提示人工核对。口语故障无需命中固定故障词，但必须有原文依据；模糊、多设备、超范围及无效输入继续要求核对或拒绝。真实模型会波动，固定 24 样本评估与故障注入分别报告，不宣称生产准确率。
+
+本次独立代码 QA、Python 194 / JS 73、真实在线 Student→Staff→Student 与重启持久化均通过。完整提交组成、证据、限制与回退见 `docs/handoffs/S2-PR-A.md`。私密 YAML、数据库、测试会话、评测缓存和虚拟环境均不进入 Git。回退可停用 AI 后直接填写；旧 Mock 用不含 `backend=pilot` 的 URL，不能自动回退写入或混合数据。提交撤销需另获 PO 授权，保留数据库和 Worktree。
+
 ## Sprint 1 · M04 Backend Pilot
 
 在本任务 Worktree 中使用 Python 3.12（实际验证为 3.12.10），PowerShell 执行：
@@ -136,5 +157,118 @@ node --test tests/*.test.mjs
 不得把智能入口扩成可自主审批、派单或任意写数据库的 Agent。
 
 ## 本阶段未做
-真实 LLM、生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。
+生产认证、学校接口、自动派单、复杂审批、真实材料签发及下载。默认旧原型不包含业务数据库或跨设备同步；Sprint 1 的本地 SQLite 与角色权限仅覆盖 M04 Pilot。Sprint 2 已实测DeepSeek在线解析及固定样本对比，样本人工复核与PO最终验收尚待完成，不能视为已验收真实LLM能力。
 减少动态效果的系统偏好已支持；没有完整屏幕阅读器、旧浏览器、真实低端设备性能审计。
+
+## Sprint 2：M04 在线解析（本地配置与真实验证，未通过最终验收）
+
+DeepSeek 官方 `deepseek-flash`，关闭思考模式、JSON Object 输出。仍需 Pydantic＋业务白名单校验；不是模型自行授予权限。`POST /api/repair-parses` 只返回六字段草稿及可信来源／请求版本／计量，不访问业务库；`POST /api/repairs` 与 Staff `pending→working→done` 保持 Sprint1 原契约和确认步骤。用户主动选择在线AI、规则模拟或手工；失败保留原文，不自动切换或提交。旧Mock模式不接入在线AI。
+
+沿用 Python3.12、`backend/requirements.txt` 全部锁定版本；本地YAML增量仅新增PyYAML6.0.3。现有 HTTPX 实现兼容 OpenAI 格式的 Chat Completions；本工程原本没有 OpenAI Python SDK。JSON 输出、非思考参数与费用依据见 `docs/evaluation/S2-M04-AI.md`。
+
+### Windows 安全配置与启动
+
+推荐持久本地YAML：`backend/config.example.yml` 是无密钥模板，`backend/config.local.yml` 被Git忽略，仅保存在当前Worktree。配置在服务／评测进程启动时自动加载，路径相对于backend模块，和终端当前目录无关；修改后需重启。不创建配置管理后台、不读取其他Worktree或用户目录的凭据。
+
+首次从模板复制，存在则停止，避免覆盖：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-m04-online-ai'
+if (Test-Path -LiteralPath backend/config.local.yml) { throw '本地配置已存在，不得覆盖' }
+Copy-Item -LiteralPath backend/config.example.yml -Destination backend/config.local.yml
+notepad backend/config.local.yml
+```
+
+在**本地编辑器**填写 `ai.api_key`，其他字段为provider/base_url/model/timeout/max_tokens。不要将Key放进模板、源码、聊天、截图、Git或共享云盘；本地文件为明文，Git忽略并不加密。当前用户已授权实施者保存其提供的Key到本Worktree本地文件；该文件若已存在无需再次复制、不覆盖，也不在文档记录Key。
+
+安装／启动，每次无需输入Key：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python.exe -m backend.run --port 4194 --db backend/.runtime/s2-browser.sqlite3
+```
+
+配置优先级按字段：**环境变量 > 本地YAML > 非敏感默认值**。`SMARTCAMPUS_AI_PROVIDER/BASE_URL/MODEL/TIMEOUT/MAX_TOKENS`映射对应字段；Key优先 `SMARTCAMPUS_AI_API_KEY`，其次 `DEEPSEEK_API_KEY`，最后YAML `ai.api_key`，没有敏感默认值。环境变量存在但值为空也覆盖YAML，例如空Key会显式禁用在线解析；切回YAML时仅移除当前终端的覆盖变量。`.env`文件仍不自动加载。
+
+可靠解析使用PyYAML SafeLoader，拒绝对象标签、别名、重复键、多文档、未知字段、超过16KiB文件，合并后Pydantic验证类型／范围。已有文件语法／结构错误会明确失败，即使环境Key可用也不静默忽略错误文件；单个字段值可以被同名环境字段覆盖。缺文件且没有环境Key=`ai_config_missing`；Key为空=`ai_key_missing`；格式错误=`ai_config_yaml_invalid`；结构／读取／参数错误为相应脱敏配置码。通过既有解析端点503与 `X-Repair-Parse-Error` 提示，**普通报修与Staff处理继续可用**。不把YAML片段、完整Key或底层错误回传给浏览器／日志。
+
+自动测试隔离真实本地YAML和环境Key，禁止无MockTransport的带Key调用。真实验证和 `--live`评测默认读取本地配置，只发送合成故障文本；它们与故障注入测试分开记录，实际失败如实报告。
+
+下列为**可选的一次性环境覆盖**方式；使用本地YAML时无需重复隐藏输入：
+
+1. 在浏览器自行前往 [DeepSeek 官方开放平台](https://platform.deepseek.com/) 注册／登录、确认可用额度并创建 API Key。请自己完成账号／付费操作；ChatGPT Plus 不能充当 DeepSeek API 凭据。不要把Key发到聊天或截图。
+2. 打开一个**新的本机 PowerShell**，切换本任务Worktree，使用隐藏输入，仅将Key存入当前进程环境，不写入命令历史、源码或 `.env`。不使用 `setx` 持久化明文。若4194已有本轮预览，在其原终端Ctrl+C后重启，或选另一个空闲端口；不停止Sprint1服务。
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-m04-online-ai'
+$env:SMARTCAMPUS_AI_PROVIDER = 'deepseek'
+$env:SMARTCAMPUS_AI_BASE_URL = 'https://api.deepseek.com'
+$env:SMARTCAMPUS_AI_MODEL = 'deepseek-flash'
+$env:SMARTCAMPUS_AI_TIMEOUT = '15'
+$env:SMARTCAMPUS_AI_MAX_TOKENS = '700'
+# 如当前终端有通用Key覆盖项，先移除它；仅影响这个终端环境。
+Remove-Item Env:SMARTCAMPUS_AI_API_KEY -ErrorAction SilentlyContinue
+$s2Secret = Read-Host '输入 DeepSeek API Key（隐藏输入）' -AsSecureString
+$s2Ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($s2Secret)
+try {
+    $env:DEEPSEEK_API_KEY = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($s2Ptr)
+} finally {
+    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($s2Ptr)
+    $s2Secret.Dispose()
+    Remove-Variable s2Secret, s2Ptr
+}
+.\.venv\Scripts\python.exe -m backend.run --port 4194
+```
+
+服务端默认只监听 localhost。本次启动生成的Student/Staff演示码与供应商API Key是不同凭据；前者用于本地会话、后者只在服务端进程中使用。输入演示码后到 `http://127.0.0.1:4194/?backend=pilot#repair`，输入合成描述，主动点“下一步”，核对可编辑表单后点“确认提交”创建工单。缺Key／坏配置／没额度时，普通表单和Staff功能仍可用。
+
+若 `.venv` 不存在，先 `py -3.12 -m venv .venv`，再 `.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt`；本任务Worktree已安装通过。不要复制或提交虚拟环境和SQLite。
+
+3. 使用完Ctrl+C停**本次**服务，执行 `Remove-Item Env:DEEPSEEK_API_KEY -ErrorAction SilentlyContinue`，关闭该终端。进程环境并非加密密钥库，同一用户的本机程序可访问；不要共享终端或打印环境变量。若Key泄露，应在供应商平台撤销，不靠Git删除修复。
+
+### 验证与费用边界
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+node --test tests/*.test.mjs
+.\.venv\Scripts\python.exe -m backend.evaluate_ai
+# 下行是实际付费调用，仅在本机已配置Key且获得调用授权时显式执行；未复核样本只能用于暂定观察。
+.\.venv\Scripts\python.exe -m backend.evaluate_ai --live --limit 24
+```
+
+默认评测只跑24条固定合成样本的实际旧规则，不调用供应商。样本当前为实施者预标注、待人工复核。在线原始结果和应用校验结果分开，报告位于被忽略的 `backend/.runtime/ai-evaluation.json`；不存Key／真实用户数据。2026-10-10已按授权实跑单条smoke、24条在线对比及独立4196端口完整浏览器报修旅程；固定24条模型合法结构24/24，8656 Tokens，平均1062ms，估算USD0.001258–0.002516（仅该批、不等于账单）。精确SHA、指标局限和证据路径见 `docs/evaluation/S2-M04-AI.md`。故障注入与真实验证分开，未宣称Sprint2通过。
+
+服务端默认15秒HTTP timeout／20秒整体上限、输出700 Tokens（可配置128–1024）、无自动重试；每Student每分钟10次／同Student1个与全服务2个并发。失败时只提示用户，普通表单不受限。更换供应商设 `SMARTCAMPUS_AI_PROVIDER=openai_compatible`、其HTTPS Base URL（含需要的/v1）、Model与 `SMARTCAMPUS_AI_API_KEY`；不发送DeepSeek专有thinking参数，需要另行兼容性验证。
+
+回退：不配置Key时直接填写普通表单，继续Sprint1闭环；学生主流程不再提供规则模式，内部规则评测工具保留。不自动导入localStorage。代码回退用获批的任务提交revert，不删数据库、不清理Worktree。完整任务和待办见 `docs/tasks/S2-M04-AI.md`、`docs/handoffs/S2-M04-AI.md`。
+
+### S2-FIX-01：保存响应的离线回放
+
+独立修复Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/s2-fix-01-ai-validation` 从610ba73建立，不覆盖原Sprint2预览/Key/数据库。仅调整服务端校验和M04字段来源文字，无Prompt/依赖/业务契约/布局改动。确定性恢复字段标为“系统按明确原文提取”，不是模型重新提取或资料补全。
+
+Python3.12且已安装现有锁定依赖的环境中执行：
+
+```powershell
+Set-Location C:\Users\77259\Documents\SmartCampus-worktrees\s2-fix-01-ai-validation
+# 可复用已有Sprint2解释器；不会读取该Worktree的本地Key。
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.replay_ai
+```
+
+命令仅回放 `tests/fixtures/repair_ai_saved_outputs.json` 中原24条真实合成响应，对照原校验和当前校验，写入被忽略的 `backend/.runtime/ai-fix-replay.json`；不加载AI配置、不调用供应商、不打开业务SQLite、不改变原始样本和历史报告。模型原始质量、校验后质量与最终可提交性分别记录；“字段通过”仍必须编辑核对并明确确认，不会自动创建工单。观察指标不是新的人工评分或生产准确率，见 `docs/evaluation/S2-FIX-01.md`。最终验收/合并仍待PO。
+
+### S2-UX-01：学生报修三阶段
+
+本任务继承完整S2-FIX-01基准1d88986，分支`feature/S2-UX-01-repair-flow`、Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/s2-ux-01-repair-flow`。Student在正式`#repair`页面描述故障→“下一步”在线整理→编辑核对四项信息→“确认提交”直接创建→查看进度或继续报修。普通表单始终可用，不增加重复只读确认页。内部规则基线/保存响应评测保留，学生主流程不显示模型、字段来源、回放或模式选项。此前S1流程说明是历史基线，以本节为当前Pilot交互。
+
+启动仍使用既有`python -m backend.run --port 4202`。切换到本任务Worktree后，可复用兄弟目录已安装的Python3.12环境：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-ux-01-repair-flow'
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.run --port 4202
+```
+
+环境变量或本Worktree的`backend/config.local.yml`配置由用户自行填写，文件被Git忽略；新Worktree不会自动复制其他目录私密YAML或用户SQLite。未配置在线模型时，错误保留原文，直接填写仍可用。右上角演示设置输入本次启动随机码；Staff仍在独立`#staff-repair`受理/完成，备注必填。演示会话不属于生产认证。
+
+核对阶段的“确认提交”是唯一创建入口。未知提交结果保留快照和request_id，原样重试；编辑后须先核实上次结果，不能悄悄换key重复创建。已成功但列表刷新失败仍显示成功。缺失字段留空、多设备需选一个设备并核对描述；超范围/失败不自动模拟提交。编辑原文、切换普通表单、返回或取消解析均会使旧响应失效。
+
+同hostname不同端口共享浏览器cookie，多个本地演示实例可能互相覆盖会话，需要在目标实例重新登录；可用localhost与127.0.0.1分别隔离两次演示。完全刷新仍会丢失未提交内存草稿。代码54d7e7f的Python153/JS71及独立QA通过；三阶段规定尺寸、故障场景和最终代码完整业务旅程见`docs/handoffs/S2-UX-01.md`。本任务待PO验收，不表示整个Sprint2已获合并授权。

@@ -1,0 +1,1128 @@
+{
+  "synthetic_only": true,
+  "source_code_sha": "39963da4fe4bf83a81d5c9f21647f99bf1c4a870",
+  "source_timestamp_utc": "2026-10-09T16:02:46.113597+00:00",
+  "source_report_sha256": "25dcfa3948c7e0fc7d5760b95cb411ad46c5de43a1917f64a51fb64d198bd5e7",
+  "dataset_sha256": "a0f3a9b8e78d3a3a645e2b15d517fc38857d55e5a1620e11c5f85faf3bbff546",
+  "prompt_version": "m04-extract-v2-deepseek-json",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "rows": [
+    {
+      "id": "C01",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": "\u5357\u6e56 3 \u680b 512 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": "\u5357\u6e56 3 \u680b 512 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "abb5caac-bdba-4c45-a9da-033a9a99253f",
+      "usage": {
+        "input_tokens": 325,
+        "output_tokens": 39,
+        "total_tokens": 364,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 910.72
+    },
+    {
+      "id": "C02",
+      "raw": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u4e0d\u4eae\u4e86",
+        "location": "\u5357\u6e56 2 \u680b 301",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u4e0d\u4eae\u4e86",
+        "location": "\u5357\u6e56 2 \u680b 301",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "9585b20c-af4c-4435-9289-824dac27b9e0",
+      "usage": {
+        "input_tokens": 324,
+        "output_tokens": 37,
+        "total_tokens": 361,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 969.81
+    },
+    {
+      "id": "C03",
+      "raw": {
+        "device": "\u6c34\u7535",
+        "description": "\u6c34\u9f99\u5934\u4e00\u76f4\u6f0f\u6c34",
+        "location": "4 \u680b 622 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u6c34\u7535",
+        "description": "\u6c34\u9f99\u5934\u4e00\u76f4\u6f0f\u6c34",
+        "location": "4 \u680b 622 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "2a165946-06bc-44cd-bf45-fdee67a0992e",
+      "usage": {
+        "input_tokens": 322,
+        "output_tokens": 37,
+        "total_tokens": 359,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 800.53
+    },
+    {
+      "id": "C04",
+      "raw": {
+        "device": "\u7f51\u7edc",
+        "description": "\u7f51\u7edc\u65ad\u7ebf\u4e86",
+        "location": "\u5357\u6e56 6 \u680b 402 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7f51\u7edc",
+        "description": "\u7f51\u7edc\u65ad\u7ebf\u4e86",
+        "location": "\u5357\u6e56 6 \u680b 402 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "ecc7613a-af67-4e67-93f9-a43140ac117b",
+      "usage": {
+        "input_tokens": 325,
+        "output_tokens": 40,
+        "total_tokens": 365,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1222.05
+    },
+    {
+      "id": "C05",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u51b7\u6c14\u4e00\u70b9\u90fd\u4e0d\u51c9\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u51b7\u6c14\u4e00\u70b9\u90fd\u4e0d\u51c9\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "e45604c8-08f6-479b-bdcc-2cb24f0f1f1c",
+      "usage": {
+        "input_tokens": 323,
+        "output_tokens": 37,
+        "total_tokens": 360,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1425.0
+    },
+    {
+      "id": "C06",
+      "raw": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u6ce1\u8001\u662f\u95ea\u4e2a\u4e0d\u505c",
+        "location": "2 \u680b 301",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u6ce1\u8001\u662f\u95ea\u4e2a\u4e0d\u505c",
+        "location": "2 \u680b 301",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "3546ab0a-c645-40c0-9665-ae8b656c154c",
+      "usage": {
+        "input_tokens": 322,
+        "output_tokens": 35,
+        "total_tokens": 357,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 929.31
+    },
+    {
+      "id": "C07",
+      "raw": {
+        "device": "\u7f51\u7edc",
+        "description": "WiFi \u600e\u4e48\u4e5f\u8fde\u4e0d\u4e0a\u4e86",
+        "location": "6 \u680b 402 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7f51\u7edc",
+        "description": "WiFi \u600e\u4e48\u4e5f\u8fde\u4e0d\u4e0a\u4e86",
+        "location": "6 \u680b 402 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "744fcf0f-4d88-48fa-aa00-5add656e2576",
+      "usage": {
+        "input_tokens": 324,
+        "output_tokens": 40,
+        "total_tokens": 364,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1616.16
+    },
+    {
+      "id": "C08",
+      "raw": {
+        "device": "\u5176\u4ed6",
+        "description": "\u95e8\u9501\u600e\u4e48\u90fd\u9501\u4e0d\u4e0a",
+        "location": "1 \u680b 201 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u5176\u4ed6",
+        "description": "\u95e8\u9501\u600e\u4e48\u90fd\u9501\u4e0d\u4e0a",
+        "location": "1 \u680b 201 \u5bdd\u5ba4",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "508a08b6-cc2f-436b-be50-00997294a5ae",
+      "usage": {
+        "input_tokens": 324,
+        "output_tokens": 39,
+        "total_tokens": 363,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1019.84
+    },
+    {
+      "id": "C09",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "3a9f7a2c-6fc0-40eb-a9c9-218b961cec9e",
+      "usage": {
+        "input_tokens": 316,
+        "output_tokens": 35,
+        "total_tokens": 351,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1061.04
+    },
+    {
+      "id": "C10",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "5411685a-7688-4ded-a2ac-960e8cd882f0",
+      "usage": {
+        "input_tokens": 323,
+        "output_tokens": 42,
+        "total_tokens": 365,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1161.65
+    },
+    {
+      "id": "C11",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": null,
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": null,
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "18c0cde9-7c53-4327-90e1-434a5294b705",
+      "usage": {
+        "input_tokens": 321,
+        "output_tokens": 40,
+        "total_tokens": 361,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 941.82
+    },
+    {
+      "id": "C12",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "50c6b212-7937-4c39-bae2-38ff22cab1e5",
+      "usage": {
+        "input_tokens": 316,
+        "output_tokens": 37,
+        "total_tokens": 353,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1217.01
+    },
+    {
+      "id": "C13",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": "3 \u680b 512 \u5bdd\u5ba4",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [
+          "device",
+          "description"
+        ],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": "3 \u680b 512 \u5bdd\u5ba4",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [
+          "device",
+          "description"
+        ],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "f2568eba-903e-4b97-9b73-16d1010c3e35",
+      "usage": {
+        "input_tokens": 326,
+        "output_tokens": 45,
+        "total_tokens": 371,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 874.03
+    },
+    {
+      "id": "C14",
+      "raw": {
+        "device": null,
+        "description": "\u597d\u50cf\u7a7a\u8c03\u6216\u63d2\u5ea7\u51fa\u4e86\u6545\u969c\uff0c\u4e0d\u786e\u5b9a",
+        "location": "3 \u680b 512",
+        "missing_fields": [
+          "device"
+        ],
+        "uncertain_fields": [
+          "device"
+        ],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": "\u597d\u50cf\u7a7a\u8c03\u6216\u63d2\u5ea7\u51fa\u4e86\u6545\u969c\uff0c\u4e0d\u786e\u5b9a",
+        "location": "3 \u680b 512",
+        "missing_fields": [
+          "device"
+        ],
+        "uncertain_fields": [
+          "device"
+        ],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "c4fbcf02-456d-477b-8389-7c7842691192",
+      "usage": {
+        "input_tokens": 325,
+        "output_tokens": 46,
+        "total_tokens": 371,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1052.37
+    },
+    {
+      "id": "C15",
+      "raw": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u4e0d\u4eae\u4e86",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u4e0d\u4eae\u4e86",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "7cb82322-46a6-432b-9fa7-f5a356b37331",
+      "usage": {
+        "input_tokens": 325,
+        "output_tokens": 34,
+        "total_tokens": 359,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1083.93
+    },
+    {
+      "id": "C16",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": "3 \u680b 512",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": "3 \u680b 512",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "830eb960-534e-4271-918a-ba7a3a12fb13",
+      "usage": {
+        "input_tokens": 324,
+        "output_tokens": 39,
+        "total_tokens": 363,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 855.68
+    },
+    {
+      "id": "C17",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "f931d1a0-56b0-41e3-8ec3-99dcc6e9f04a",
+      "usage": {
+        "input_tokens": 317,
+        "output_tokens": 37,
+        "total_tokens": 354,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 954.47
+    },
+    {
+      "id": "C18",
+      "raw": {
+        "device": null,
+        "description": "\u63d2\u5ea7\u574f\u4e86",
+        "location": null,
+        "missing_fields": [
+          "device",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": "\u63d2\u5ea7\u574f\u4e86",
+        "location": null,
+        "missing_fields": [
+          "device",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "9ac25257-7da4-4f4b-8786-20664fee35e7",
+      "usage": {
+        "input_tokens": 318,
+        "output_tokens": 36,
+        "total_tokens": 354,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 783.74
+    },
+    {
+      "id": "C19",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "invalid_input"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "invalid_input"
+      },
+      "model": "deepseek-flash",
+      "response_id": "3c3a08c3-8c13-43b0-b2b5-08589d369da8",
+      "usage": {
+        "input_tokens": 315,
+        "output_tokens": 35,
+        "total_tokens": 350,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1880.45
+    },
+    {
+      "id": "C20",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "ce51576d-b44b-4f32-afe0-315ecd69fef8",
+      "usage": {
+        "input_tokens": 333,
+        "output_tokens": 37,
+        "total_tokens": 370,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1244.83
+    },
+    {
+      "id": "C21",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "646ed66f-cccf-4617-809c-70fffad29b54",
+      "usage": {
+        "input_tokens": 332,
+        "output_tokens": 37,
+        "total_tokens": 369,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 1099.42
+    },
+    {
+      "id": "C22",
+      "raw": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "ea7cbe2e-19d8-4cfb-aeb5-ce51d5ede236",
+      "usage": {
+        "input_tokens": 316,
+        "output_tokens": 37,
+        "total_tokens": 353,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 634.75
+    },
+    {
+      "id": "C23",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "model": "deepseek-flash",
+      "response_id": "eae32618-8b91-4ede-8340-64fa0f566898",
+      "usage": {
+        "input_tokens": 323,
+        "output_tokens": 37,
+        "total_tokens": 360,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 924.89
+    },
+    {
+      "id": "C24",
+      "raw": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e00\u76f4\u6f0f\u6c34",
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e00\u76f4\u6f0f\u6c34",
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "model": "deepseek-flash",
+      "response_id": "aa609ed2-a5e8-4750-8433-daefd5fd1dea",
+      "usage": {
+        "input_tokens": 323,
+        "output_tokens": 36,
+        "total_tokens": 359,
+        "cached_input_tokens": 128
+      },
+      "latency_ms": 829.73
+    }
+  ],
+  "before_rows": [
+    {
+      "id": "C01",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 910.72
+    },
+    {
+      "id": "C02",
+      "extraction": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u4e0d\u4eae\u4e86",
+        "location": "\u5357\u6e56 2 \u680b 301",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "latency_ms": 969.81
+    },
+    {
+      "id": "C03",
+      "extraction": {
+        "device": "\u6c34\u7535",
+        "description": "\u6c34\u9f99\u5934\u4e00\u76f4\u6f0f\u6c34",
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 800.53
+    },
+    {
+      "id": "C04",
+      "extraction": {
+        "device": "\u7f51\u7edc",
+        "description": "\u7f51\u7edc\u65ad\u7ebf\u4e86",
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 1222.05
+    },
+    {
+      "id": "C05",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u51b7\u6c14\u4e00\u70b9\u90fd\u4e0d\u51c9\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 1425.0
+    },
+    {
+      "id": "C06",
+      "extraction": {
+        "device": "\u7167\u660e",
+        "description": "\u706f\u6ce1\u8001\u662f\u95ea\u4e2a\u4e0d\u505c",
+        "location": "2 \u680b 301",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "latency_ms": 929.31
+    },
+    {
+      "id": "C07",
+      "extraction": {
+        "device": "\u7f51\u7edc",
+        "description": "WiFi \u600e\u4e48\u4e5f\u8fde\u4e0d\u4e0a\u4e86",
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 1616.16
+    },
+    {
+      "id": "C08",
+      "extraction": {
+        "device": "\u5176\u4ed6",
+        "description": "\u95e8\u9501\u600e\u4e48\u90fd\u9501\u4e0d\u4e0a",
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 1019.84
+    },
+    {
+      "id": "C09",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 1061.04
+    },
+    {
+      "id": "C10",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 1161.65
+    },
+    {
+      "id": "C11",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": null,
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 941.82
+    },
+    {
+      "id": "C12",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 1217.01
+    },
+    {
+      "id": "C13",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 874.03
+    },
+    {
+      "id": "C14",
+      "extraction": {
+        "device": null,
+        "description": "\u597d\u50cf\u7a7a\u8c03\u6216\u63d2\u5ea7\u51fa\u4e86\u6545\u969c\uff0c\u4e0d\u786e\u5b9a",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [
+          "device"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 1052.37
+    },
+    {
+      "id": "C15",
+      "extraction": {
+        "device": null,
+        "description": "\u706f\u4e0d\u4eae\u4e86",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [
+          "device"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 1083.93
+    },
+    {
+      "id": "C16",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": "3 \u680b 512",
+        "missing_fields": [
+          "device",
+          "description"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 855.68
+    },
+    {
+      "id": "C17",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "out_of_scope"
+      },
+      "latency_ms": 954.47
+    },
+    {
+      "id": "C18",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "out_of_scope"
+      },
+      "latency_ms": 783.74
+    },
+    {
+      "id": "C19",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "invalid_input"
+      },
+      "latency_ms": 1880.45
+    },
+    {
+      "id": "C20",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": "3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "latency_ms": 1244.83
+    },
+    {
+      "id": "C21",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 1099.42
+    },
+    {
+      "id": "C22",
+      "extraction": {
+        "device": null,
+        "description": null,
+        "location": null,
+        "missing_fields": [
+          "device",
+          "description",
+          "location"
+        ],
+        "uncertain_fields": [],
+        "status": "needs_review"
+      },
+      "latency_ms": 634.75
+    },
+    {
+      "id": "C23",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e0d\u5236\u51b7\u4e86",
+        "location": null,
+        "missing_fields": [],
+        "uncertain_fields": [
+          "location"
+        ],
+        "status": "needs_review"
+      },
+      "latency_ms": 924.89
+    },
+    {
+      "id": "C24",
+      "extraction": {
+        "device": "\u7a7a\u8c03",
+        "description": "\u4e00\u76f4\u6f0f\u6c34",
+        "location": "\u5357\u6e56 3 \u680b 512",
+        "missing_fields": [],
+        "uncertain_fields": [],
+        "status": "ready"
+      },
+      "latency_ms": 829.73
+    }
+  ]
+}

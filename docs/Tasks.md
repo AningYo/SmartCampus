@@ -4,8 +4,12 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
-| S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 自动测试及 PO 手动后端功能验收通过；基准 ba97b0d，未合并 |
-| S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | 实现、浏览器验证与独立 QA PASS（9c49ebd）；JS50/Python23；待 UI/UX 与 PO 验收，未合并 |
+| S2-PR-A | Sprint 2 独立集成／技术负责人；tasks/S2-PR-A.md | PO已授权推送与创建PR，不授权合并；代码3752682独立QA PASS、Python194/JS73；不含Auth Lite；最终证据见handoffs/S2-PR-A.md |
+| S2-UX-01 | PO批准M04描述→核对→进度及后续标注微调；技术负责人唯一实施 | 已获PO产品视觉验收；e0f7a9d完整纳入PR A，等待PR合并授权；原验收记录保留 |
+| S2-FIX-01 | PO批准M04 AI校验修复，独立修复分支与Worktree | 原修复1d88986及后续已验收口语/地点修复已完整纳入PR A；保存响应回放，不篡改原模型输出 |
+| S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | 真实DeepSeek、YAML、人工复核和评估已完成，PO批准进入PR A；模型仍有语义局限，不宣称生产准确率 |
+| S1-M04 | Python Backend Foundation & M04 Repair Pilot／主协调者；任务卡 tasks/S1-M04.md | 已获PO最终验收，PR#1合并main 9b459ce；任务Worktree与数据库保留 |
+| S1-UI-01 | M04 正式页面与 Python 后端整合／主协调者；任务卡 tasks/S1-UI-01.md | UI/UX与PO最终验收通过，与Sprint1经PR#1合并；JS50/Python23基线保留 |
 
 | ID | 顺序、负责人 | 验收要求 | 状态 |
 |---|---|---|---|

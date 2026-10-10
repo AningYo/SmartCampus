@@ -19,3 +19,4 @@ __pycache__/
 *.sqlite3-*
 *.db
 backend/.runtime/
+backend/config.local.yml

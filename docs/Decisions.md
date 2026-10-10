@@ -14,6 +14,8 @@
 | D08 | proposal 提交安排、Week 12 展示日期、截止时区、完整 rubric 与 AI 使用政策 | 待确认；brief 无完整信息 |
 | D09 | 是否迁移报修／行政／Staff 设计，是否调整像素背景规则 | 历史提案，未批准 |
 | D10 | S1-M04：Python 3.12 / FastAPI / Pydantic v2 / sqlite3 确定性报修试点；单一 API 数据源、受控本机会话、事务／幂等／过期检查 | Product Owner 本会话 2026-10-09 正式授权；不含 LLM、其他模块或首页视觉变更；未验收／未合并 |
+| D11 | Sprint1及S1-UI-01已由PO最终批准并经PR#1合并；main 9b459ce为Sprint2基线 | PO明确确认；旧D10和任务条目的未合并描述保留作历史，现已取代 |
+| D12 | S2-M04-AI：仅M04只读在线提取；DeepSeek官方、deepseek-flash非思考、JSON Object＋Pydantic业务校验；复用HTTPX、配置可换供应商 | PO本会话明确批准／修订；无Key先实现测试，真实调用／评测完成前不得称Sprint2验收通过；不扩其他模块或业务状态机 |
 
 D10 为本轮具体任务授权，取代 D01 对该任务的“只读”阶段限制；没有扩大 D06/D09 的产品或设计批准范围。保留原前端／Mock、独立 feature 分支及 Worktree，精确提交独立 QA 后由负责人验收；不发布。回退为停后端、去掉 pilot query、运行旧静态服务，保留所有数据；依赖与测试证据见 tasks/S1-M04.md、handoffs/S1-M04.md。
 
