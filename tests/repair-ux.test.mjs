@@ -12,7 +12,7 @@ function fixture(handler = () => undefined) {
   const root = {addEventListener:(name,fn) => {events[name]=fn;}, getElementById:id => nodes.get(id), querySelector:() => null};
   const request = async (path, options={}) => {
     calls.push({path,...options}); const value=await handler(path,options); if(value !== undefined) return value;
-    if(path==='/api/demo/session') return {id:'s1',role:'student'};
+    if(path==='/api/auth/session') return {id:'s1',role:'student'};
     if(path==='/api/repairs') return options.body ? {id:'RP-ux',student_id:'s1',...options.body,status:'pending'} : [];
   };
   const ui = createRepairPilot({student:{dorm:'南湖3栋512',phone:payload.phone},root,request,render:() => {},notify:() => {},openDialog:() => {},closeDialog:() => {},currentView:() => '#repair',makeRequestId:() => 'request-ux-'+(++keys)});

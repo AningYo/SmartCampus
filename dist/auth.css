@@ -1,0 +1,11 @@
+/* Auth Lite only; preserve approved homepage/navigation geometry. */
+.auth-shell { max-width:480px; margin:var(--ds-space-12) auto; color:var(--ds-text); }
+.auth-heading { margin-bottom:var(--ds-space-8); }
+.auth-heading h1 { font-size:var(--ds-type-title); line-height:1.4; margin:var(--ds-space-3) 0; }
+.auth-heading p { color:var(--ds-text-secondary); }
+.auth-card { padding:var(--ds-space-8); border-radius:var(--ds-radius-panel); }
+.auth-card h2 { font-size:var(--ds-type-section); margin:0 0 var(--ds-space-6); }
+.auth-card .field { margin-bottom:var(--ds-space-6); }
+.auth-card .btn { width:100%; min-height:44px; }
+.auth-caption { font-size:var(--ds-type-caption); color:var(--ds-text-secondary); text-align:center; margin:var(--ds-space-6) 0 0; }
+@media(max-width:540px) { .auth-shell { margin:var(--ds-space-6) auto; } .auth-heading h1 { font-size:25px; } .auth-card { padding:var(--ds-space-6); } }

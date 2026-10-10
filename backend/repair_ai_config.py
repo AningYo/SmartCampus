@@ -52,10 +52,8 @@ class LocalSafeLoader(yaml.SafeLoader):
         return super().construct_mapping(node,deep=deep)
 
 
-def load_ai_settings(path: Path | None = None, environ: Mapping[str,str] | None = None) -> AISettings:
-    path = DEFAULT_CONFIG_PATH if path is None else Path(path)
-    env = os.environ if environ is None else environ
-    local = {}; exists = False
+def read_local_config(path: Path) -> tuple[dict, bool]:
+    document = {}; exists = False
     try:
         with path.open("rb") as stream: content = stream.read(16385)
         exists = True
@@ -68,9 +66,17 @@ def load_ai_settings(path: Path | None = None, environ: Mapping[str,str] | None 
             document = yaml.load(content.decode("utf-8-sig"),Loader=LocalSafeLoader)
         except (yaml.YAMLError,UnicodeError,RecursionError):
             raise LocalConfigError("ai_config_yaml_invalid", "本地 AI YAML 格式无效；请检查配置格式，普通表单仍可用。") from None
-        if not isinstance(document,dict) or set(document)!={"ai"} or not isinstance(document["ai"],dict):
+        if not isinstance(document,dict) or not document or set(document)-{"ai","auth"} or ("ai" in document and not isinstance(document["ai"],dict)):
             raise LocalConfigError("ai_config_shape", "本地 AI 配置须包含 ai 对象；请参照 config.example.yml，普通表单仍可用。")
-        local = document["ai"].copy()
+    return document, exists
+
+
+def load_ai_settings(path: Path | None = None, environ: Mapping[str,str] | None = None) -> AISettings:
+    path = DEFAULT_CONFIG_PATH if path is None else Path(path)
+    env = os.environ if environ is None else environ
+    document, exists = read_local_config(path)
+    local = document.get("ai", {}).copy()
+    if "ai" in document:
         if set(local)-set(AISettings.model_fields):
             raise LocalConfigError("ai_config_shape", "本地 AI 配置包含未知字段；请参照模板，普通表单仍可用。")
     # Presence, not truthiness: an explicitly empty env key disables the YAML key.

@@ -4,7 +4,9 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
-| S2-PR-A | Sprint 2 独立集成／技术负责人；tasks/S2-PR-A.md | PO已授权推送与创建PR，不授权合并；代码3752682独立QA PASS、Python194/JS73；不含Auth Lite；最终证据见handoffs/S2-PR-A.md |
+| S2-PR-B | Auth Lite 独立增量／技术负责人；tasks/S2-PR-B.md | PO已手动验收并授权PR准备；基于已合并main整理，不含新AI/业务功能；测试与独立QA完成后创建PR，未授权合并 |
+| S2-AUTH-01 | 登录/退出/切换账号、角色/会话及学生隔离；tasks/S2-AUTH-01.md | PO五项手动验收通过；源b6a0cb5已验收实现只移入PR B，不带旧Sprint2祖先链 |
+| S2-PR-A | Sprint 2 独立集成／技术负责人；tasks/S2-PR-A.md | PO本轮授权PR#2合并，main743367bb8d940f19b00c440faed1203ae1032d4f；验收HEAD3c97a2b未变，三项PR及main CI成功，本地Python194/JS73/真实启动业务冒烟通过 |
 | S2-UX-01 | PO批准M04描述→核对→进度及后续标注微调；技术负责人唯一实施 | 已获PO产品视觉验收；e0f7a9d完整纳入PR A，等待PR合并授权；原验收记录保留 |
 | S2-FIX-01 | PO批准M04 AI校验修复，独立修复分支与Worktree | 原修复1d88986及后续已验收口语/地点修复已完整纳入PR A；保存响应回放，不篡改原模型输出 |
 | S2-M04-AI | M04 在线报修信息提取／主协调者唯一主要实施者 | 真实DeepSeek、YAML、人工复核和评估已完成，PO批准进入PR A；模型仍有语义局限，不宣称生产准确率 |

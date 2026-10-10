@@ -1,5 +1,23 @@
 # Copy once to config.local.yml, which is ignored by Git. Never put a real key here.
 # Environment variables override individual YAML fields, including an empty key.
+# Copy to ignored config.local.yml. Never put real credentials in this template.
+auth:
+  environment: local
+  bootstrap_development_accounts: false
+  session_hours: 8
+  # Enable bootstrap explicitly ONLY locally; choose your own 12–128 character passwords.
+  # Restart never resets passwords or changes existing accounts.
+  accounts:
+    - username: student
+      display_name: 林同学
+      role: student
+      password: ""
+      # Optional explicit ownership mapping on FIRST creation only. Leave null for a new identity.
+      legacy_student_id: null
+    - username: staff
+      display_name: 维修工作人员
+      role: staff
+      password: ""
 ai:
   provider: deepseek
   base_url: "https://api.deepseek.com"

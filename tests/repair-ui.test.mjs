@@ -18,7 +18,7 @@ function fixture(override = () => undefined) {
     calls.push({path,...options});
     const overridden = await override(path,options);
     if (overridden !== undefined) return overridden;
-    if (path === '/api/demo/session') return actor;
+    if (path === '/api/auth/session') return actor;
     if (path === '/api/repairs') return options.body ? record : [record];
     return record;
   };
@@ -32,12 +32,12 @@ function fixture(override = () => undefined) {
   return {ui,calls,notices,nodes,click,form,input,get dialog(){return dialog;},setActor:a=>{actor=a;},submit:async f=>handlers.submit({target:f,preventDefault(){}})};
 }
 
-test('formal student page has description, form and own tickets; session controls only in settings', async () => {
+test('formal student page has description, form and own tickets; no CDK or role controls remain', async () => {
   const f=fixture();await f.ui.start();
   const html=f.ui.pageHTML();
   assert.match(html,/pilot-describe/);assert.match(html,/直接填写报修单/);assert.match(html,/我的工单/);
   assert.doesNotMatch(html,/Backend Pilot|pilot-code|pilot-login|SQLite/);
-  f.ui.openSettings();assert.match(f.dialog,/pilot-code/);assert.match(f.dialog,/不是生产认证/);
+  assert.doesNotMatch(html,/pilot-settings|pilot-code|pilot-login|切换身份/);
 });
 
 test('both entries share editable draft; confirmation directly creates and failure retries identical snapshot', async () => {
@@ -113,10 +113,10 @@ test('Staff conflict preserves note and disables resubmit until an explicit deta
 
 test('expired session and same-owner login keep failed create snapshot and request id', async () => {
   let expired=false;
-  const f=fixture((path,options)=>{if(expired&&path==='/api/demo/session'&&!options.body)throw apiError(401,'expired');if(path==='/api/repairs'&&options.body)throw new Error('offline');});
+  const f=fixture((path,options)=>{if(expired&&path==='/api/auth/session'&&!options.body)throw apiError(401,'expired');if(path==='/api/repairs'&&options.body)throw new Error('offline');});
   await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));
-  expired=true;await f.ui.start();assert.match(f.ui.pageHTML(),/演示会话已失效/);
-  expired=false;await f.submit(f.form('pilot-login',{code:'local-code'}));
+  expired=true;await f.ui.start();assert.match(f.ui.pageHTML(),/登录已失效/);
+  expired=false;await f.ui.start();
   await f.submit(f.form('pilot-repair-form',payload));
   const writes=f.calls.filter(c=>c.path==='/api/repairs'&&c.body);assert.deepEqual(writes[0].body,writes[1].body);
 });
@@ -126,4 +126,10 @@ test('server validation returns to editable form with associated invalid field',
   await f.ui.start();await f.click('pilot-form');await f.submit(f.form('pilot-repair-form',payload));
   assert.match(f.ui.formHTML(),/name="location"[^>]*aria-describedby="pilot-hint-location"[^>]*aria-invalid="true"/);
   assert.match(f.ui.formHTML(),/请填写寝室楼栋及房间号/);assert.match(f.ui.formHTML(),/空调不制冷了/);
+});
+
+test('explicit logout clears previous student draft while session expiry can preserve same-owner retry', async () => {
+  const f=fixture();await f.ui.start();f.input('仅第一学生的草稿');await f.click('pilot-form');
+  f.ui.signOut(true);f.setActor({id:'s2',role:'student'});await f.ui.start();
+  assert.doesNotMatch(f.ui.formHTML(),/仅第一学生的草稿/);assert.match(f.ui.formHTML(),/pilot-describe/);
 });
