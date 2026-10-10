@@ -100,6 +100,26 @@ dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 64px);border:
 
 /* First migration sample only. Home and all other routes keep their layouts. */
 /* S1-UI-01: only the API repair shell and its dialog use these rules. */
+/* PO annotation: shared native selects only; preserve existing values and events. */
+select.input{appearance:none;border-color:var(--ds-border);border-radius:var(--ds-radius-control);background-color:var(--ds-surface);color:var(--ds-text);padding-inline:12px 40px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2366746e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
+select.input:not(:disabled):not([aria-invalid="true"]):hover{border-color:var(--ds-brand-primary)}
+select.input:focus-visible{outline:3px solid var(--ds-brand-primary);outline-offset:3px}
+select.input:required:invalid:not([aria-invalid="true"]){color:var(--ds-text-secondary)}
+select.input:disabled{background-color:var(--ds-background);cursor:not-allowed;opacity:.6}
+@supports (appearance:base-select) and selector(::picker(select)) {
+  select.input,select.input::picker(select){appearance:base-select}
+  select.input{display:flex;align-items:center;gap:var(--ds-space-3);background-image:none;padding-inline:12px}
+  select.input::picker-icon{content:"";width:7px;height:7px;border-right:1.5px solid var(--ds-text-secondary);border-bottom:1.5px solid var(--ds-text-secondary);transform:rotate(45deg);margin-inline-start:auto;transition:transform var(--ds-duration-hover)}
+  select.input:open::picker-icon{transform:rotate(225deg)}
+  select.input::picker(select){padding:6px;margin-block:8px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-surface);background:var(--ds-surface);box-shadow:var(--ds-shadow-floating);max-height:min(320px,50dvh);overflow-y:auto}
+  select.input option{display:flex;align-items:center;gap:var(--ds-space-3);min-height:44px;padding:10px 12px;border-radius:8px;font:inherit;color:var(--ds-text);cursor:pointer}
+  select.input option:not(:disabled):hover,select.input option:focus-visible{background:var(--ds-background)}
+  select.input option:checked{background:var(--ds-brand-soft);color:var(--ds-brand-primary);font-weight:550}
+  select.input option[value=""]:checked{background:var(--ds-background);color:var(--ds-text-secondary);font-weight:400}
+  select.input option::checkmark{content:"✓";order:1;margin-inline-start:auto;color:var(--ds-brand-primary)}
+  select.input option:disabled{color:var(--ds-text-secondary);cursor:not-allowed}
+  @media(prefers-reduced-motion:reduce){select.input::picker-icon{transition:none}}
+}
 .m04-shell,.m04-dialog{--text:var(--ds-text);--muted:var(--ds-text-secondary);--border:var(--ds-border);--primary-soft:var(--ds-brand-soft);overflow-wrap:anywhere}
 .m04-shell .page-heading h1{font-size:var(--ds-type-title)}
 .m04-shell .page-heading h2,.m04-shell h2{font-size:var(--ds-type-section)}
@@ -113,6 +133,7 @@ dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 64px);border:
 .m04-description .field{margin-top:var(--ds-space-4)}
 .m04-shell .m04-entry-actions{display:flex;align-items:center;gap:var(--ds-space-3);flex-wrap:wrap;margin-top:var(--ds-space-4)}
 .m04-shell .m04-entry-actions .btn.m04-manual-entry{width:auto;font-size:12px;font-weight:400;padding-inline:4px}
+.m04-shell #pilot-repair-form .form-foot{justify-content:flex-end}
 .m04-shell .m04-my-tickets{margin-top:var(--ds-space-8)}
 .m04-my-tickets .m04-filter-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .m04-my-tickets .m04-filter select,.m04-my-tickets .toolbar>.search-box,.m04-my-tickets .toolbar>.btn{height:44px;min-height:44px}
