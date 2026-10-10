@@ -1,11 +1,8 @@
 import { pilotRequest } from './repair-api.js';
-import { recognize } from './intent.js';
 import { escapeHTML as esc, icon, aiIdentity, button, statusBadge, emptyState } from './components.js';
 
 const labels = { pending:'待受理', working:'维修中', done:'已完成' };
 const devices = ['空调','照明','水电','网络','其他'];
-const sourceLabels = {manual:'手工填写',profile:'用户资料补全',online_ai:'在线 AI 从原文提取',server_extraction:'系统按明确原文提取',rule_simulation:'规则模拟提取',missing:'待补充'};
-const fieldLabels = {device:'设备',description:'故障描述',location:'寝室地点'};
 const stamp = value => new Date(value).toLocaleString();
 const act = (label, action, kind = 'secondary', attrs = '') => button(label, action, kind, `type="button" ${attrs}`);
 
@@ -13,20 +10,20 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   let identity = null, records = [], phase = 'describe', description = '', confirmed = null, requestId = null;
   let busy = false, loading = true, error = '', listError = '', settingsError = '', draftOwner = null, created = null;
   let refreshVersion = 0, statusFilter = 'all', search = '', fieldErrors = [];
-  const normalDraft = () => ({device:'空调',location:student.dorm,description:'',phone:student.phone});
+  const normalDraft = () => ({device:'',location:'',description:'',phone:student.phone});
   let draft = normalDraft();
-  let sources = {device:'manual',location:'profile',description:'manual',phone:'profile'};
+  let hints = {}, originalText = '', originalContext = false, formDescriptionEdited = false;
   let revision = 0, parsePending = false, parseNotice = '', parseTicket = 0;
-  const sourceNote = name => `<small id="pilot-source-${name}">${esc(sourceLabels[sources[name]])}</small>`;
-  const provenance = () => `<div class="m04-source-note" aria-label="草稿字段来源">${parseNotice ? `<p>${esc(parseNotice)}</p>` : ''}${Object.entries({...fieldLabels,phone:'联系电话'}).map(([name,label]) => `<span>${label}：${sourceNote(name)}</span>`).join('')}</div>`;
   function invalidateParse() { revision++; }
+  function cancelParse() { invalidateParse(); parseTicket++; parsePending = false; parseNotice = ''; }
   // Leaving and returning to the same route must also invalidate an in-flight result.
   globalThis.addEventListener?.('hashchange', invalidateParse);
   function edited(name) {
-    invalidateParse(); sources[name] = 'manual';
-    const node = root.getElementById('pilot-source-' + name);
-    if (node) node.textContent = sourceLabels.manual;
-    if (parsePending) { parseNotice = '描述或草稿已修改，本次 AI 结果不会覆盖你的编辑。'; const notice = root.getElementById('pilot-parse-notice'); if (notice) notice.textContent = parseNotice; }
+    invalidateParse();
+    delete hints[name];
+    const node = root.getElementById('pilot-hint-' + name);
+    if (node) node.textContent = '';
+    if (parsePending) { parseNotice = '描述已修改，请重新点击下一步。'; const notice = root.getElementById('pilot-parse-notice'); if (notice) notice.textContent = parseNotice; }
   }
   const values = form => Object.fromEntries([...new FormData(form)].map(([k,v]) => [k,String(v).trim()]));
   const disabled = () => busy ? 'disabled' : '';
@@ -37,7 +34,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const restore = id || (active?.closest('.m04-shell') ? active.id : null);
     render(false); if (restore) focus(restore);
   }
-  function resetDraft() { invalidateParse(); draft = normalDraft(); sources = {device:'manual',location:'profile',description:'manual',phone:'profile'}; parseNotice = ''; description = ''; confirmed = null; requestId = null; created = null; phase = 'describe'; error = ''; }
+  function resetDraft() { cancelParse(); draft = normalDraft(); hints = {}; fieldErrors = []; originalText = ''; originalContext = false; formDescriptionEdited = false; description = ''; confirmed = null; requestId = null; created = null; phase = 'describe'; error = ''; }
   function acceptIdentity(next) {
     if (identity?.id !== next.id || identity?.role !== next.role) invalidateParse();
     if (draftOwner && next.id !== draftOwner) resetDraft();
@@ -57,15 +54,15 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   }
   function openSettings() { settingsError = ''; openDialog(settingsHTML()); }
   function describeHTML() {
-    return `<form class="surface flow-intro m04-description" id="pilot-describe"><div class="form-heading"><div>${aiIdentity()}</div><div><h2>哪里需要维修？</h2><p id="m04-rule-note">在线 AI 仅在你点击时整理原文，结果需要核对；规则模拟不调用在线模型。</p></div></div><label class="field" for="pilot-description"><span>描述设备和故障（最多 500 字）</span><textarea id="pilot-description" class="input" name="description" required maxlength="500" aria-describedby="m04-rule-note pilot-description-error" placeholder="例如：南湖 3 栋 512 寝室空调不制冷了">${esc(description)}</textarea><small>只需设备、寝室地点和故障，不要填写姓名、联系方式等个人信息。</small></label><p id="pilot-description-error" class="field-message" role="alert">${esc(error)}</p><p id="pilot-parse-notice" class="m04-source-note" role="status" aria-live="polite">${esc(parseNotice)}</p><div class="m04-entry-actions">${act(parsePending ? '在线 AI 整理中…' : '使用在线 AI 整理','pilot-ai','primary',busy || parsePending ? 'disabled' : '')}<button class="btn secondary" type="submit" ${disabled()}>使用规则模拟</button>${act('直接填写报修单','pilot-form','ghost',disabled())}</div></form>`;
+    return `<form class="surface flow-intro m04-description" id="pilot-describe" aria-busy="${parsePending}"><div class="form-heading"><div>${aiIdentity()}</div><div><h2>哪里需要维修？</h2><p>描述故障，我们会整理成报修信息。</p></div></div><label class="field" for="pilot-description"><span>故障描述</span><textarea id="pilot-description" class="input" name="description" required maxlength="500" aria-describedby="pilot-description-help pilot-description-error" placeholder="例如：3 栋 512 寝室空调不制冷。">${esc(description)}</textarea><small id="pilot-description-help">最多 500 字，请勿填写姓名或联系方式。仅支持寝室设施报修。</small></label><p id="pilot-description-error" class="field-message" role="alert">${esc(error)}</p><p id="pilot-parse-notice" class="m04-parse-status" role="status" aria-live="polite">${esc(parseNotice)}</p><div class="m04-entry-actions"><button class="btn primary" type="submit" ${busy || parsePending ? 'disabled' : ''}>${parsePending ? '正在整理…' : '下一步'}</button>${act('直接填写报修单','pilot-form','ghost',disabled())}</div></form>`;
   }
   function formHTML() {
     if (identity?.role !== 'student') return gate('student');
-    if (phase === 'review') return `<section class="surface panel-pad m04-review" aria-busy="${busy}"><h2 tabindex="-1" id="pilot-review-title">核对报修信息</h2><p>确认后提交。需要修改时可返回编辑。</p><dl class="detail-meta"><div><dt>设备</dt><dd>${esc(confirmed.device)}</dd></div><div><dt>寝室地点</dt><dd>${esc(confirmed.location)}</dd></div><div><dt>演示联系电话</dt><dd>${esc(confirmed.phone)}</dd></div></dl><p class="detail-description">${esc(confirmed.description)}</p>${provenance()}${alert(error)}<div class="result-options">${act(busy ? '正在提交…' : '确认提交报修','pilot-create','primary',disabled())}${act('返回编辑','pilot-edit','secondary',disabled())}</div></section>`;
-    if (phase === 'success') return `<section class="surface success-card" role="status"><span class="success-mark">${icon('check')}</span><h2 id="pilot-success-title" tabindex="-1">报修已提交</h2><p>工作人员受理后，你可以在“我的工单”查看进展。</p><p class="success-id">${esc(created.id)}</p><p>${statusBadge(created.status,labels)}</p><div class="result-options">${act('查看工单详情','pilot-detail','primary',`data-id="${esc(created.id)}"`)}${act('再报修一件','pilot-new')}</div></section>`;
+    if (phase === 'success') return `<section class="surface success-card" role="status"><span class="success-mark">${icon('check')}</span><h2 id="pilot-success-title" tabindex="-1">报修已提交</h2><p>可在“我的工单”查看处理进度。</p><p class="success-id">${esc(created.id)}</p><p>${statusBadge(created.status,labels)}</p><div class="result-options">${act('查看进度','pilot-detail','primary',`data-id="${esc(created.id)}"`)}${act('继续报修','pilot-new')}</div></section>`;
     if (phase === 'describe') return describeHTML();
-    const invalid = name => fieldErrors.includes(name) ? 'aria-invalid="true" aria-describedby="pilot-form-error"' : '';
-    return `<form class="surface" id="pilot-repair-form"><div class="form-section"><div class="form-heading"><span class="service-icon">${icon('tool')}</span><div><h2>填写报修单</h2><p>核对并补充信息，下一步确认提交。</p></div></div>${provenance()}<div class="field-grid"><div class="field"><label for="pilot-device">故障设备</label><select class="input" id="pilot-device" name="device" required ${invalid('device')}><option value="" ${draft.device ? '' : 'selected'}>请选择设备类别</option>${devices.map(v => `<option ${v === draft.device ? 'selected' : ''}>${v}</option>`).join('')}</select></div><div class="field"><label for="pilot-location">寝室地点</label><input class="input" id="pilot-location" name="location" value="${esc(draft.location)}" required maxlength="60" ${invalid('location')}></div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" required minlength="4" maxlength="500" ${invalid('description')}>${esc(draft.description)}</textarea></div><div class="field full"><label for="pilot-phone">演示联系电话</label><input class="input" id="pilot-phone" name="phone" value="${esc(draft.phone)}" required pattern="1[0-9]{10}" inputmode="tel" maxlength="11" ${invalid('phone')}><small>不会发送短信或联系真实人员。</small></div></div><p class="field-message" id="pilot-form-error" role="alert">${esc(error)}</p></div><div class="form-foot"><span>你确认，才提交</span><div class="form-buttons">${act('返回描述','pilot-describe-mode','ghost',disabled())}<button class="btn primary" type="submit" ${disabled()}>核对报修信息</button></div></div></form>`;
+    const attrs = name => `aria-describedby="pilot-hint-${name}" ${fieldErrors.includes(name) ? 'aria-invalid="true"' : ''}`;
+    const hint = name => `<small id="pilot-hint-${name}" class="field-message">${esc(hints[name] || '')}</small>`;
+    return `<form class="surface" id="pilot-repair-form" aria-busy="${busy}"><div class="form-section"><div class="form-heading"><span class="service-icon">${icon('tool')}</span><div><h2 id="pilot-form-title" tabindex="-1">核对报修信息</h2><p>请核对并补充信息，确认后提交。</p></div></div>${originalText && originalContext ? `<details class="m04-original"><summary>原始描述</summary><p>${esc(originalText)}</p></details>` : ''}<fieldset class="m04-fields" ${disabled()}><div class="field-grid"><div class="field"><label for="pilot-device">故障设备</label><select class="input" id="pilot-device" name="device" required ${attrs('device')}><option value="" ${draft.device ? '' : 'selected'}>请选择设备类别</option>${devices.map(v => `<option ${v === draft.device ? 'selected' : ''}>${v}</option>`).join('')}</select>${hint('device')}</div><div class="field"><label for="pilot-location">寝室地点</label><input class="input" id="pilot-location" name="location" value="${esc(draft.location)}" required maxlength="60" ${attrs('location')}>${hint('location')}</div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" required minlength="4" maxlength="500" ${attrs('description')}>${esc(draft.description)}</textarea>${hint('description')}</div><div class="field full"><label for="pilot-phone">联系电话</label><input class="input" id="pilot-phone" name="phone" value="${esc(draft.phone)}" required pattern="1[0-9]{10}" inputmode="tel" maxlength="11" ${attrs('phone')}>${hint('phone')}</div></div></fieldset><p class="field-message" id="pilot-form-error" role="alert">${esc(error)}</p></div><div class="form-foot"><span>本地演示，不会联系真实维修人员</span><div class="form-buttons">${act('返回描述','pilot-describe-mode','ghost',disabled())}<button class="btn primary" type="submit" ${disabled()}>${busy ? '正在提交…' : '确认提交'}</button></div></div></form>`;
   }
   function toolbar() {
     return `<div class="toolbar"><label class="field m04-filter" for="pilot-filter">工单状态<select id="pilot-filter" class="input" name="status"><option value="all">全部状态</option>${Object.entries(labels).map(([id,label]) => `<option value="${id}" ${id === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="search-box">${icon('search')}<input id="pilot-search" aria-label="搜索维修工单" placeholder="搜索编号、设备或地点" value="${esc(search)}"></label>${act(loading ? '正在刷新…' : '刷新工单','pilot-refresh','secondary',loading || busy ? 'disabled' : '')}</div>`;
@@ -75,15 +72,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const filtered = records.filter(r => (statusFilter === 'all' || r.status === statusFilter) && `${r.id} ${r.device} ${r.location} ${r.description}`.toLowerCase().includes(search.toLowerCase()));
     return `<div class="m04-list-feedback">${loading ? '<p role="status">正在读取工单…</p>' : ''}${listError ? `${alert(listError)}<p class="muted">${records.length ? '下方是上次读取的工单，可能不是最新状态。' : '工单暂不可读取，请恢复连接后刷新。'}</p>` : ''}</div><div class="surface records" aria-busy="${loading}">${filtered.length ? filtered.map(r => `<button class="record-row" data-action="pilot-detail" data-id="${esc(r.id)}"><span class="service-icon">${icon('tool')}</span><span class="row-copy"><span class="row-title">${esc(r.device)} · ${esc(r.description)}</span><span class="row-subtitle">${esc(r.location)} · ${esc(r.id)}</span></span><span class="record-meta">${statusBadge(r.status,labels)}<time datetime="${esc(r.created_at)}">${esc(stamp(r.created_at))}</time></span></button>`).join('') : !loading && !listError ? emptyState('inbox',records.length ? '没有符合筛选的工单' : staffView ? '暂无维修工单' : '还没有报修工单', records.length ? '试试其他状态或搜索条件。' : staffView ? '学生提交后会出现在这里。' : '描述故障，或直接填写报修单。') : ''}</div>`;
   }
-  function aside() {
-    return `<aside class="context-aside"><h3>简单，也有边界</h3><div class="aside-item">${icon('shield')}<div><strong>你确认，才提交</strong><p>描述整理后仍可修改，确认后才创建工单。</p></div></div><div class="aside-item">${icon('tool')}<div><strong>支持寝室设施</strong><p>空调、照明、水电、网络及其他寝室故障。</p></div></div><div class="aside-item">${icon('clock')}<div><strong>进度随时可查</strong><p>工作人员受理及完成时，会留下处理记录。</p></div></div></aside>`;
-  }
   function pageHTML(staffView = false) {
     const blocked = gate(staffView ? 'staff' : 'student');
     const steps = `<div class="steps" aria-label="报修步骤">${['描述故障','核对信息','查看进度'].map((label,i) => `<span class="step ${i === (phase === 'success' ? 2 : phase === 'describe' ? 0 : 1) ? 'current' : ''}"><span>${i+1}</span><span>${label}</span></span>${i < 2 ? '<span class="step-line"></span>' : ''}`).join('')}</div>`;
     const heading = `<div class="page-heading"><div><span class="eyebrow">${staffView ? 'Staff workspace' : 'Dormitory / 02'}</span><h1>${staffView ? '维修工单' : '把故障交给我们。'}</h1><p>${staffView ? '查看待处理事务，记录每一次受理与维修。' : '描述故障，核对信息，确认后提交。'}</p></div><span class="badge">本地演示</span></div>`;
     if (blocked) return `<div class="m04-shell">${heading}${blocked}</div>`;
-    return `<div class="m04-shell">${heading}${staffView ? toolbar() + '<div id="pilot-record-list">' + listHTML(true) + '</div>' : `<div class="flow-layout"><div class="flow-main">${steps}${formHTML()}<section class="m04-my-tickets"><div class="panel-head"><div><h2>我的工单</h2><p>这里只显示你的报修记录。</p></div></div>${toolbar()}<div id="pilot-record-list">${listHTML()}</div></section></div>${aside()}</div>`}</div>`;
+    return `<div class="m04-shell">${heading}${staffView ? toolbar() + '<div id="pilot-record-list">' + listHTML(true) + '</div>' : `<div class="flow-layout"><div class="flow-main">${steps}${formHTML()}<section class="m04-my-tickets"><div class="panel-head"><div><h2>我的工单</h2><p>这里只显示你的报修记录。</p></div></div>${toolbar()}<div id="pilot-record-list">${listHTML()}</div></section></div></div>`}</div>`;
   }
   function progressHTML() {
     const blocked = gate('student');
@@ -102,7 +96,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     } catch (e) {
       if (version !== refreshVersion) return;
       if (e.status === 401) { invalidateParse(); identity = null; records = []; listError = '演示会话已失效，请打开本地演示设置。'; }
-      else listError = e.message;
+      else listError = '暂时无法加载工单，请重试。';
     } finally { if (version === refreshVersion) { loading = false; update(); } }
   }
   function showDetail(r) {
@@ -116,29 +110,34 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   async function parseOnline() {
     if (identity?.role !== 'student' || phase !== 'describe' || parsePending) return;
     const text = description.trim();
-    if (!text || [...text].length > 500) { error = '请填写故障描述，最多500字。'; update('pilot-description'); return; }
+    if (!text || [...text].length > 500) { error = text ? '故障描述最多 500 字。' : '请先描述故障。'; update('pilot-description'); return; }
     const version = revision, owner = identity.id, view = currentView(), ticket = ++parseTicket;
     const current = () => revision === version && identity?.id === owner && identity.role === 'student' && phase === 'describe' && currentView() === view;
-    parsePending = true; error = ''; parseNotice = '正在在线整理；你仍可修改描述或直接填写。'; update('pilot-description');
+    parsePending = true; error = ''; parseNotice = '正在整理…'; update('pilot-description');
     try {
       const result = await request('/api/repair-parses',{body:{text,request_version:version}});
-      if (!current() || result.request_version !== version) { parseNotice = '草稿或视图已变化，本次 AI 结果未应用。'; return; }
+      if (!current() || result.request_version !== version) return;
       if (['out_of_scope','invalid_input'].includes(result.status)) {
-        error = result.status === 'out_of_scope' ? '目前仅支持学生寝室设施，请核对地点和故障。' : '描述无法用于报修，请补充具体故障或直接填写。';
-        parseNotice = result.origin === 'online_ai' ? '在线 AI 未提取有效草稿。' : '系统输入与范围校验，未调用在线模型。'; return;
+        error = result.status === 'out_of_scope' ? '目前仅支持寝室设施报修，请修改描述后再试。' : '描述无法用于报修，请补充具体故障。';
+        parseNotice = ''; return;
       }
       if (!['ready','needs_review'].includes(result.status) || result.origin !== 'online_ai' || (result.device !== null && !devices.includes(result.device)) || !Array.isArray(result.missing_fields) || !Array.isArray(result.uncertain_fields) || [result.description,result.location].some(v => v !== null && typeof v !== 'string')) throw new Error('解析结果无效，原文已保留，请直接填写。');
-      const parsed = {device:result.device || '',location:result.location || student.dorm,description:result.description || text};
+      const parsed = {device:result.device || '',location:result.location || '',description:result.description || ''};
       draft = {...draft,...parsed};
-      sources = {...sources,device:result.device ? 'online_ai' : 'missing',location:result.location ? 'online_ai' : 'profile',description:result.description ? 'online_ai' : 'manual'};
-      for (const name of ['device','location','description']) if (result[name] && result.field_sources?.[name] === 'server_extraction') sources[name] = 'server_extraction';
-      const missing = result.missing_fields.map(n => fieldLabels[n]).filter(Boolean), uncertain = result.uncertain_fields.map(n => fieldLabels[n]).filter(Boolean);
-      parseNotice = `在线 AI 已整理（${result.model || result.provider || '在线模型'}），请核对。${missing.length ? '原文缺少：' + missing.join('、') + '。' : ''}${uncertain.length ? '需要澄清：' + uncertain.join('、') + '。' : ''}${!result.location ? '寝室地点由用户资料补全，并非 AI 提取。' : ''}`;
-      invalidateParse(); phase = 'form'; confirmed = null; requestId = null;
+      hints = {};
+      for (const name of result.missing_fields) if (['device','location','description'].includes(name)) hints[name] = name === 'device' ? '请选择故障设备。' : name === 'location' ? '请填写寝室地点。' : '请补充具体故障。';
+      for (const name of result.uncertain_fields) if (['device','location','description'].includes(name)) hints[name] = '请确认这里的信息是否正确。';
+      if (result.uncertain_fields.includes('device')) {
+        draft.device = '';
+        hints.device = '本次工单只报修一种设备，请选择本次报修的设备。';
+        hints.description = '请保留与所选设备有关的故障描述。';
+      }
+      originalText = text; originalContext = result.uncertain_fields.includes('device'); formDescriptionEdited = false; fieldErrors = [];
+      parseNotice = ''; invalidateParse(); phase = 'form';
     } catch (e) {
-      if (current()) { error = e.message; parseNotice = '在线整理未成功，原文已保留；规则模拟和普通表单仍可用。'; }
+      if (current()) { error = e.status === 401 ? '演示会话已失效，请打开本地演示设置。' : '暂时无法整理，原文已保留；你可以直接填写报修单，或点击下一步重试。'; parseNotice = ''; }
     } finally {
-      if (ticket === parseTicket) { parsePending = false; update(phase === 'form' ? 'repair-detail' : undefined); }
+      if (ticket === parseTicket) { parsePending = false; update(phase === 'form' ? (draft.device ? 'pilot-form-title' : 'pilot-device') : undefined); }
     }
   }
   async function perform(work, {settings = false, renderBusy = true} = {}) {
@@ -149,7 +148,6 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       if (settings) { settingsError = e.message; const node = root.getElementById('pilot-settings-error'); if (node) node.textContent = e.message; }
       else {
         error = e.message;
-        if (e.status === 422 && phase === 'review') { phase = 'form'; confirmed = null; requestId = null; fieldErrors = e.fields || []; }
       }
       notify(e.message,true);
     } finally { busy = false; update(); }
@@ -166,7 +164,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   root.addEventListener('input', event => {
     const target = event.target;
     if (target.id === 'pilot-description') { description = target.value; draft.description = target.value; edited('description'); }
-    if (target.closest('#pilot-repair-form') && target.name) { draft[target.name] = target.value; edited(target.name); }
+    if (target.closest('#pilot-repair-form') && target.name && !busy) { draft[target.name] = target.value; if (target.name === 'description') formDescriptionEdited = true; edited(target.name); }
     if (target.name) fieldErrors = fieldErrors.filter(name => name !== target.name);
     if (target.id === 'pilot-search') {
       search = target.value;
@@ -176,7 +174,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   });
   root.addEventListener('change', event => {
     const target = event.target;
-    if (target.closest('#pilot-repair-form') && target.name) { draft[target.name] = target.value; edited(target.name); }
+    if (target.closest('#pilot-repair-form') && target.name && !busy) { draft[target.name] = target.value; edited(target.name); }
     if (target.id === 'pilot-filter') { statusFilter = target.value; update('pilot-filter'); }
   });
   root.addEventListener('submit', async event => {
@@ -184,20 +182,41 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     if (!form.id.startsWith('pilot-')) return;
     event.preventDefault(); if (busy) return;
     if (form.id === 'pilot-describe') {
-      invalidateParse(); parseNotice = '规则模拟结果，不调用在线模型，请核对。';
       description = values(form).description;
-      const result = recognize(description);
-      if (!['repair','clarifyRepair'].includes(result.type)) { fieldError(form,'请描述寝室设备的具体故障。',['description']); return; }
-      draft = {...draft, ...(result.device ? {device:result.device} : {}), ...(result.location ? {location:result.location} : {}), description:result.description || description};
-      sources = {...sources, ...(result.device ? {device:'rule_simulation'} : {}), ...(result.location ? {location:'rule_simulation'} : {}), description:result.description ? 'rule_simulation' : 'manual'};
-      confirmed = null; requestId = null; phase = 'form'; error = ''; update('repair-detail');
+      draft.description = description;
+      await parseOnline();
     } else if (form.id === 'pilot-repair-form') {
+      if (identity?.role !== 'student' || phase !== 'form') return;
       invalidateParse();
       draft = values(form);
-      if (!devices.includes(draft.device)) { fieldError(form,'请选择设备类别。',['device']); return; }
-      if (draft.description.length < 4) { fieldError(form,'请补充至少 4 个字的故障现象。',['description']); return; }
-      if (!/^1[0-9]{10}$/.test(draft.phone)) { fieldError(form,'请填写 11 位演示手机号。',['phone']); return; }
-      confirmed = {...draft}; requestId = makeRequestId(); phase = 'review'; error = ''; fieldErrors = []; update('pilot-review-title');
+      hints = {}; fieldErrors = [];
+      if (!devices.includes(draft.device)) { hints.device = '请选择故障设备。'; fieldErrors.push('device'); }
+      if (!draft.location) { hints.location = '请填写寝室地点。'; fieldErrors.push('location'); }
+      if (draft.description.length < 4 || draft.description.length > 500) { hints.description = '请填写 4 至 500 字的具体故障。'; fieldErrors.push('description'); }
+      if (!/^1[0-9]{10}$/.test(draft.phone)) { hints.phone = '请输入有效的 11 位手机号码。'; fieldErrors.push('phone'); }
+      if (fieldErrors.length) { error = '请核对标记的字段。'; update(fieldErrors[0] === 'description' ? 'repair-detail' : 'pilot-' + fieldErrors[0]); return; }
+      // An unknown outcome must retry the same immutable snapshot, never silently create a new key.
+      if (confirmed && Object.keys(confirmed).some(name => confirmed[name] !== draft[name])) {
+        error = '上次提交结果尚未确认，请恢复原填写内容后重试，或刷新工单核对。'; update('pilot-form-title'); return;
+      }
+      confirmed ||= Object.freeze({...draft}); requestId ||= makeRequestId();
+      const snapshot = confirmed, key = requestId;
+      await perform(async () => {
+        try { created = await request('/api/repairs',{body:{...snapshot,request_id:key}}); }
+        catch (e) {
+          if (e.status === 422) {
+            confirmed = null; requestId = null; fieldErrors = (e.fields || []).filter(name => ['device','location','description','phone'].includes(name));
+            for (const name of fieldErrors) hints[name] = name === 'location' ? '请填写寝室楼栋及房间号，如 3 栋 512。' : name === 'phone' ? '请输入有效的 11 位手机号码。' : '请核对这里的信息。';
+          }
+          throw new Error(e.status === 401 ? '演示会话已失效，请打开本地演示设置。' : e.status === 409 ? '提交信息与已有记录冲突，请刷新工单核对。' : e.status === 422 ? '请核对标记的字段后重新提交。' : '暂时无法提交，已保留填写内容，请重试。');
+        }
+        // Acknowledged creation stays successful even if subsequent reads fail.
+        phase = 'success'; confirmed = null; requestId = null;
+        records = [created,...records.filter(r => r.id !== created.id)];
+        update('pilot-success-title'); notify('报修已提交，可查看工单进展。');
+        await refresh();
+      });
+      if (phase === 'form' && fieldErrors.length) focus(fieldErrors[0] === 'description' ? 'repair-detail' : 'pilot-' + fieldErrors[0]);
     } else if (form.id === 'pilot-login') {
       const data = values(form), submit = form.querySelector('button[type="submit"]');
       if (submit) submit.disabled = true;
@@ -224,11 +243,10 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const control = event.target.closest('[data-action^="pilot-"]');
     if (!control || control.disabled || busy) return;
     const action = control.dataset.action;
-    if (action === 'pilot-ai') await parseOnline();
-    else if (action === 'pilot-settings') openSettings();
+    if (action === 'pilot-settings') openSettings();
     else if (action === 'pilot-view') { closeDialog(); navigate(control.dataset.view); }
-    else if (action === 'pilot-form' || action === 'pilot-edit') { invalidateParse(); confirmed = null; requestId = null; phase = 'form'; error = ''; update('repair-detail'); }
-    else if (action === 'pilot-describe-mode') { invalidateParse(); description = draft.description; phase = 'describe'; update('pilot-description'); }
+    else if (action === 'pilot-form') { cancelParse(); phase = 'form'; error = ''; update('pilot-form-title'); }
+    else if (action === 'pilot-describe-mode') { cancelParse(); if (formDescriptionEdited) description = draft.description; phase = 'describe'; error = ''; update('pilot-description'); }
     else if (action === 'pilot-new') { resetDraft(); update('pilot-description'); }
     else if (action === 'pilot-refresh') await perform(refresh);
     else if (action === 'pilot-detail') await perform(() => detail(control.dataset.id),{renderBusy:false});
@@ -239,23 +257,13 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       else if (note) root.querySelector('.m04-dialog .dialog-content')?.insertAdjacentHTML('beforeend',`<p class="info-note">未提交的备注：${esc(note)}</p>`);
     },{renderBusy:false});
     else if (action === 'pilot-logout') await perform(async () => { invalidateParse(); await request('/api/demo/logout',{body:{}}); identity = null; records = []; closeDialog(); });
-    else if (action === 'pilot-create') await perform(async () => {
-      if (identity?.role !== 'student' || !confirmed || !requestId) throw new Error('请先确认学生会话及报修信息。');
-      created = await request('/api/repairs',{body:{...confirmed,request_id:requestId}});
-      // Acknowledged creation stays successful even if subsequent reads fail.
-      phase = 'success'; confirmed = null; requestId = null;
-      records = [created,...records.filter(r => r.id !== created.id)];
-      update('pilot-success-title'); notify('报修已提交，可查看工单进展。');
-      await refresh();
-    });
   });
   return {
     start: refresh, formHTML, pageHTML, progressHTML, openSettings,
     setDraft(data) {
-      invalidateParse(); parseNotice = '规则模拟结果，不调用在线模型，请核对。';
-      for (const name of ['device','location','description']) if (data[name] !== undefined) sources[name] = 'rule_simulation';
+      cancelParse();
       draft = {...draft,...Object.fromEntries(Object.entries(data).filter(([k,v]) => ['device','location','description'].includes(k) && v !== undefined))};
-      description = draft.description; confirmed = null; requestId = null; phase = 'form'; error = '';
+      description = draft.description; originalText = description; originalContext = false; formDescriptionEdited = false; hints = {}; phase = 'form'; error = '';
     },
     isBusy: () => busy
   };
