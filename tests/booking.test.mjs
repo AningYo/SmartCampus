@@ -21,6 +21,139 @@ function fixture(override=()=>undefined,timerOptions={}){
   const select=async()=>{await click('booking-slot',{start:slot.start_at});await click('booking-review');};
   return {ui,calls,notices,click,start,select,nodes,get dialog(){return dialog;},get renders(){return renders;}};
 }
+
+async function waitForRecordsRequest(f, minimum=1) {
+  for(let i=0;i<30&&f.calls.filter(c=>c.path==='/api/bookings'&&!c.body).length<minimum;i++)await Promise.resolve();
+  assert.ok(f.calls.filter(c=>c.path==='/api/bookings'&&!c.body).length>=minimum,'the actual records read has started');
+}
+
+test('first slow records read shows loading, never an unconfirmed empty state',async()=>{
+  let release;const pending=new Promise(resolve=>release=resolve);
+  const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?pending:undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  const starting=f.ui.start();await waitForRecordsRequest(f);
+  assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="true"/);
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  release([record]);await starting;
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录|还没有预约/);
+  assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="false"/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('only a successful empty records response displays the empty state',async()=>{
+  let release;const pending=new Promise(resolve=>release=resolve);
+  const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?pending:undefined);
+  const starting=f.start();await waitForRecordsRequest(f);
+  assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  release([]);await starting;
+  assert.match(f.ui.pageHTML(),/还没有预约/);assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录/);
+  assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="false"/);
+});
+
+test('first failed records read shows an error without pretending to be empty and retry recovers',async()=>{
+  let offline=true;
+  const f=fixture((path,options)=>{if(path==='/api/bookings'&&!options.body&&offline)throw failure(503);});
+  await f.start();
+  assert.match(f.ui.pageHTML(),/记录暂时无法加载/);assert.doesNotMatch(f.ui.pageHTML(),/还没有预约|正在加载预约记录/);
+  assert.match(f.ui.pageHTML(),/role="alert"/);assert.doesNotMatch(f.ui.pageHTML(),/private technical error/);
+  offline=false;await f.click('booking-refresh');
+  assert.match(f.ui.pageHTML(),/还没有预约/);assert.doesNotMatch(f.ui.pageHTML(),/记录暂时无法加载/);
+});
+
+test('record refresh preserves known rows during loading and failure, then replaces them on recovery',async()=>{
+  let mode='ready',rejectRead;
+  const f=fixture((path,options)=>{
+    if(path==='/api/bookings'&&!options.body){
+      if(mode==='slow')return new Promise((_,reject)=>rejectRead=reject);
+      return mode==='recovered'?[{...record,status:'cancelled'}]:[record];
+    }
+  });
+  await f.start();assert.match(f.ui.pageHTML(),/BK-demo/);
+  mode='slow';const refresh=f.click('booking-refresh');await waitForRecordsRequest(f,2);
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/正在刷新预约记录/);
+  assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  rejectRead(failure(503));await refresh;
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
+  assert.doesNotMatch(f.ui.pageHTML(),/正在刷新预约记录|还没有预约/);
+  assert.match(f.ui.pageHTML(),/data-action="booking-refresh"[^>]*>刷新预约/,'explicit retry stays available');
+  mode='recovered';await f.click('booking-refresh');
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/已取消/);
+  assert.doesNotMatch(f.ui.pageHTML(),/显示的记录可能不是最新|正在刷新预约记录/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('malformed records response preserves the last successful list and presents a recoverable read error',async()=>{
+  let malformed=false;
+  const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?(malformed?{}:[record]):undefined);
+  await f.start();malformed=true;await f.click('booking-refresh');
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
+  assert.doesNotMatch(f.ui.pageHTML(),/还没有预约|Invalid booking list/);
+});
+
+for(const outcome of ['success','failure'])test(`old-account records ${outcome} cannot alter a new account's in-flight loading state`,async()=>{
+  let read=0,resolveOld,rejectOld,resolveNew;
+  const f=fixture((path,options)=>{
+    if(path==='/api/bookings'&&!options.body){
+      read++;
+      if(read===1)return new Promise((resolve,reject)=>{resolveOld=resolve;rejectOld=reject;});
+      return new Promise(resolve=>resolveNew=resolve);
+    }
+  });
+  const old=f.start();await waitForRecordsRequest(f);
+  f.ui.setIdentity({id:'student-2',role:'student'});
+  const next=f.ui.start();await waitForRecordsRequest(f,2);
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|还没有预约/);
+  if(outcome==='success')resolveOld([record]);else rejectOld(failure(503));
+  await old;
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="true"/);
+  assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|还没有预约|记录暂时无法更新|记录暂时无法加载/);
+  assert.equal(f.notices.length,0);
+  resolveNew([]);await next;
+  assert.match(f.ui.pageHTML(),/还没有预约/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|正在加载预约记录/);
+});
+
+test('account switch clears prior rows and prior freshness error before the next read',async()=>{
+  let offline=false;
+  const f=fixture((path,options)=>{if(path==='/api/bookings'&&!options.body){if(offline)throw failure(503);return [record];}});
+  await f.start();offline=true;await f.click('booking-refresh');
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
+  f.ui.setIdentity({id:'student-2',role:'student'});
+  assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|显示的记录可能不是最新|还没有预约/);
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);
+  f.ui.setIdentity(null);assert.match(f.ui.pageHTML(),/学生账户/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|正在加载预约记录/);
+});
+
+for(const outcome of ['success','failure'])test(`superseded same-account records ${outcome} cannot clear a newer post-create read`,async()=>{
+  let read=0,resolveOld,rejectOld,resolveNew;
+  const f=fixture((path,options)=>{
+    if(path==='/api/bookings'&&!options.body){
+      read++;
+      if(read===1)return new Promise((resolve,reject)=>{resolveOld=resolve;rejectOld=reject;});
+      return new Promise(resolve=>resolveNew=resolve);
+    }
+  });
+  const first=f.start();await waitForRecordsRequest(f);
+  for(let i=0;i<10;i++)await Promise.resolve();
+  await f.select();assert.match(f.dialog,/确认预约/);
+  const creating=f.click('booking-confirm');await waitForRecordsRequest(f,2);
+  if(outcome==='success')resolveOld([{...record,id:'BK-old-snapshot'}]);else rejectOld(failure(503));
+  await first;
+  assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="true"/);assert.match(f.ui.pageHTML(),/正在加载预约记录/);
+  assert.doesNotMatch(f.ui.pageHTML(),/BK-old-snapshot|记录暂时无法更新|记录暂时无法加载/);
+  assert.equal(f.notices.filter(([,error])=>error).length,0);
+  resolveNew([record]);await creating;
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.doesNotMatch(f.ui.pageHTML(),/BK-old-snapshot|正在加载预约记录/);
+  assert.equal(f.calls.filter(c=>c.body).length,1);
+});
+
+test('resource discovery failure does not leave independent records perpetually loading',async()=>{
+  const f=fixture((path,options)=>{if(path==='/api/booking-resources')throw failure(503);if(path==='/api/bookings'&&!options.body)return [record];});
+  await f.start();
+  assert.match(f.ui.pageHTML(),/场地暂时无法加载/);assert.match(f.ui.pageHTML(),/BK-demo/);
+  assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录|还没有预约/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);
+});
 test('Beijing formatting ignores host timezone; selection/review never write',async()=>{
   assert.equal(bookingTime('2026-10-11T13:00:00Z'),'21:00');assert.match(bookingDate('2026-10-10T16:00:00Z'),/11/);
   const f=fixture();await f.start();await f.select();assert.match(f.dialog,/确认预约/);assert.match(f.dialog,/北京时间/);
