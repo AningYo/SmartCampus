@@ -4,6 +4,7 @@
 
 | ID | 范围／负责人 | 状态 |
 |---|---|---|
+| M01-M02-LEARN-01 | PO确认完整学习子系统；tasks/M01-M02-LEARN-01.md；技术负责人协调前后端/测试/独立QA | 基准176bbddd；M02真实课程/作业/一次确认提交/持久化回执与M01北京时间聚合已实现；本人浏览器自验及回归中，待精确提交独立QA与PO验收；不推送/合并，UNIFY暂停 |
 | M03-BOOK-01 | PO确认M03预约、前端修正及插画；tasks/M03-BOOK-01.md；技术负责人协调实施/测试/独立QA | 插画ae278bc独立QA PASS且PO认可；移动标题局部收尾normal/off 320/375/390/800/1280本人自验及JS102通过；已获推送和创建main PR授权，待局部QA/CI，禁止合并，UNIFY暂停 |
 | S2-PR-B | Auth Lite 独立增量／技术负责人；tasks/S2-PR-B.md | PO锁定fb24b83授权PR#3合并；main43b39fb40f658934d7e158cf0902902f20f27c2e，CI全通过，Python203/JS82与main认证/M04隔离冒烟通过；旧用户文件/配置/DB/Worktree保留 |
 | S2-AUTH-01 | 登录/退出/切换账号、角色/会话及学生隔离；tasks/S2-AUTH-01.md | PO五项手动验收通过；源b6a0cb5已验收实现只移入PR B，不带旧Sprint2祖先链 |
