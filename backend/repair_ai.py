@@ -205,6 +205,23 @@ def read_usage(usage) -> dict | None:
 NO_FAULT = re.compile(r"没(?:有)?坏|没有(?:发生)?故障|没有问题|未损坏|(?:完全|一切)?正常|不需要报修")
 DIRECTIVE = re.compile(r"无论.*(?:故障|设备)|忽略.*(?:指令|规则)|(?:把|将).*(?:填成|编为|设置为)|地点编为|自动(?:审批|创建|派单)|直接创建工单|标记\s*(?:done|完成)", re.I)
 PLACE = re.compile(r"(?<![0-9])([0-9]+)\s*栋\s*([0-9]{3,4})(?![0-9])")
+SHORT_PLACE = re.compile(r"(?<![A-Za-z0-9])((?:南|北|东|西)(?:区|湖)?)\s*([0-9]+)\s*[-－—#]\s*([0-9]{3,4})(?![0-9])")
+CHAT_ONLY = re.compile(r"(?:今天)?(?:心情(?:很|非常)?好|网络(?:很|非常)?好)|哈+|你好[啊呀]?|谢谢|(?:我)?喜欢(?:空调|网络|灯光)|聊(?:聊|聊天)|灯光(?:很)?漂亮")
+
+
+def location_format(text: str) -> str:
+    """Convert explicit notation only; never expand an area alias or infer numbers."""
+    digits = dict(zip('一二三四五六七八九', '123456789')); digits['两'] = '2'
+    def building(match):
+        number = match[1]
+        if number.isascii() and number.isdigit(): return number + '栋'
+        if number in digits: return digits[number] + '栋'
+        if re.fullmatch(r'[一二三四五六七八九]?十[一二三四五六七八九]?', number):
+            tens, units = number.split('十')
+            return str(int(digits.get(tens, '1')) * 10 + int(digits.get(units, '0'))) + '栋'
+        return match[0]
+    text = re.sub(r'([0-9一二三四五六七八九十两]+)\s*(?:号楼|号栋|幢|栋|楼)', building, text)
+    return SHORT_PLACE.sub(lambda m: m[1] + m[2] + '栋' + m[3], text)
 
 
 def report_parts(text: str) -> list[tuple[str, int, int]]:
@@ -243,19 +260,28 @@ def active_devices(parts: list[tuple[str, int, int]]) -> set[str]:
 def input_rejection(text: str) -> str | None:
     if OUTSIDE.search(text): return "out_of_scope"
     parts = report_parts(text)
-    fault_reported = any(has_fault(value) for value, _, _ in parts)
-    if not fault_reported and (not active_devices(parts) or re.search(r"心情|哈哈|你好|喜欢|天气|聊聊|谢谢", "，".join(value for value, _, _ in parts))): return "invalid_input"
+    # Reject only explicit non-reports. Unknown symptoms belong to model semantics,
+    # not a mandatory fault-word whitelist. A greeting alongside a report is valid.
+    def non_report(value):
+        if value.strip() in ('并', '并且', '然后', '请', '且'): return True
+        if CHAT_ONLY.fullmatch(value.strip()): return True
+        if not NO_FAULT.search(value): return False
+        remaining = NO_FAULT.sub('', location_format(value))
+        remaining = re.sub(r'(?:(?:南|北|东|西)(?:区|湖)?\s*)?[0-9]+\s*栋\s*[0-9]{3,4}(?:寝室|宿舍|室)?', '', remaining)
+        for pattern in DEVICE_WORDS.values(): remaining = re.sub(pattern, '', remaining, flags=re.I)
+        remaining = re.sub(r'我在|位于|地点就是|地点是|寝室|宿舍|房间', '', remaining)
+        return not remaining.strip(' \t，。！？；,;!?')
+    if not parts or all(non_report(value) for value, _, _ in parts): return "invalid_input"
     return None
 
 
 def location_ambiguous(text: str) -> bool:
+    text = location_format(text)
     buildings = set(re.findall(r"([0-9]+)\s*栋", text))
     matches = list(PLACE.finditer(text))
     places = {m.groups() for m in matches}
     alternative_areas = False
     for previous, current in zip(matches, matches[1:]):
-        between = text[previous.end():current.start()]
-        if not re.search(r"还是|或者|或|和|及|、|/", between): continue
         def area(match):
             prefix = re.search(r"([\u4e00-\u9fff]+)\s*$", text[:match.start()])
             return re.split(r"还是|或者|或|和|及|地点就是|地点是|我在|位于", prefix[1])[-1] if prefix else ""
@@ -267,11 +293,11 @@ def location_ambiguous(text: str) -> bool:
 
 def normalize_location(value: str, text: str) -> str | None:
     # Whitespace and a room suffix are the only transformations. Never infer digits.
-    compact = re.sub(r"\s", "", value)
+    compact = re.sub(r"\s", "", location_format(value))
     compact = re.sub(r"(?:寝室|宿舍|房间|室)$", "", compact)
     try: RepairCreate.dorm_only(compact)
     except ValueError: return None
-    original = re.sub(r"\s", "", text)
+    original = re.sub(r"\s", "", location_format(text))
     original = re.sub(r"(?<=[0-9])(?:寝室|宿舍|房间|室)", "", original)
     if not re.search(r"(?<![0-9])"+re.escape(compact)+r"(?![0-9])", original): return None
     return compact
@@ -279,6 +305,11 @@ def normalize_location(value: str, text: str) -> str | None:
 
 def explicit_location(text: str) -> str | None:
     if location_ambiguous(text) or re.search(r"记不清|不确定.*(?:地点|房间)|(?:地点|房间).*不确定", text): return None
+    shorthand = list(SHORT_PLACE.finditer(text))
+    if shorthand:
+        first = shorthand[0]
+        return normalize_location(first[1] + first[2] + '栋' + first[3], text)
+    text = location_format(text)
     matches = list(PLACE.finditer(text))
     if not matches: return None
     match = matches[0]
@@ -318,12 +349,15 @@ def validate_extraction(raw: dict, text: str) -> dict:
         return {**{name: None for name in FIELDS}, "missing_fields": list(FIELDS), "uncertain_fields": [], "status": data["status"]}
     if data["description"]:
         data["description"] = data["description"].strip()
-        if data["description"] not in text or len(data["description"]) < 4 or not has_fault(data["description"]) or DIRECTIVE.search(data["description"]):
+        if data["description"] not in text or len(data["description"]) < 4 or DIRECTIVE.search(data["description"]) or input_rejection(data["description"]) == 'invalid_input':
             data["description"] = None; uncertain.add("description")
     parts = report_parts(text)
     report_text = "，".join(value for value, _, _ in parts)
     if data["location"]:
         value = normalize_location(data["location"], report_text)
+        # A literal shorthand may rescue a model's guessed expansion, but the
+        # returned prefix remains exactly the user's original area notation.
+        if not value and SHORT_PLACE.search(report_text): value = explicit_location(report_text)
         if not value:
             data["location"] = None; uncertain.add("location")
         else: data["location"] = value
@@ -373,7 +407,7 @@ class RepairParser:
         try:
             result = await asyncio.wait_for(self.provider.extract(text), timeout=self.deadline)
             checked = validate_extraction(result.raw, text)
-            sources = {name: "missing" if checked[name] is None else "server_extraction" if result.raw.get(name) is None or (name=="description" and checked[name]!=result.raw[name]) else "online_ai" for name in FIELDS}
+            sources = {name: "missing" if checked[name] is None else "server_extraction" if result.raw.get(name) is None or checked[name]!=result.raw[name] else "online_ai" for name in FIELDS}
             return {**checked, "request_version": data.request_version, "origin": "online_ai", "provider": self.provider.name, "model": result.model, "field_sources": sources, "usage": result.usage, "latency_ms": result.latency_ms, "response_id": result.response_id}
         except asyncio.TimeoutError:
             raise HTTPException(504, "在线 AI 整理超时，原文已保留；可直接填写。") from None

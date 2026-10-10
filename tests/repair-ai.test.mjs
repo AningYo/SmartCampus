@@ -67,6 +67,19 @@ test('unknown device stays empty instead of other; uncertain fields require edit
   assert.match(f.ui.formHTML(),/原始描述/);assert.match(f.ui.formHTML(),/寝室有东西坏了/);
 });
 
+test('missing or uncertain extraction preserves original description for explicit user review',async()=>{
+  for(const uncertain of [false,true]){
+    const f=fixture();await f.ui.start();f.input('空调不太好一直震动，空气很差！4栋411');const pending=f.click('pilot-ai');
+    f.success({description:null,location:'4栋411',missing_fields:uncertain?[]:['description'],uncertain_fields:uncertain?['description']:[]});await pending;
+    assert.match(f.ui.formHTML(),/空调不太好一直震动，空气很差！4栋411/);assert.match(f.ui.formHTML(),/已保留你的原始描述/);
+    assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,0);
+  }
+});
+test('literal dorm abbreviation is editable and explicitly asks to verify the full location',async()=>{
+  const f=fixture();await f.ui.start();f.input('南4-203空调嗡嗡响个不停');const pending=f.click('pilot-ai');
+  f.success({location:'南4栋203',description:'嗡嗡响个不停',missing_fields:[],field_sources:{location:'server_extraction'}});await pending;
+  assert.match(f.ui.formHTML(),/name="location" value="南4栋203"/);assert.match(f.ui.formHTML(),/请核对完整寝室地点/);
+});
 test('server domain rejection is truthfully labelled and no stale version applied',async()=>{
   const f=fixture();await f.ui.start();f.input('教室空调不制冷了');const pending=f.click('pilot-ai');
   f.success({status:'out_of_scope',origin:'server_validation',model:null});await pending;

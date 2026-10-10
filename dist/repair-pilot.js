@@ -122,11 +122,13 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
         parseNotice = ''; return;
       }
       if (!['ready','needs_review'].includes(result.status) || result.origin !== 'online_ai' || (result.device !== null && !devices.includes(result.device)) || !Array.isArray(result.missing_fields) || !Array.isArray(result.uncertain_fields) || [result.description,result.location].some(v => v !== null && typeof v !== 'string')) throw new Error('解析结果无效，原文已保留，请直接填写。');
-      const parsed = {device:result.device || '',location:result.location || '',description:result.description || ''};
+      const parsed = {device:result.device || '',location:result.location || '',description:result.description || text};
       draft = {...draft,...parsed};
       hints = {};
       for (const name of result.missing_fields) if (['device','location','description'].includes(name)) hints[name] = name === 'device' ? '请选择故障设备。' : name === 'location' ? '请填写寝室地点。' : '请补充具体故障。';
       for (const name of result.uncertain_fields) if (['device','location','description'].includes(name)) hints[name] = '请确认这里的信息是否正确。';
+      if (!result.description) hints.description = '已保留你的原始描述，请核对并补充具体故障。';
+      if (result.location && /(?:南|北|东|西)\s*[0-9]+\s*[-－—#]\s*[0-9]{3,4}/.test(text)) hints.location = '已按原文简称整理，请核对完整寝室地点。';
       if (result.uncertain_fields.includes('device')) {
         draft.device = '';
         hints.device = '本次工单只报修一种设备，请选择本次报修的设备。';
