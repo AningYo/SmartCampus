@@ -112,7 +112,10 @@ dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 64px);border:
 .m04-description .form-heading p{margin-top:var(--ds-space-2);font-size:var(--ds-type-caption);color:var(--muted)}
 .m04-description .field{margin-top:var(--ds-space-6)}
 .m04-shell .m04-entry-actions{display:flex;align-items:center;gap:var(--ds-space-3);flex-wrap:wrap;margin-top:var(--ds-space-4)}
+.m04-shell .m04-entry-actions .btn.m04-manual-entry{width:auto;font-size:12px;font-weight:400;padding-inline:4px}
 .m04-shell .m04-my-tickets{margin-top:var(--ds-space-8)}
+.m04-my-tickets .m04-filter-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.m04-my-tickets .m04-filter select,.m04-my-tickets .toolbar>.search-box,.m04-my-tickets .toolbar>.btn{height:44px;min-height:44px}
 .m04-shell .m04-filter{display:flex;align-items:center;gap:var(--ds-space-2);margin:0;font-size:var(--ds-type-caption)}
 .m04-shell .m04-filter select{width:auto;min-width:128px}
 .m04-shell .search-box{flex:1;min-width:0}
