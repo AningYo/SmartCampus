@@ -82,3 +82,17 @@ test('AI failures expose no technical details; manual path and text remain witho
   assert.match(f.ui.formHTML(),/暂时无法整理/);assert.doesNotMatch(f.ui.formHTML(),/model-secret|规则模拟/);
   await f.click('pilot-form');assert.match(f.ui.formHTML(),/3栋512寝室空调漏水了/);assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,0);
 });
+
+test('a new description clears previous parse hints and original context without discarding manually edited fields',async() => {
+  let parses=0,f;f=fixture((path,options) => {
+    if(path==='/api/repair-parses') {
+      if(++parses===2) throw Error('offline');
+      return f.result(options,{device:null,description:'空调不制冷，灯也不亮',uncertain_fields:['device'],status:'needs_review'});
+    }
+  });
+  await f.ui.start();await f.next('空调不制冷，灯也不亮');
+  f.input('location','3栋513',true);await f.click('pilot-describe-mode');
+  f.input('description','寝室空调漏水了');await f.next('寝室空调漏水了');await f.click('pilot-form');
+  assert.doesNotMatch(f.ui.formHTML(),/原始描述|本次工单只报修一种设备/);
+  assert.match(f.ui.formHTML(),/寝室空调漏水了/);assert.match(f.ui.formHTML(),/name="location" value="3栋513"/);
+});

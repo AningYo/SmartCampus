@@ -163,7 +163,10 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   }
   root.addEventListener('input', event => {
     const target = event.target;
-    if (target.id === 'pilot-description') { description = target.value; draft.description = target.value; edited('description'); }
+    if (target.id === 'pilot-description') {
+      if (description !== target.value) { hints = {}; fieldErrors = []; originalContext = false; }
+      description = target.value; draft.description = target.value; edited('description');
+    }
     if (target.closest('#pilot-repair-form') && target.name && !busy) { draft[target.name] = target.value; if (target.name === 'description') formDescriptionEdited = true; edited(target.name); }
     if (target.name) fieldErrors = fieldErrors.filter(name => name !== target.name);
     if (target.id === 'pilot-search') {
