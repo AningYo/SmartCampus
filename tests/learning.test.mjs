@@ -155,6 +155,22 @@ test('failed initial reads report retry instead of an endless loading claim; ref
   resolves[0]([{...course,name:'迟到旧课程'}]);await first;assert.match(f.ui.pageHTML(),/最新课程/);assert.doesNotMatch(f.ui.pageHTML(),/迟到旧课程/);
 });
 
+test('a failed confirmation supersedes a slow read without permanently locking refresh',async()=>{
+  for(const status of [0,422,409]){
+    let slow=false,resolve;
+    const f=fixture(path=>{
+      if(slow&&path==='/api/learning/courses')return new Promise(r=>resolve=r);
+      if(path.endsWith('/submissions'))throw failure(status);
+      if(path.endsWith('/submission'))return null;
+    });
+    await f.start();slow=true;const refresh=f.ui.start();await f.ui.openAssignment(assignment.id);await f.ui.confirm('保留失败提交');
+    assert.equal(f.ui.isBusy(),false);assert.doesNotMatch(f.ui.pageHTML(),/aria-disabled="true"|aria-busy="true"/);
+    assert.match(f.dialog,/保留失败提交/);if(status===0)assert.match(f.dialog,/重试原提交/);
+    slow=false;resolve([course]);await refresh;
+    const before=f.calls.length;await f.click('learn-refresh');assert.equal(f.calls.length,before+3,'explicit refresh becomes usable again');
+  }
+});
+
 test('actual M04 identity refresh also clears learning receipts on another-tab account changes',async()=>{
   const f=fixture();await f.start();await f.ui.openAssignment(assignment.id);await f.ui.confirm('私有答案');
   const source=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');

@@ -112,7 +112,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
       if(detail.overdue){detailError='作业已截止，无法提交。';display(detailHTML());return;}
       snapshot=Object.freeze({request_id:makeRequestId(),text:cleaned});pending.set(id,snapshot);
     }
-    busy=true;detailError='';loadVersion++;display(detailHTML());
+    busy=true;detailError='';loadVersion++;loading=false;display(detailHTML());update();
     try {
       const receipt=await request('/api/learning/assignments/'+encodeURIComponent(id)+'/submissions',{body:snapshot});
       if(token!==epoch)return;
