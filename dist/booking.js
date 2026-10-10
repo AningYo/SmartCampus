@@ -27,9 +27,11 @@ export function patchBookingNode(current, next) {
 // Selection is not a write. Only the confirmation control sends an immutable,
 // per-account request; uncertain failures retain it until the same key is retried.
 export function createBookingUI({root=globalThis.document,request=pilotRequest,render,notify,openDialog,closeDialog,
-  onUnauthorized=()=>{},makeRequestId=()=>globalThis.crypto.randomUUID(),now=()=>Date.now()}) {
+  onUnauthorized=()=>{},makeRequestId=()=>globalThis.crypto.randomUUID(),now=()=>Date.now(),schedule=globalThis.setTimeout,cancelScheduled=globalThis.clearTimeout}) {
   let actor=null,epoch=0,selectionVersion=0,recordVersion=0,resources=[],records=[],resourceId='',date='',days=[],slots=[];
   let loading=false,slotsLoading=false,busy=false,loaded=false,error='',listError='',slotError='',selected=null,snapshot=null,success=null;
+  let queryFeedback=false,feedbackTimer=null;
+  const cancelFeedback = () => {if(feedbackTimer!==null)cancelScheduled(feedbackTimer);feedbackTimer=null;};
   const update = () => {
     const mounted=root.querySelector('.booking-shell');
     if(!mounted || !root.createElement)return;
@@ -43,6 +45,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   function setIdentity(next) {
     if (actor?.id === next?.id && actor?.role === next?.role) return;
     actor=next; epoch++; selectionVersion++;recordVersion++;
+    cancelFeedback();queryFeedback=false;
     resources=[];records=[];slots=[];days=[];resourceId='';date='';selected=null;snapshot=null;success=null;
     loading=false;slotsLoading=false;busy=false;loaded=false;error='';listError='';slotError='';
   }
@@ -55,7 +58,11 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     if(!resourceId || actor?.role!=='student') return;
     const token=epoch,version=++selectionVersion,requestedDate=date,requestedResource=resourceId;
     if(!snapshot)selected=null;
+    cancelFeedback();
     slotsLoading=true;slotError='';update();
+    // Fast availability requests should not flash a one-frame status message.
+    // The slot guard stays immediate; a slow query still receives visible feedback.
+    feedbackTimer=schedule(()=>{if(token===epoch&&version===selectionVersion&&slotsLoading){feedbackTimer=null;queryFeedback=true;update();}},250);
     try {
       const result=await request(`/api/booking-resources/${encodeURIComponent(requestedResource)}/slots${requestedDate?'?date='+encodeURIComponent(requestedDate):''}`);
       if(token!==epoch||version!==selectionVersion) return;
@@ -65,7 +72,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     } catch(e) {
       if(token!==epoch||version!==selectionVersion) return;
       slotError='时段暂时无法加载，请重试。';failure(e,token,slotError);
-    } finally {if(token===epoch&&version===selectionVersion){slotsLoading=false;update();}}
+    } finally {if(token===epoch&&version===selectionVersion){cancelFeedback();queryFeedback=false;slotsLoading=false;update();}}
   }
   async function refreshRecords() {
     const token=epoch,version=++recordVersion;
@@ -103,7 +110,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     const queryBlocked=loading||slotsLoading||!!slotError||!!error;
     const shownResources=resources.length?resources:[{id:'',name:'正在加载场地…',kind:'badminton'},{id:'',name:'正在加载场地…',kind:'discussion'}];
     const shownDays=days.length?days:Array(7).fill('');
-    const message=error||slotError||(slotsLoading?'正在查询可用时段…':!loaded?'正在加载场地…':'');
+    const message=error||slotError||(slotsLoading&&queryFeedback?'正在查询可用时段…':!loaded?'正在加载场地…':'');
     const displayedSlots=Array.from({length:14},(_,i)=>{
       const start=date?new Date(Date.parse(date+'T00:00:00+08:00')+(i+8)*3600000).toISOString():'';
       const value=slots.find(s=>Date.parse(s.start_at)===Date.parse(start));
