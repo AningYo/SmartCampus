@@ -16,7 +16,9 @@
 
 免费故障浏览器：慢解析关闭后迟到响应不恢复卡片且新输入保留；已提交响应丢失显示结果未知，原预约重试仅一条对应记录；刷新读取失败保留此前预约与成功回执，并明确可能不是最新。故障辅助与真实线上解析分别记录，不混算在线质量。
 
-截图在忽略 `backend/.runtime/verification/`，采用合成资料：`root-repair-receipt.png`、`root-material-receipt.png`、`root-assignment-receipt.png`、`root-progress-cancelled.png`、`root-fault-unknown-booking-final.png`、`root-read-failure-retains-receipt.png`。响应式/键盘/动效和独立QA结果继续补记。
+截图在忽略 `backend/.runtime/verification/`，采用合成资料：`root-repair-receipt.png`、`root-material-receipt.png`、`root-assignment-receipt.png`、`root-progress-cancelled.png`、`root-fault-unknown-booking-final.png`、`root-read-failure-retains-receipt.png`。
+
+负责人已实际检查375/800/1280正常与关闭动效：首页无横向溢出，手机资料卡原图主体完整；Ctrl+K聚焦需求、Enter切换推荐后仍聚焦原按钮，关闭卡片恢复需求焦点。正常箭头wrapper有transform位移，关闭动效不位移。五路由home/learning/admin/materials/progress的导航每个链接xy/宽高相同；1280首页标题36px、表单圆角24px/文字rgb(23,36,31)，375表单20px，沿用基准CSS。保存 `root-nav-computed.json` 和六张 `root-home-{375,800,1280}-{motion,off}.png`，及手机资料截图；viewport已reset。三服务二级入口及明确返回实际检查，原学习页已提交列表读取真实持久化记录。独立QA另行补记，不将上述操作冒称QA操作。
 
 ## 自动验证与评测
 
