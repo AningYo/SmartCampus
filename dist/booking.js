@@ -30,7 +30,7 @@ export function patchBookingNode(current, next) {
 export function createBookingUI({root=globalThis.document,request=pilotRequest,render,notify,openDialog,closeDialog,
   onUnauthorized=()=>{},makeRequestId=()=>globalThis.crypto.randomUUID(),now=()=>Date.now(),schedule=globalThis.setTimeout,cancelScheduled=globalThis.clearTimeout}) {
   let actor=null,epoch=0,selectionVersion=0,recordVersion=0,resources=[],records=[],resourceId='',date='',days=[],slots=[];
-  let loading=false,slotsLoading=false,busy=false,loaded=false,error='',listError='',slotError='',selected=null,snapshot=null,success=null;
+  let loading=false,slotsLoading=false,recordsLoading=false,recordsLoaded=false,busy=false,loaded=false,error='',listError='',slotError='',selected=null,snapshot=null,success=null;
   let queryFeedback=false,feedbackTimer=null;
   const cancelFeedback = () => {if(feedbackTimer!==null)cancelScheduled(feedbackTimer);feedbackTimer=null;};
   const update = () => {
@@ -48,7 +48,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     actor=next; epoch++; selectionVersion++;recordVersion++;
     cancelFeedback();queryFeedback=false;
     resources=[];records=[];slots=[];days=[];resourceId='';date='';selected=null;snapshot=null;success=null;
-    loading=false;slotsLoading=false;busy=false;loaded=false;error='';listError='';slotError='';
+    loading=false;slotsLoading=false;recordsLoading=false;recordsLoaded=false;busy=false;loaded=false;error='';listError='';slotError='';
   }
   function failure(e, token, message) {
     if (token!==epoch) return;
@@ -77,9 +77,16 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   }
   async function refreshRecords() {
     const token=epoch,version=++recordVersion;
-    try {const result=await request('/api/bookings');if(token===epoch&&version===recordVersion){records=result;listError='';}}
-    catch(e){if(token===epoch&&version===recordVersion){listError='预约记录暂时无法更新，请刷新重试。';failure(e,token,listError);}}
-    if(token===epoch)update();
+    recordsLoading=true;listError='';update();
+    try {
+      const result=await request('/api/bookings');
+      if(token!==epoch||version!==recordVersion)return;
+      if(!Array.isArray(result))throw new Error('Invalid booking list');
+      records=result;recordsLoaded=true;
+    } catch(e){if(token===epoch&&version===recordVersion){
+      listError=recordsLoaded?'预约记录暂时无法更新，显示的记录可能不是最新，请刷新重试。':'预约记录暂时无法加载，请刷新重试。';
+      failure(e,token,listError);
+    }} finally {if(token===epoch&&version===recordVersion){recordsLoading=false;update();}}
   }
   async function start() {
     if(actor?.role!=='student'||loading||busy) return;
@@ -97,7 +104,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     finally {if(token===epoch){loading=false;update();}}
     // Resource discovery must not keep a newer availability response blocked
     // by an obsolete slot request or a slow independent booking list request.
-    if(ready&&token===epoch)await Promise.all([loadSlots(),refreshRecords()]);
+    if(token===epoch)await Promise.all([ready?loadSlots():Promise.resolve(),refreshRecords()]);
   }
   function confirmationHTML() {
     const value=snapshot||{resource_id:resourceId,...selected};
@@ -125,8 +132,12 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
       <div class="booking-query-status"><p role="${error||slotError?'alert':'status'}">${esc(message)}</p>${button(error?'重试加载':'重新查询',error?'booking-refresh':'booking-slots','secondary',error||slotError?'':'hidden')}</div>
       <div class="booking-slots" aria-label="可用时段" aria-busy="${slotsLoading}">${displayedSlots.map(s=>{const past=s.past||!!s.start_at&&Date.parse(s.start_at)<=now();const text=queryBlocked?'待查询':!s.start_at?'待查询':past?'已开始':s.available?'可预约':'已被预约';const label=s.start_at?range(s):`${String(s.hour).padStart(2,'0')}:00–${String(s.hour+1).padStart(2,'0')}:00`;return `<button class="booking-slot ${selected?.start_at===s.start_at?'selected':''}" data-action="booking-slot" data-start="${esc(s.start_at)}" aria-pressed="${selected?.start_at===s.start_at}" aria-label="${esc(label)} ${text}" ${blocked||queryBlocked||past||!s.available?'disabled':''}><strong>${esc(label)}</strong><small>${text}</small></button>`;}).join('')}</div>
       <div class="booking-selection-foot"><p>${snapshot?'上次提交结果尚未确认，请用原请求重试。':selected?`已选 ${esc(bookingDate(selected.start_at))} ${esc(range(selected))}`:'选择一个可用时段，再核对预约。'}</p>${button(snapshot?'重试原预约':'核对预约',snapshot?'booking-confirm':'booking-review','primary',busy||(!selected&&!snapshot)||(!snapshot&&queryBlocked)?'disabled':'')}</div>`;
-    const mine=listError?`<p class="field-message" role="alert">${esc(listError)}</p>`:!records.length?emptyState('clock','还没有预约','选一个喜欢的空间，为计划留好时间。'): `<div class="surface booking-records">${records.map(r=>`<article class="booking-record"><div><h3>${esc(r.resource_name)}</h3><p>${esc(bookingDate(r.start_at))} · ${esc(range(r))}（北京时间）</p><small>${esc(r.id)}</small></div><div class="booking-record-actions">${statusBadge(r.status,labels)}${r.status==='confirmed'&&Date.parse(r.start_at)>now()?button('取消预约','booking-cancel','secondary',`data-id="${esc(r.id)}" ${busy?'disabled':''}`):''}</div></article>`).join('')}</div>`;
-    return `<div class="booking-shell"><div class="page-heading"><div class="booking-intro-copy"><span class="eyebrow">Campus spaces / 03</span><h1><span>给计划，</span><span>留一片空间。</span></h1><p>运动、讨论，为你的校园日常留好时间。</p></div></div><div class="booking-receipt" ${success?'':'hidden'}>${result}</div><section class="surface booking-selection" aria-label="选择预约时段" aria-busy="${loading||slotsLoading||busy}">${selection}</section><section class="booking-my" id="booking-my"><div class="panel-head"><h2 tabindex="-1">我的预约</h2>${button('刷新预约','booking-refresh','secondary',loading||busy?'disabled':'')}</div><div class="booking-my-content">${mine}</div></section></div>`;
+    const listPending=recordsLoading||(!recordsLoaded&&!listError);
+    const listMessage=listError||(listPending?(recordsLoaded?'正在刷新预约记录…':'正在加载预约记录…'):'');
+    // A failed read must not erase the last successful records. An initial empty
+    // array is meaningful only after the server actually returned it successfully.
+    const mine=records.length?`<div class="surface booking-records">${records.map(r=>`<article class="booking-record"><div><h3>${esc(r.resource_name)}</h3><p>${esc(bookingDate(r.start_at))} · ${esc(range(r))}（北京时间）</p><small>${esc(r.id)}</small></div><div class="booking-record-actions">${statusBadge(r.status,labels)}${r.status==='confirmed'&&Date.parse(r.start_at)>now()?button('取消预约','booking-cancel','secondary',`data-id="${esc(r.id)}" ${busy?'disabled':''}`):''}</div></article>`).join('')}</div>`:recordsLoaded&&!listPending&&!listError?emptyState('clock','还没有预约','选一个喜欢的空间，为计划留好时间。'):'';
+    return `<div class="booking-shell"><div class="page-heading"><div class="booking-intro-copy"><span class="eyebrow">Campus spaces / 03</span><h1><span>给计划，</span><span>留一片空间。</span></h1><p>运动、讨论，为你的校园日常留好时间。</p></div></div><div class="booking-receipt" ${success?'':'hidden'}>${result}</div><section class="surface booking-selection" aria-label="选择预约时段" aria-busy="${loading||slotsLoading||busy}">${selection}</section><section class="booking-my" id="booking-my"><div class="panel-head"><h2 tabindex="-1">我的预约</h2>${button('刷新预约','booking-refresh','secondary',loading||busy||recordsLoading?'disabled':'')}</div><div class="booking-my-content" aria-busy="${listPending}"><div class="booking-list-status" ${listMessage?'':'hidden'}><p class="${listError?'field-message':''}" role="${listError?'alert':'status'}">${esc(listMessage)}</p></div>${mine}</div></section></div>`;
   }
   async function confirm(control) {
     if(busy||actor?.role!=='student'||(!selected&&!snapshot)||(!snapshot&&(loading||slotsLoading||slotError||error)))return;
