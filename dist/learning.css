@@ -51,6 +51,11 @@
 .learning-dialog .learn-course-sessions {margin-top:24px;border-top:1px solid var(--ds-border);}
 .learning-dialog .learn-course-sessions summary {padding:16px 0;cursor:pointer;min-height:44px;font-weight:550;}
 .learning-live-shell [aria-disabled="true"] {opacity:.6;cursor:wait;}
+.learning-home .learn-home-section + .learn-home-section {margin-top:var(--ds-space-6);padding-top:var(--ds-space-6);border-top:1px solid var(--ds-border);}
+.learning-home .learn-home-section h3 {font-size:17px;margin:0 0 var(--ds-space-3);}
+.learning-home .learn-home-section .panel-head {margin-bottom:var(--ds-space-3);gap:12px;flex-wrap:wrap;}
+.learning-home .learn-home-section .tabs {margin:0;}
+.learning-home .learn-home-section>p {color:var(--ds-text-secondary);font-size:13px;}
 @media(max-width:800px){.learning-live-shell .learn-schedule-grid,.learning-live-shell .learn-content-grid {grid-template-columns:1fr;gap:var(--ds-space-6);}.learning-live-shell .learn-next {border-left:0;border-top:1px solid var(--ds-border);padding:var(--ds-space-6) 0 0;}}
 @media(max-width:540px){.learning-live-shell .learn-schedule>.panel-head {flex-wrap:wrap;}.learning-live-shell .learn-schedule-controls {width:100%;justify-content:space-between;}.learning-live-shell .learn-illustration {flex-basis:84px;width:84px;height:54px;}.learning-live-shell .learn-intro h1 {text-wrap:balance;}}
 @media(max-width:540px){.learning-live-shell .page-heading {align-items:flex-start;}.learning-live-shell .learn-row-status,.learning-dialog .learn-row-status {flex-direction:column;gap:4px;align-items:flex-end;}.learning-live-shell .learn-row-status .icon,.learning-dialog .learn-row-status .icon {display:none;}.learning-live-shell .learn-symbol,.learning-dialog .learn-symbol {flex-basis:30px;height:30px;}.learning-dialog .detail-meta {grid-template-columns:1fr;}.learning-dialog .learn-submit-actions {align-items:stretch;flex-direction:column;}.learning-dialog .learn-submit-actions .btn {width:100%;}.learning-live-shell .learn-schedule {margin-bottom:var(--ds-space-6);}}

@@ -28,12 +28,14 @@ function patch(before,after) {
 
 export function createAdministrationUI({root=globalThis.document,request=pilotRequest,notify=()=>{},
   openDialog=()=>{},closeDialog=()=>{},navigate=()=>{},onUnauthorized=()=>{},
+  onHomeUpdate=()=>{},onHomeChange=()=>{},
   makeRequestId=()=>globalThis.crypto.randomUUID()}={}) {
   let identity=null,owner=null,epoch=0,readVersion=0,parseVersion=0,detailVersion=0;
   let records=[],loaded=false,loading=false,listError='',filter='all',search='';
   let draft=null,returned=null,success=null,formError='',fieldErrors={},busy=false,snapshot=null;
   let original='',parseLoading=false,parseError='',matchResult=null;
   let detail=null,detailId=null,detailError='',detailLoading=false,reviewNote='',reviewBlocked=false;
+  let atHome=false,homeText='',incomingText='';
   const node=id=>root.getElementById?.(id)||root.querySelector?.(`#${id}`);
   const student=()=>identity?.role==='student';
   function updateRegion(selector,html) {
@@ -42,6 +44,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     const next=container.querySelector(selector);if(next)patch(current,next);
   }
   function update() {
+    if(atHome) { updateRegion('#adm-home',homeHTML()); onHomeUpdate(); }
     updateRegion('#adm-workspace',workspaceHTML());
     updateRegion('#adm-list-content',listContentHTML());
     const input=node('adm-original');if(input&&input.value!==original&&root.activeElement!==input)input.value=original;
@@ -61,7 +64,28 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     records=[];loaded=false;loading=false;listError='';draft=null;returned=null;success=null;
     snapshot=null;busy=false;formError='';fieldErrors={};original='';parseError='';parseLoading=false;matchResult=null;
     detail=null;detailId=null;detailError='';detailLoading=false;reviewNote='';reviewBlocked=false;filter='all';search='';
+    homeText='';incomingText='';
     update();
+  }
+  function homeHTML() {
+    if(!student())return '<div id="adm-home" class="administration-shell"><p>请使用学生账户登录后办理材料。</p></div>';
+    const conflict=incomingText?`<section class="surface panel-pad"><h3>已有材料申请待核对</h3><p>${esc(incomingText)}</p><div class="adm-choice-actions">${button('继续当前办理','adm-home-keep')}${button('使用新需求','adm-home-replace','secondary',busy||snapshot?'disabled':'')}</div>${snapshot?'<p>上次提交结果尚未确认，请先重试原申请。</p>':''}</section>`:'';
+    const choices=!draft&&!success&&(!matchResult||['out_of_scope','invalid_input'].includes(matchResult.status))?`<div class="adm-choice-actions">${Object.entries(administrationMaterials).map(([id,title])=>button(esc(title),'adm-choose','secondary',`data-service="${id}" ${busy||snapshot?'disabled':''}`)).join('')}</div>`:'';
+    return `<div id="adm-home" class="administration-shell adm-home-card">${conflict}${matchResultHTML()}${choices}${formHTML()}${parseError||(!draft&&!success&&original&&!parseLoading)?matchHTML(false):''}${listError?'<p class="field-message" role="alert">记录更新失败，已显示的提交结果仍然有效。</p>':''}</div>`;
+  }
+  async function openHome({text='',id,mode}={}) {
+    atHome=true;
+    if(!student()){update();return;}
+    if(id&&mode==='detail'){await openDetail(id);return;}
+    text=text.trim();
+    if(!text||text===homeText){update();return;}
+    if(busy||snapshot||draft||(original&&!success)){incomingText=text;update();return;}
+    homeText=text;success=null;update();await match(text);
+  }
+  function leaveHome(){syncFields();atHome=false;parseVersion++;parseLoading=false;readVersion++;loading=false;detailVersion++;detailLoading=false;incomingText='';}
+  function cancelHomeParsing(){
+    if(!atHome||!parseLoading)return;
+    parseVersion++;parseLoading=false;parseError='整理已取消，原文已保留，可重试或直接选择材料。';update();
   }
   async function start() {
     if(!identity)return;
@@ -118,9 +142,9 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     }
     return `<div id="adm-match-result" class="administration-shell adm-match-result" aria-live="polite">${content}${original&&content&&!parseLoading?`<details class="adm-original"><summary>原始描述</summary><p>${esc(original)}</p></details>`:''}</div>`;
   }
-  function matchHTML() {
+  function matchHTML(includeResult=true) {
     if(!student())return '';
-    return `<div class="administration-shell"><form id="adm-match-form" class="surface adm-match-form"><label for="adm-original">描述所需材料或办事用途</label><div class="adm-match-controls"><input id="adm-original" class="input" name="text" maxlength="500" placeholder="例如：实习需要一份在读证明" value="${esc(original)}" ${snapshot||busy?'readonly':''}><button class="btn secondary" id="adm-match-button" type="submit" ${parseLoading||snapshot||busy?'disabled':''}>${parseLoading?'正在整理…':'匹配材料'}</button></div><small>只整理材料需求，申请仍由你核对确认。</small></form>${matchResultHTML()}</div>`;
+    return `<div class="administration-shell"><form id="adm-match-form" class="surface adm-match-form"><label for="adm-original">描述所需材料或办事用途</label><div class="adm-match-controls"><input id="adm-original" class="input" name="text" maxlength="500" placeholder="例如：实习需要一份在读证明" value="${esc(original)}" ${snapshot||busy?'readonly':''}><button class="btn secondary" id="adm-match-button" type="submit" ${parseLoading||snapshot||busy?'disabled':''}>${parseLoading?'正在整理…':'匹配材料'}</button></div><small>只整理材料需求，申请仍由你核对确认。</small></form>${includeResult?matchResultHTML():''}</div>`;
   }
   function hint(field) {
     if(fieldErrors[field])return fieldErrors[field];
@@ -195,6 +219,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       const record=await request(snapshot.path,{body:{...snapshot.body}});
       if(token!==epoch)return;
       success=record;snapshot=null;draft=null;returned=null;busy=false;formError='';matchResult=null;update();
+      if(atHome)onHomeChange();
       notify('材料申请已提交，等待人工审核。');await start();
       if(token===epoch&&listError)notify('申请已提交，列表更新失败，请稍后查看。');
     } catch(error) {
@@ -230,7 +255,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     // One task also lets an already queued hashchange mount #admin when the
     // original detail was opened from My Transactions rather than the catalog.
     if(closing)dialog.addEventListener('close',()=>setTimeout(focus,0),{once:true});
-    closeDialog();detailId=null;detailVersion++;navigate('admin');update();
+    closeDialog();detailId=null;detailVersion++;if(!atHome)navigate('materials');update();
     if(!closing)focus();
   }
   root.addEventListener?.('submit',event=>{
@@ -249,7 +274,9 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   root.addEventListener?.('click',async event=>{
     const target=event.target.closest?.('[data-action]');if(!target||target.disabled)return;
     const {action}=target.dataset;if(!action?.startsWith('adm-'))return;
-    if(action==='adm-refresh')await start();
+    if(action==='adm-home-keep'){homeText=incomingText;incomingText='';update();}
+    else if(action==='adm-home-replace'&&!busy&&!snapshot){const text=incomingText;incomingText='';draft=null;returned=null;success=null;original='';matchResult=null;homeText=text;await match(text);}
+    else if(action==='adm-refresh')await start();
     else if(action==='adm-filter'){filter=target.dataset.value;root.querySelectorAll?.('[data-action="adm-filter"]').forEach(b=>{b.classList.toggle('active',b===target);b.setAttribute('aria-pressed',String(b===target));});update();}
     else if(action==='adm-choose')choose(target.dataset.service||target.dataset.id,{language:matchResult?matchResult.language??null:'中文',purpose:matchResult?.purpose||''});
     else if(action==='adm-detail')await openDetail(target.dataset.id);
@@ -257,10 +284,10 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     else if(action==='adm-review')await review(target.dataset.status);
     else if(action==='adm-resubmit'&&student()&&detail?.status==='returned'&&!busy&&!detailLoading&&!snapshot){returned=detail;draft={material:detail.material,language:detail.language,purpose:detail.purpose};success=null;fieldErrors={};formError='';parseVersion++;returnToEditableApplication();}
     else if(action==='adm-discard'&&!busy&&!snapshot){draft=null;returned=null;matchResult=null;parseVersion++;parseLoading=false;update();}
-    else if(action==='adm-new'&&!busy&&!snapshot){success=null;draft=null;returned=null;update();}
+    else if(action==='adm-new'&&!busy&&!snapshot){success=null;draft=null;returned=null;original='';homeText='';incomingText='';matchResult=null;update();}
     else if(action==='adm-show-records'){await start();node('adm-list-content')?.scrollIntoView?.({block:'nearest'});}
   });
   return {setIdentity,start,formHTML,listHTML,choose,match,matchHTML,openDetail,detailHTML,
-    workspaceHTML,
-    isBusy:()=>busy||!!snapshot,submit:submitApplication};
+    workspaceHTML,homeHTML,openHome,leaveHome,cancelHomeParsing,homeActive:()=>atHome,
+    isBusy:()=>busy||!!snapshot,hasPending:()=>!!snapshot,submit:submitApplication};
 }

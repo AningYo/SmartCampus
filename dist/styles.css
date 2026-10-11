@@ -8,7 +8,7 @@
 @import url("./administration.css");
 @import url("./unify.css");
 *{box-sizing:border-box} [hidden]{display:none!important}
-html{scroll-behavior:smooth} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scrollbar-gutter:stable} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff);}
 /* Homepage exploration only: opaque business pages retain their existing palette. */
 body[data-page="home"],body[data-page="learning"]{--text:var(--ds-text);--muted:var(--ds-text-secondary);--border:var(--ds-border);--bg:var(--ds-background);--primary-soft:var(--ds-brand-soft)}
@@ -19,7 +19,8 @@ body[data-home-look="b"] .sky-cloud{opacity:var(--ds-sky-b-opacity)}
 .sky-grain i:nth-child(1){left:16%;top:38%}.sky-grain i:nth-child(2){left:78%;top:25%;width:4px;height:4px}.sky-grain i:nth-child(3){left:87%;top:61%}.sky-grain i:nth-child(4){left:26%;top:53%;width:3px;height:3px}
 button,input,select,textarea{font:inherit;color:inherit}button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}a{color:inherit;text-decoration:none}button{border:0;background:none}img,svg{display:block}svg.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-svg.icon.pixel-spark{fill:currentColor;stroke:none;shape-rendering:crispEdges}
+svg.icon.pixel-spark,svg.icon.pixel-icon{fill:currentColor;stroke:none;shape-rendering:crispEdges}
+.profile-button svg.icon{width:12px;height:12px}
 .ai-badge svg.pixel-spark{width:14px;height:14px}
 .ai-badge,.success-mark{position:relative}
 .pixel-feedback{position:absolute;left:13px;top:50%;pointer-events:none;width:0;height:0;z-index:1}
@@ -108,7 +109,7 @@ dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 64px);border:
 /* First migration sample only. Home and all other routes keep their layouts. */
 /* S1-UI-01: only the API repair shell and its dialog use these rules. */
 /* PO annotation: shared native selects only; preserve existing values and events. */
-select.input{appearance:none;border-color:var(--ds-border);border-radius:var(--ds-radius-control);background-color:var(--ds-surface);color:var(--ds-text);padding-inline:12px 40px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2366746e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
+select.input{--pixel-select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 8h2v2h2v2h2v2h4v-2h2v-2h2V8h2v4h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4Z'/%3E%3C/svg%3E");--pixel-select-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M2 12h2v2h2v2h2v-2h2v-2h2v-2h2V8h2V6h2V4h4v4h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2H6v-2H4v-2H2Z'/%3E%3C/svg%3E");appearance:none;border-color:var(--ds-border);border-radius:var(--ds-radius-control);background-color:var(--ds-surface);color:var(--ds-text);padding-inline:12px 40px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 8h2v2h2v2h2v2h4v-2h2v-2h2V8h2v4h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4Z' fill='%2366746e'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
 select.input:not(:disabled):not([aria-invalid="true"]):hover{border-color:var(--ds-brand-primary)}
 select.input:focus-visible{outline:3px solid var(--ds-brand-primary);outline-offset:3px}
 select.input:required:invalid:not([aria-invalid="true"]){color:var(--ds-text-secondary)}
@@ -116,14 +117,14 @@ select.input:disabled{background-color:var(--ds-background);cursor:not-allowed;o
 @supports (appearance:base-select) and selector(::picker(select)) {
   select.input,select.input::picker(select){appearance:base-select}
   select.input{display:flex;align-items:center;gap:var(--ds-space-3);background-image:none;padding-inline:12px}
-  select.input::picker-icon{content:"";width:7px;height:7px;border-right:1.5px solid var(--ds-text-secondary);border-bottom:1.5px solid var(--ds-text-secondary);transform:rotate(45deg);margin-inline-start:auto;transition:transform var(--ds-duration-hover)}
-  select.input:open::picker-icon{transform:rotate(225deg)}
+  select.input::picker-icon{content:"";width:16px;height:16px;background:currentColor;mask:var(--pixel-select-arrow) center/contain no-repeat;margin-inline-start:auto}
+  select.input:open::picker-icon{transform:rotate(180deg)}
   select.input::picker(select){padding:6px;margin-block:8px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-surface);background:var(--ds-surface);box-shadow:var(--ds-shadow-floating);max-height:min(320px,50dvh);overflow-y:auto}
   select.input option{display:flex;align-items:center;gap:var(--ds-space-3);min-height:44px;padding:10px 12px;border-radius:8px;font:inherit;color:var(--ds-text);cursor:pointer}
   select.input option:not(:disabled):hover,select.input option:focus-visible{background:var(--ds-background)}
   select.input option:checked{background:var(--ds-brand-soft);color:var(--ds-brand-primary);font-weight:550}
   select.input option[value=""]:checked{background:var(--ds-background);color:var(--ds-text-secondary);font-weight:400}
-  select.input option::checkmark{content:"✓";order:1;margin-inline-start:auto;color:var(--ds-brand-primary)}
+  select.input option::checkmark{content:"";width:16px;height:16px;order:1;margin-inline-start:auto;background:currentColor;mask:var(--pixel-select-check) center/contain no-repeat;color:var(--ds-brand-primary)}
   select.input option:disabled{color:var(--ds-text-secondary);cursor:not-allowed}
   @media(prefers-reduced-motion:reduce){select.input::picker-icon{transition:none}}
 }

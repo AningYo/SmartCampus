@@ -6,3 +6,29 @@
 .unify-repair-handoff { padding:20px; margin-bottom:20px; }
 .unify-repair-handoff h2 { font-size:18px; }
 .unify-repair-handoff .unify-original { white-space:pre-wrap; overflow-wrap:anywhere; }
+
+/* One stable entry card hosts the original controllers. No global recoloring. */
+.home-card{padding:24px;overflow-wrap:anywhere}
+.home-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home-card-status{min-height:24px;color:var(--muted);font-size:13px;margin:8px 0}
+.home-card #home-card-body{min-height:100px}
+.home-card .page-heading,.home-card .booking-breadcrumb{display:none}
+.home-card .surface{box-shadow:none}
+.home-card .booking-selection{padding:0;border:0;background:none}
+.home-card .booking-records{margin-top:24px}
+.home-card .booking-slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+.home-card .m04-home-card>.surface,.home-card .m04-home-card form.surface{border:0;background:none;box-shadow:none;padding:0}
+.home-card .m04-home-card .form-section{padding:0}
+.home-card .m04-home-card .form-foot{padding:16px 0 0;background:none}
+.home-card .m04-home-card #pilot-describe .m04-description-intro{display:none}
+.home-card .m04-home-card .field{margin-top:0}
+.home-card .adm-home-card .surface{border:0}
+.home-card .learn-home-section+.learn-home-section{margin-top:20px}
+.home-card .learn-home-section .tabs{margin:0}
+.home-card #home-card-detail:not(:empty){margin-top:20px;border-top:1px solid var(--border);padding-top:12px}
+.home-card #home-card-detail .dialog-heading{padding:12px 0 0}
+.home-card #home-card-detail .dialog-content{padding:20px 0}
+.home-card #home-card-detail .dialog-actions{padding:16px 0 0;background:none}
+.home-card #home-card-detail .detail-meta{margin:0 0 16px}
+.home-card #home-card-detail h2{font-size:20px}
+@media(max-width:540px){.home-card{padding:20px 16px}.home-card-heading{align-items:flex-start;flex-wrap:wrap}.home-card .booking-slots{grid-template-columns:repeat(2,minmax(0,1fr))}.home-card .booking-resources{grid-template-columns:1fr}.home-card #home-card-detail .detail-meta{grid-template-columns:1fr}.home-card .form-buttons{flex-wrap:wrap}}

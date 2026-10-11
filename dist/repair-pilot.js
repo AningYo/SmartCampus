@@ -7,7 +7,7 @@ const devices = ['空调','照明','水电','网络','其他'];
 const stamp = value => new Date(value).toLocaleString();
 const act = (label, action, kind = 'secondary', attrs = '') => button(label, action, kind, `type="button" ${attrs}`);
 
-export function createRepairPilot({ render, notify, openDialog, closeDialog, student, navigate = () => {}, request = pilotRequest, root = globalThis.document, currentView = () => globalThis.location?.hash || '#repair', onIdentity = () => {}, makeRequestId = () => crypto.randomUUID() }) {
+export function createRepairPilot({ render, notify, openDialog, closeDialog, student, navigate = () => {}, request = pilotRequest, root = globalThis.document, currentView = () => globalThis.location?.hash || '#repair', onIdentity = () => {}, onHomeUpdate = () => render(false), onHomeChange = () => {}, makeRequestId = () => crypto.randomUUID() }) {
   let identity = null, records = [], phase = 'describe', description = '', confirmed = null, requestId = null;
   let busy = false, loading = true, error = '', listError = '', draftOwner = null, created = null;
   let refreshVersion = 0, statusFilter = 'all', search = '', fieldErrors = [];
@@ -15,6 +15,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   let draft = normalDraft();
   let hints = {}, originalText = '', originalContext = false, formDescriptionEdited = false;
   let revision = 0, parsePending = false, parseNotice = '', parseTicket = 0;
+  let atHome = false, homeText = '', incomingText = '', homeVersion = 0;
   function invalidateParse() { revision++; }
   function cancelParse() { invalidateParse(); parseTicket++; parsePending = false; parseNotice = ''; }
   // Leaving and returning to the same route must also invalidate an in-flight result.
@@ -33,12 +34,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   function update(id) {
     const active = root.activeElement;
     const restore = id || (active?.closest('.m04-shell') ? active.id : null);
-    render(false); if (restore) focus(restore);
+    if (atHome) onHomeUpdate(); else render(false); if (restore) focus(restore);
   }
   function resetDraft() { cancelParse(); draft = normalDraft(); hints = {}; fieldErrors = []; originalText = ''; originalContext = false; formDescriptionEdited = false; description = ''; confirmed = null; requestId = null; created = null; phase = 'describe'; error = ''; }
   function acceptIdentity(next) {
     if (identity?.id !== next.id || identity?.role !== next.role) invalidateParse();
-    if (draftOwner && next.id !== draftOwner) resetDraft();
+    if (draftOwner && next.id !== draftOwner) { resetDraft(); homeText = ''; incomingText = ''; }
     if (next.role === 'student') draftOwner = next.id;
     else { confirmed = null; requestId = null; }
     if (identity?.id !== next.id) records = [];
@@ -51,6 +52,29 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     return '';
   }
   function openSettings() { navigate('login'); }
+  function homeHTML() {
+    const pending = incomingText ? `<section class="surface panel-pad"><h3>已有报修信息待核对</h3><p>${esc(incomingText)}</p><div class="result-options">${act('继续当前办理','pilot-home-keep')}${act('使用新需求','pilot-home-replace','secondary',busy || confirmed ? 'disabled' : '')}</div>${confirmed ? '<p>上次提交结果尚未确认，请先重试原提交或核对工单。</p>' : ''}</section>` : '';
+    return `<div class="m04-shell m04-home-card">${pending}${formHTML()}${listError ? alert('工单更新失败，已显示的提交结果仍然有效。') : ''}</div>`;
+  }
+  async function openHome({text = '',id,mode} = {}) {
+    atHome = true; const token = ++homeVersion;
+    await refresh();
+    if (!atHome || token !== homeVersion || identity?.role !== 'student') return;
+    if (id && mode === 'detail') { await detail(id); return; }
+    text = text.trim();
+    if (!text || text === homeText) { update(); return; }
+    if (busy || confirmed || (description && phase !== 'success') || phase === 'form') { incomingText = text; update(); return; }
+    resetDraft(); homeText = text; description = text; draft.description = text; update();
+    await parseOnline();
+  }
+  function leaveHome() { atHome = false; ++homeVersion; ++refreshVersion; loading = false; cancelParse(); incomingText = ''; }
+  function cancelHomeParsing() {
+    if (!atHome) return;
+    // A home session read may still be pending before the parser starts.
+    ++homeVersion;
+    if (!parsePending) return;
+    cancelParse(); parseNotice = '整理已取消，原文已保留，可重试或直接填写。'; update();
+  }
   function describeHTML() {
     return `<form class="surface flow-intro m04-description" id="pilot-describe" aria-busy="${parsePending}"><div class="m04-description-intro"><div class="form-heading"><div>${aiIdentity()}</div><div><h2>哪里需要维修？</h2><p>描述故障，我们会整理成报修信息。</p></div></div><div class="m04-illustration" aria-hidden="true">${serviceIllustration('repair')}</div></div><label class="field" for="pilot-description"><span>故障描述</span><textarea id="pilot-description" class="input" name="description" required maxlength="500" aria-describedby="pilot-description-help pilot-description-error" placeholder="例如：3 栋 512 寝室空调不制冷。">${esc(description)}</textarea><small id="pilot-description-help">最多 500 字，请勿填写姓名或联系方式。仅支持寝室设施报修。</small></label><p id="pilot-description-error" class="field-message" role="alert">${esc(error)}</p><p id="pilot-parse-notice" class="m04-parse-status" role="status" aria-live="polite">${esc(parseNotice)}</p><div class="m04-entry-actions"><button class="btn primary" type="submit" ${busy || parsePending ? 'disabled' : ''}>${parsePending ? '正在整理…' : '下一步'}</button>${act('直接填写报修单','pilot-form','ghost m04-manual-entry',disabled())}</div></form>`;
   }
@@ -60,7 +84,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     if (phase === 'describe') return describeHTML();
     const attrs = name => `aria-describedby="pilot-hint-${name}" ${fieldErrors.includes(name) ? 'aria-invalid="true"' : ''}`;
     const hint = name => `<small id="pilot-hint-${name}" class="field-message">${esc(name === 'description' && hints[name] === '请确认这里的信息是否正确。' ? '' : hints[name] || '')}</small>`;
-    return `<form class="surface" id="pilot-repair-form" aria-busy="${busy}"><div class="form-section"><div class="form-heading"><span class="service-icon">${icon('tool')}</span><div><h2 id="pilot-form-title" tabindex="-1">核对报修信息</h2><p>请核对并补充信息，确认后提交。</p></div></div>${originalText && originalContext ? `<details class="m04-original"><summary>原始描述</summary><p>${esc(originalText)}</p></details>` : ''}<fieldset class="m04-fields" ${disabled()}><div class="field-grid"><div class="field"><label for="pilot-device">故障设备</label><select class="input" id="pilot-device" name="device" required ${attrs('device')}><option value="" ${draft.device ? '' : 'selected'}>请选择设备类别</option>${devices.map(v => `<option ${v === draft.device ? 'selected' : ''}>${v}</option>`).join('')}</select>${hint('device')}</div><div class="field"><label for="pilot-location">寝室地点</label><input class="input" id="pilot-location" name="location" value="${esc(draft.location)}" required maxlength="60" ${attrs('location')}>${hint('location')}</div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" required minlength="4" maxlength="500" ${attrs('description')}>${esc(draft.description)}</textarea>${hint('description')}</div><div class="field full"><label for="pilot-phone">联系电话</label><input class="input" id="pilot-phone" name="phone" value="${esc(draft.phone)}" required pattern="1[0-9]{10}" inputmode="tel" maxlength="11" ${attrs('phone')}>${hint('phone')}</div></div></fieldset><p class="field-message" id="pilot-form-error" role="alert">${esc(error)}</p></div><div class="form-foot"><div class="form-buttons">${act('返回描述','pilot-describe-mode','ghost',disabled())}<button class="btn primary" type="submit" ${disabled()}>${busy ? '正在提交…' : '确认提交'}</button></div></div></form>`;
+    return `<form class="surface" id="pilot-repair-form" aria-busy="${busy}"><div class="form-section"><div class="form-heading"><span class="service-icon">${icon('tool')}</span><div><h2 id="pilot-form-title" tabindex="-1">核对报修信息</h2><p>请核对并补充信息，确认后提交。</p></div></div>${originalText && originalContext ? `<details class="m04-original"><summary>原始描述</summary><p>${esc(originalText)}</p></details>` : ''}<fieldset class="m04-fields" ${busy || confirmed ? 'disabled' : ''}><div class="field-grid"><div class="field"><label for="pilot-device">故障设备</label><select class="input" id="pilot-device" name="device" required ${attrs('device')}><option value="" ${draft.device ? '' : 'selected'}>请选择设备类别</option>${devices.map(v => `<option ${v === draft.device ? 'selected' : ''}>${v}</option>`).join('')}</select>${hint('device')}</div><div class="field"><label for="pilot-location">寝室地点</label><input class="input" id="pilot-location" name="location" value="${esc(draft.location)}" required maxlength="60" ${attrs('location')}>${hint('location')}</div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" required minlength="4" maxlength="500" ${attrs('description')}>${esc(draft.description)}</textarea>${hint('description')}</div><div class="field full"><label for="pilot-phone">联系电话</label><input class="input" id="pilot-phone" name="phone" value="${esc(draft.phone)}" required pattern="1[0-9]{10}" inputmode="tel" maxlength="11" ${attrs('phone')}>${hint('phone')}</div></div></fieldset><p class="field-message" id="pilot-form-error" role="alert">${esc(error)}</p></div><div class="form-foot"><div class="form-buttons">${act('返回描述','pilot-describe-mode','ghost',busy || confirmed ? 'disabled' : '')}<button class="btn primary" type="submit" ${disabled()}>${busy ? '正在提交…' : confirmed ? '重试原提交' : '确认提交'}</button></div></div></form>`;
   }
   function toolbar() {
     return `<div class="toolbar"><label class="field m04-filter" for="pilot-filter"><span class="m04-filter-label">工单状态</span><select id="pilot-filter" class="input" name="status"><option value="all">全部状态</option>${Object.entries(labels).map(([id,label]) => `<option value="${id}" ${id === statusFilter ? 'selected' : ''}>${label}</option>`).join('')}</select></label><label class="search-box">${icon('search')}<input id="pilot-search" aria-label="搜索维修工单" placeholder="搜索编号、设备或地点" value="${esc(search)}"></label>${act(loading ? '正在刷新…' : '刷新工单','pilot-refresh','secondary',loading || busy ? 'disabled' : '')}</div>`;
@@ -165,7 +189,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       if (description !== target.value) { hints = {}; fieldErrors = []; originalContext = false; }
       description = target.value; draft.description = target.value; edited('description');
     }
-    if (target.closest('#pilot-repair-form') && target.name && !busy) { draft[target.name] = target.value; if (target.name === 'description') formDescriptionEdited = true; edited(target.name); }
+    if (target.closest('#pilot-repair-form') && target.name && !busy && !confirmed) { draft[target.name] = target.value; if (target.name === 'description') formDescriptionEdited = true; edited(target.name); }
     if (target.name) fieldErrors = fieldErrors.filter(name => name !== target.name);
     if (target.id === 'pilot-search') {
       search = target.value;
@@ -175,7 +199,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   });
   root.addEventListener('change', event => {
     const target = event.target;
-    if (target.closest('#pilot-repair-form') && target.name && !busy) { draft[target.name] = target.value; edited(target.name); }
+    if (target.closest('#pilot-repair-form') && target.name && !busy && !confirmed) { draft[target.name] = target.value; edited(target.name); }
     if (target.id === 'pilot-filter') { statusFilter = target.value; update('pilot-filter'); }
   });
   root.addEventListener('submit', async event => {
@@ -189,7 +213,11 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     } else if (form.id === 'pilot-repair-form') {
       if (identity?.role !== 'student' || phase !== 'form') return;
       invalidateParse();
-      draft = values(form);
+      const supplied = values(form);
+      if (confirmed && Object.keys(supplied).some(name => supplied[name] !== confirmed[name])) {
+        error = '上次提交结果尚未确认，请重试原提交，或刷新工单核对。'; update('pilot-form-title'); return;
+      }
+      draft = confirmed ? {...confirmed} : supplied;
       hints = {}; fieldErrors = [];
       if (!devices.includes(draft.device)) { hints.device = '请选择故障设备。'; fieldErrors.push('device'); }
       if (!draft.location) { hints.location = '请填写寝室地点。'; fieldErrors.push('location'); }
@@ -210,11 +238,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
             confirmed = null; requestId = null; fieldErrors = (e.fields || []).filter(name => ['device','location','description','phone'].includes(name));
             for (const name of fieldErrors) hints[name] = name === 'location' ? '请填写寝室楼栋及房间号，如 3 栋 512。' : name === 'phone' ? '请输入有效的 11 位手机号码。' : '请核对这里的信息。';
           }
-          throw new Error(e.status === 401 ? '登录已失效，请重新登录；填写内容已保留。' : e.status === 409 ? '提交信息与已有记录冲突，请刷新工单核对。' : e.status === 422 ? '请核对标记的字段后重新提交。' : '暂时无法提交，已保留填写内容，请重试。');
+          throw new Error(e.status === 401 ? '登录已失效，请重新登录；填写内容已保留。' : e.status === 409 ? '提交信息与已有记录冲突，请刷新工单核对。' : e.status === 422 ? '请核对标记的字段后重新提交。' : '暂时无法提交，上次提交结果尚未确认，请重试原提交。');
         }
         // Acknowledged creation stays successful even if subsequent reads fail.
         phase = 'success'; confirmed = null; requestId = null;
         records = [created,...records.filter(r => r.id !== created.id)];
+        if (atHome) onHomeChange();
         update('pilot-success-title'); notify('报修已提交，可查看工单进展。');
         await refresh();
       });
@@ -240,10 +269,13 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const control = event.target.closest('[data-action^="pilot-"]');
     if (!control || control.disabled || busy) return;
     const action = control.dataset.action;
-    if (action === 'pilot-view') { closeDialog(); navigate(control.dataset.view); }
+    if (confirmed && ['pilot-form','pilot-describe-mode','pilot-new','pilot-home-replace'].includes(action)) return;
+    if (action === 'pilot-home-keep') { homeText = incomingText; incomingText = ''; update(); }
+    else if (action === 'pilot-home-replace' && !confirmed) { const text = incomingText; incomingText = ''; resetDraft(); homeText = text; description = text; draft.description = text; update(); await parseOnline(); }
+    else if (action === 'pilot-view') { closeDialog(); navigate(control.dataset.view); }
     else if (action === 'pilot-form') { cancelParse(); phase = 'form'; error = ''; update('pilot-form-title'); }
     else if (action === 'pilot-describe-mode') { cancelParse(); if (formDescriptionEdited) description = draft.description; phase = 'describe'; error = ''; update('pilot-description'); }
-    else if (action === 'pilot-new') { resetDraft(); update('pilot-description'); }
+    else if (action === 'pilot-new') { resetDraft(); homeText = ''; incomingText = ''; update('pilot-description'); }
     else if (action === 'pilot-refresh') await perform(refresh);
     else if (action === 'pilot-detail') await perform(() => detail(control.dataset.id),{renderBusy:false});
     else if (action === 'pilot-detail-refresh') await perform(async () => {
@@ -254,13 +286,14 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     },{renderBusy:false});
   });
   return {
-    start: refresh, formHTML, pageHTML, progressHTML, openSettings,
-    signOut(forget = false) { ++refreshVersion; cancelParse(); identity = null; records = []; loading = false; if (forget) { resetDraft(); draftOwner = null; } },
+    start: refresh, formHTML, pageHTML, progressHTML, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, homeActive: () => atHome,
+    signOut(forget = false) { ++refreshVersion; cancelParse(); identity = null; records = []; loading = false; homeText = ''; incomingText = ''; if (forget) { resetDraft(); draftOwner = null; } },
     setDraft(data) {
+      if (busy || confirmed) return;
       cancelParse();
       draft = {...draft,...Object.fromEntries(Object.entries(data).filter(([k,v]) => ['device','location','description'].includes(k) && v !== undefined))};
       description = draft.description; originalText = description; originalContext = false; formDescriptionEdited = false; hints = {}; phase = 'form'; error = '';
     },
-    isBusy: () => busy
+    isBusy: () => busy, hasPending: () => !!confirmed
   };
 }

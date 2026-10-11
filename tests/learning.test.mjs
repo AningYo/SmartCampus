@@ -297,3 +297,54 @@ test('failed confirmation overlapping an automatic read re-arms periodic recover
   clock.events.pagehide();assert.equal(clock.timers.size,0);await clock.events.focus();assert.equal(f.calls.length,count+3);
   await clock.events.pageshow();assert.equal(f.calls.length,count+6);
 });
+
+test('home next lesson query reads actual data without confirmation or writes',async()=>{
+  const f=fixture(path=>path==='/api/learning/schedule'?{...schedule,next_session:{course_name:'数据库基础',start_at:assignment.due_at,end_at:'2026-10-12T02:00:00Z',location:'A201'}}:undefined);
+  f.ui.setIdentity(student);await f.ui.openHome({text:'下一节课是什么'});
+  assert.equal(f.ui.homeActive(),true);assert.match(f.ui.homeHTML(),/下一节课/);assert.match(f.ui.homeHTML(),/A201/);
+  assert.doesNotMatch(f.ui.homeHTML(),/今日课表|选择要提交|确认提交/);assert.equal(f.writes().length,0);
+  f.ui.leaveHome();assert.equal(f.ui.homeActive(),false);
+});
+
+test('home week and pending questions keep the requested scope and Beijing deadlines',async()=>{
+  const f=fixture();f.ui.setIdentity(student);await f.ui.openHome({text:'这周的课表'});
+  assert.match(f.ui.homeHTML(),/本周课表/);assert.doesNotMatch(f.ui.homeHTML(),/未交作业与截止/);
+  await f.ui.openHome({text:'有哪些未交作业'});assert.match(f.ui.homeHTML(),/关系模型练习/);assert.match(f.ui.homeHTML(),/10\/12周一 09:00 截止/);
+  assert.doesNotMatch(f.ui.homeHTML(),/今日课表|下一节课/);assert.equal(f.writes().length,0);
+});
+
+test('home assignment resumes module draft and shares the original immutable request',async()=>{
+  let fail=true,changes=0;const f=fixture(path=>{if(fail&&path.endsWith('/submissions'))throw failure(0);},{onHomeChange:()=>changes++});
+  await f.start();await f.ui.openAssignment(assignment.id);f.handlers.input({target:{id:'learning-text',value:'已有模块草稿'}});
+  await f.ui.openHome({mode:'assignment',text:'交数据库基础作业'});assert.match(f.dialog,/已有模块草稿/);
+  await f.ui.confirm('已有模块草稿');assert.equal(f.ui.hasPending(),true);
+  f.ui.leaveHome();await f.ui.openAssignment(assignment.id);assert.match(f.dialog,/重试原提交/);
+  fail=false;await f.ui.confirm('不能替换原文');assert.deepEqual(f.writes()[0].body,f.writes()[1].body);
+  assert.equal(f.ui.hasPending(),false);assert.equal(changes,1);assert.match(f.dialog,/作业已提交/);
+});
+
+test('leaving home detail invalidates a late read without deleting a draft',async()=>{
+  let resolve,delay=false;const f=fixture(path=>delay&&path.includes('/assignments/')?new Promise(r=>resolve=r):undefined);
+  await f.start();await f.ui.openAssignment(assignment.id);f.handlers.input({target:{id:'learning-text',value:'保留草稿'}});
+  delay=true;const opening=f.ui.openHome({mode:'assignment',id:assignment.id});
+  for(let i=0;i<20&&!resolve;i++)await Promise.resolve();assert.equal(typeof resolve,'function');
+  const before=f.dialog;f.ui.leaveHome();resolve({...assignment,title:'迟到不可覆盖'});await opening;
+  assert.equal(f.dialog,before);delay=false;await f.ui.openAssignment(assignment.id);assert.match(f.dialog,/保留草稿/);assert.doesNotMatch(f.dialog,/迟到不可覆盖/);
+});
+
+test('home submission success remains readonly after read failure and updates summary once',async()=>{
+  let wrote=false,changes=0;const f=fixture((path,options)=>{
+    if(options.body){wrote=true;return receipt;}
+    if(wrote&&path==='/api/learning/courses')throw failure(503);
+  },{onHomeChange:()=>changes++});
+  f.ui.setIdentity(student);await f.ui.openHome({mode:'assignment',id:assignment.id});await f.ui.confirm('答案');
+  assert.match(f.dialog,/作业已提交/);assert.match(f.dialog,/可能不是最新/);assert.doesNotMatch(f.dialog,/textarea|SUB-saved/);
+  assert.equal(changes,1);assert.equal(f.writes().length,1);
+});
+
+test('an older home activation cannot open its assignment in a newer query card',async()=>{
+  let hold=false,resolve;const f=fixture(path=>hold&&path==='/api/learning/courses'?new Promise(r=>resolve=r):undefined);
+  await f.start();hold=true;const old=f.ui.openHome({mode:'assignment',id:assignment.id});
+  f.ui.leaveHome();hold=false;await f.ui.openHome({text:'下一节课'});resolve([course]);await old;
+  assert.match(f.ui.homeHTML(),/下一节课/);assert.equal(f.dialog,'');assert.equal(f.writes().length,0);
+});

@@ -164,7 +164,7 @@ test('account switch clears private records and ignores old reads and write succ
 test('returned application edits and resubmits the original record with version protection',async()=>{
   const returned={...record,status:'returned',version:2,history:[...record.history,{...record.history[0],to_status:'returned',note:'请补充用途',version:2}]};
   const f=fixture(path=>path===`/api/administration/applications/${record.id}`?returned:undefined);f.ui.setIdentity(student);await f.ui.openDetail(record.id);
-  assert.match(f.dialog,/退回原因/);assert.match(f.dialog,/修改并重提/);await f.click('adm-resubmit');assert.equal(f.navigation,'admin');assert.match(f.ui.formHTML(),/确认重提/);
+  assert.match(f.dialog,/退回原因/);assert.match(f.dialog,/修改并重提/);await f.click('adm-resubmit');assert.equal(f.navigation,'materials');assert.match(f.ui.formHTML(),/确认重提/);
   f.input('adm-purpose','补充后用途');await f.ui.submit();const write=writes(f)[0];assert.ok(write.path.endsWith(`${record.id}/resubmissions`));
   assert.equal(write.body.expected_version,2);assert.equal(write.body.expected_status,'returned');assert.equal(write.body.purpose,'补充后用途');
   assert.match(f.ui.formHTML(),/11:30/);assert.doesNotMatch(f.ui.formHTML(),/07:20/,'resubmission feedback uses the new submission time, not the original creation time');
@@ -180,7 +180,7 @@ test('returned form receives focus after animated dialog close, not before share
   assert.equal(focus,'dialog','the exit animation has not closed its modal yet');
   modal.open=false;focus='main'; // Shared close listener runs first and restores the opener.
   closeListeners.forEach(listener=>listener());await new Promise(resolve=>setTimeout(resolve,0));
-  assert.equal(focus,'purpose');assert.equal(f.navigation,'admin');
+  assert.equal(focus,'purpose');assert.equal(f.navigation,'materials');
 });
 
 test('late close event after an account switch does not focus the prior private draft',async()=>{

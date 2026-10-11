@@ -25,5 +25,16 @@
 .booking-shell .booking-record-actions {display:flex;gap:var(--ds-space-3);align-items:center;flex-shrink:0;}.booking-shell .booking-record .badge {white-space:nowrap;}
 .booking-shell .booking-result {padding:var(--ds-space-6);margin-bottom:var(--ds-space-6);border:1px solid var(--ds-border);}.booking-shell .booking-result h2 {margin:8px 0;font-size:20px;}.booking-shell .booking-result p {color:var(--ds-text-secondary);}.booking-shell .booking-actions {display:flex;gap:12px;flex-wrap:wrap;}
 .booking-dialog {color:var(--ds-text);max-width:100%;}.booking-dialog .detail-meta {grid-template-columns:1fr;}.booking-dialog .dialog-actions {flex-wrap:wrap;}.booking-dialog .field-message {overflow-wrap:anywhere;}
+.booking-shell .booking-service-return {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:var(--ds-space-6);font-size:13px;color:var(--ds-text-secondary);flex-wrap:wrap;}
+.booking-shell .booking-service-return a {color:var(--ds-brand-primary);}
+.booking-shell.booking-home .booking-selection {padding:0;border:0;box-shadow:none;}
+.booking-shell .booking-write-status[hidden] {display:none;}
+.booking-shell .booking-record-actions {flex-wrap:wrap;}
+.booking-home .booking-selection[hidden] {display:none;}
+.booking-home .booking-my[hidden] {display:none;}
+.booking-home .booking-resources {gap:var(--ds-space-3);}
+.booking-home .booking-resource {padding:var(--ds-space-4);}
+.booking-home .booking-resource-art {max-width:90px;}
+.booking-home .booking-my {margin-top:var(--ds-space-6);}
 @media(max-width:800px){.booking-shell .booking-slots{grid-template-columns:repeat(3,minmax(0,1fr));}.booking-shell .booking-selection{padding:24px;}.booking-shell .booking-record{align-items:flex-start;}}
 @media(max-width:540px){.booking-shell .booking-selection{padding:16px;}.booking-shell .booking-resources{grid-template-columns:1fr;gap:8px;}.booking-shell .booking-resource{padding:16px;}.booking-shell .booking-slots{grid-template-columns:repeat(2,minmax(0,1fr));}.booking-shell .booking-day{font-size:13px;padding:10px 4px;inline-size:80px;}.booking-shell .booking-selection-foot{align-items:stretch;flex-direction:column;}.booking-shell .booking-record{flex-direction:column;padding:16px;}.booking-shell .booking-record-actions{width:100%;justify-content:space-between;}.booking-shell .booking-my .panel-head{gap:12px;}.booking-shell .booking-my h2{font-size:18px;}.booking-dialog .dialog-content{padding:20px;}}

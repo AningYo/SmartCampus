@@ -317,3 +317,98 @@ test('actual M04 identity callback clears M03 tickets and unknown request when a
   assert.equal(updated.account,next);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|重试原预约/);await f.click('booking-confirm');assert.equal(requests,1);
   identityCallback(f.ui,next,'repair',null);assert.match(f.ui.pageHTML(),/学生账户/);
 });
+
+test('home slots share the controller and selection opens confirmation without writes',async()=>{
+  const f=fixture();f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome({booking:{resource_id:'discussion-1',date:'2026-10-11'}});
+  assert.equal(f.ui.homeActive(),true);assert.match(f.ui.homeHTML(),/booking-home/);assert.doesNotMatch(f.ui.homeHTML(),/Campus spaces|返回校园服务/);
+  assert.match(f.calls.at(-1).path,/discussion-1/);await f.click('booking-slot',{start:slot.start_at});assert.match(f.dialog,/确认预约/);
+  assert.match(f.dialog,/讨论室/);assert.equal(f.calls.filter(c=>c.body).length,0);
+  f.ui.leaveHome();assert.equal(f.ui.homeActive(),false);assert.match(f.ui.pageHTML(),/返回校园服务/);
+});
+
+test('module to home unknown booking preserves original key and rejects new prefill',async()=>{
+  let fail=true;const f=fixture((path,options)=>{if(path==='/api/bookings'&&options.body&&fail)throw failure(0);});
+  await f.start();await f.select();await f.click('booking-confirm');assert.equal(f.ui.hasPending(),true);
+  await f.ui.openHome({booking:{resource_id:'discussion-1',date:'2026-10-15'}});assert.match(f.dialog,/羽毛球场/);
+  fail=false;await f.click('booking-confirm');const writes=f.calls.filter(c=>c.body);assert.deepEqual(writes[0].body,writes[1].body);
+  assert.equal(f.ui.hasPending(),false);assert.match(f.ui.homeHTML(),/预约成功/);
+});
+
+test('return to home revalidates the preserved selected slot against current availability',async()=>{
+  let available=true;const f=fixture(path=>path.includes('/slots')?{today:'2026-10-10',date:'2026-10-11',slots:[{...slot,available}]}:undefined);
+  await f.start();await f.click('booking-slot',{start:slot.start_at});await f.ui.openHome();assert.match(f.dialog,/确认预约/);
+  f.ui.leaveHome();available=false;await f.ui.openHome();await f.click('booking-review');assert.match(f.ui.homeHTML(),/已被预约/);
+  assert.match(f.ui.homeHTML(),/选择一个可用时段/);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('leaving home invalidates resource reads before a later host can be overwritten',async()=>{
+  let release,slow=true;const f=fixture(path=>path==='/api/booking-resources'&&slow?new Promise(r=>release=r):undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});const old=f.ui.openHome();f.ui.leaveHome();slow=false;await f.ui.start();
+  release([{id:'badminton-old',name:'迟到场地',kind:'badminton'}]);await old;
+  assert.doesNotMatch(f.ui.pageHTML(),/迟到场地/);assert.match(f.ui.pageHTML(),/羽毛球场/);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('unknown home cancellation locks other changes and retries the same record from module',async()=>{
+  let fail=true,changes=0;const f=fixture((path,options)=>{
+    if(path==='/api/bookings'&&!options.body)return [record];
+    if(path.endsWith('/cancel')&&fail)throw failure(0);
+  },{onHomeChange:()=>changes++});
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome({mode:'records'});
+  await f.click('booking-cancel',{id:record.id});await f.click('booking-cancel-confirm',{id:record.id});assert.equal(f.ui.hasPending(),true);
+  await f.click('booking-resource',{id:'discussion-1'});assert.match(f.ui.homeHTML(),/取消结果尚未确认/);
+  f.ui.leaveHome();fail=false;await f.click('booking-cancel-confirm',{id:record.id});
+  const writes=f.calls.filter(c=>c.body);assert.equal(writes.length,2);assert.equal(writes[0].path,writes[1].path);assert.deepEqual(writes[0].body,writes[1].body);
+  assert.equal(changes,1);assert.equal(f.ui.hasPending(),false);
+});
+
+test('fresh cancelled record resolves an uncertain cancellation without another write',async()=>{
+  let cancelled=false;const f=fixture((path,options)=>{
+    if(path==='/api/bookings'&&!options.body)return [{...record,status:cancelled?'cancelled':'confirmed'}];
+    if(path.endsWith('/cancel')){cancelled=true;throw failure(0);}
+  });
+  await f.start();await f.click('booking-cancel-confirm',{id:record.id});assert.equal(f.ui.hasPending(),true);
+  await f.click('booking-refresh');assert.equal(f.ui.hasPending(),false);assert.match(f.ui.pageHTML(),/已取消/);assert.equal(f.calls.filter(c=>c.body).length,1);
+});
+
+test('home record detail reads actual status and timestamp history without a write',async()=>{
+  const f=fixture(path=>path==='/api/bookings/'+record.id?{...record,status:'cancelled',created_at:'2026-10-10T00:00:00Z',cancelled_at:'2026-10-10T02:00:00Z'}:undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome({mode:'detail',id:record.id});
+  assert.ok(f.calls.some(c=>c.path==='/api/bookings/'+record.id));assert.match(f.dialog,/预约历史/);assert.match(f.dialog,/取消预约 · 10\/10周六 10:00/);
+  assert.doesNotMatch(f.dialog,/data-action="booking-cancel"/);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('late home booking detail cannot reopen after leaving the host',async()=>{
+  let resolve;const f=fixture(path=>path==='/api/bookings/'+record.id?new Promise(r=>resolve=r):undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});const opened=f.ui.openHome({id:record.id});
+  for(let i=0;i<30&&!resolve;i++)await Promise.resolve();assert.equal(typeof resolve,'function');
+  const before=f.dialog;f.ui.leaveHome();resolve(record);await opened;assert.equal(f.dialog,before);
+});
+
+test('slow home activation cannot overwrite a newer home prefill',async()=>{
+  let slow=true,release;const f=fixture(path=>slow&&path==='/api/booking-resources'?new Promise(r=>release=r):undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});const old=f.ui.openHome({booking:{resource_id:'discussion-1'}});
+  f.ui.leaveHome();slow=false;await f.ui.openHome({booking:{resource_id:'badminton-1'}});release(resources);await old;
+  const slotsReads=f.calls.filter(c=>c.path.includes('/slots'));assert.doesNotMatch(slotsReads.at(-1).path,/discussion-1/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('a delayed initial list cannot reapply prefill over a user choice made meanwhile',async()=>{
+  let hold=false,release;const f=fixture((path,options)=>hold&&path==='/api/bookings'&&!options.body?new Promise(r=>release=r):undefined);
+  await f.start();hold=true;const opening=f.ui.openHome({booking:{resource_id:'discussion-1'}});await waitForRecordsRequest(f,2);
+  await f.click('booking-resource',{id:'badminton-1'});await f.click('booking-slot',{start:slot.start_at});release([]);await opening;
+  assert.match(f.dialog,/羽毛球场/);assert.doesNotMatch(f.calls.filter(c=>c.path.includes('/slots')).at(-1).path,/discussion-1/);
+  assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('ordinary home booking hides records between slots and confirmation; receipt toggles records in place',async()=>{
+  const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?[record]:undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();
+  assert.match(f.ui.homeHTML(),/booking-home-booking/);assert.match(f.ui.homeHTML(),/<section class="booking-my" id="booking-my" hidden>/);
+  assert.match(f.ui.homeHTML(),/<section class="surface booking-selection"\s+aria-label/);
+  await f.click('booking-slot',{start:slot.start_at});assert.match(f.dialog,/确认预约/);await f.click('booking-confirm');
+  const before=f.calls.length;await f.click('booking-mine');assert.equal(f.ui.homeActive(),true);assert.equal(f.calls.length,before);
+  assert.match(f.ui.homeHTML(),/booking-home-records/);assert.match(f.ui.homeHTML(),/<section class="surface booking-selection" hidden/);
+  assert.doesNotMatch(f.ui.homeHTML(),/<section class="booking-my" id="booking-my" hidden>/);assert.match(f.ui.homeHTML(),/BK-demo/);
+  await f.click('booking-again');assert.match(f.ui.homeHTML(),/booking-home-booking/);assert.match(f.ui.homeHTML(),/<section class="booking-my" id="booking-my" hidden>/);
+  f.ui.leaveHome();assert.doesNotMatch(f.ui.pageHTML(),/<section class="booking-my" id="booking-my" hidden>/);
+});

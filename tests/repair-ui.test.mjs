@@ -60,7 +60,7 @@ test('both entries share editable draft; confirmation directly creates and failu
   assert.match(f.ui.formHTML(),/南湖 3 栋 512 寝室空调不制冷了/);
   await f.submit(f.form('pilot-repair-form',payload));
   assert.equal(f.calls.filter(c=>c.body&&c.path==='/api/repairs').length,1);
-  assert.match(f.ui.formHTML(),/暂时无法提交/);assert.match(f.ui.formHTML(),/确认提交/);
+  assert.match(f.ui.formHTML(),/暂时无法提交/);assert.match(f.ui.formHTML(),/重试原提交/);
   fail=false;await f.submit(f.form('pilot-repair-form',payload));
   const writes=f.calls.filter(c=>c.path==='/api/repairs'&&c.body);
   assert.equal(writes.length,2);assert.deepEqual(writes[0].body,writes[1].body);

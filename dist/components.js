@@ -1,26 +1,28 @@
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const paths = {
-  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
-  check: '<path d="m5 12 4 4L19 6"/>',
-  close: '<path d="m6 6 12 12M6 18 18 6"/>',
-  book: '<path d="M12 5c-4-3-8-2-9-1v15c3-2 6-2 9 0 3-2 6-2 9 0V4c-1-1-5-2-9 1Zm0 0v14"/>',
-  tool: '<path d="M14.5 6.5a5 5 0 0 0-6.9 6.9L3 18l3 3 4.6-4.6a5 5 0 0 0 6.9-6.9l-3.2 3.2-3-3Z"/>',
-  file: '<path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8M8 16h6"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
-  alert: '<path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.1"/>',
-  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5 7a8 8 0 0 1 14-1l1 6M4 12l1 6a8 8 0 0 0 14-1"/>',
-  users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
-  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/>',
-  inbox: '<path d="m5 4-3 12v4h20v-4L19 4Zm-3 12h6l2 3h4l2-3h6"/>',
-  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>'
+  arrow: '<path d="M2 10h16V8h-2V6h-2V4h2v2h2v2h2v2h2v4h-2v2h-2v2h-2v2h-2v-2h2v-2h2v-2H2Z"/>',
+  chevron: '<path d="M8 4h2v2h2v2h2v2h2v4h-2v2h-2v2h-2v2H8v-4h2v-2h2v-4h-2V8H8Z"/>',
+  down: '<path d="M4 8h2v2h2v2h2v2h4v-2h2v-2h2V8h2v4h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4Z"/>',
+  back: '<path d="M2 10h2V8h2V6h2V4h2v2H8v2H6v2h16v4H6v2h2v2h2v2H8v-2H6v-2H4v-2H2Z"/>',
+  check: '<path d="M2 12h2v2h2v2h2v-2h2v-2h2v-2h2V8h2V6h2V4h4v4h-2v2h-2v2h-2v2h-2v2h-2v2h-2v2H6v-2H4v-2H2Z"/>',
+  close: '<path d="M4 4h4v2h2v2h4V6h2V4h4v4h-2v2h-2v4h2v2h2v4h-4v-2h-2v-2h-4v2H8v2H4v-4h2v-2h2v-4H6V8H4Z"/>',
+  book: '<path fill-rule="evenodd" d="M2 4h8v2h4V4h8v16h-8v2h-4v-2H2Zm2 2v12h6v2h1V8h-1V6Zm9 2v12h1v-2h6V6h-6v2Z"/>',
+  tool: '<path d="M12 2h6v2h-4v2h-2v4h4V8h2V4h2v8h-2v2h-4v2h-2v2h-2v2H8v2H4v-2H2v-4h2v-2h2v-2h2v-2H6V6h2V4h4ZM6 16H4v2h2Z"/>',
+  file: '<path fill-rule="evenodd" d="M4 2h10v2h2v2h2v2h2v14H4Zm2 2v16h12V10h-6V4Zm8 2v2h2V6ZM8 12h8v2H8Zm0 4h6v2H8Z"/>',
+  clock: '<path fill-rule="evenodd" d="M6 2h12v2h2v2h2v12h-2v2h-2v2H6v-2H4v-2H2V6h2V4h2Zm2 2H6v2H4v12h2v2h12v-2h2V6h-2V4Zm3 2h2v6h4v2h-6Z"/>',
+  shield: '<path fill-rule="evenodd" d="M10 2h4v2h6v2h2v8h-2v4h-2v2h-4v2h-4v-2H6v-2H4v-4H2V6h2V4h6Zm0 4H4v8h2v4h4v2h4v-2h4v-4h2V6h-6V4h-4Zm-4 4h2v2h2v2h2v-2h2v-2h2V8h2v4h-2v2h-2v2h-4v-2H8v-2H6Z"/>',
+  sun: '<path fill-rule="evenodd" d="M10 2h4v2h-4Zm0 18h4v2h-4ZM2 10h2v4H2Zm18 0h2v4h-2ZM4 4h4v2H6v2H4Zm12 0h4v4h-2V6h-2ZM4 16h2v2h2v2H4Zm14 0h2v4h-4v-2h2ZM8 6h8v2h2v8h-2v2H8v-2H6V8h2Zm0 2v8h8V8Z"/>',
+  alert: '<path fill-rule="evenodd" d="M10 2h4v4h2v4h2v4h2v4h2v4H2v-4h2v-4h2v-4h2V6h2Zm0 6v4H8v4H6v4h12v-4h-2v-4h-2V8Zm1 2h2v6h-2Zm0 8h2v2h-2Z"/>',
+  refresh: '<path d="M6 2h10v2h4V2h2v8h-8V8h4V6h-2V4H6v2H4v4H2V6h2V4h2Zm-4 12h8v2H6v2h2v2h10v-2h2v-4h2v4h-2v2h-2v2H8v-2H4v2H2Z"/>',
+  users: '<path fill-rule="evenodd" d="M6 2h6v2h2v6h-2v2H6v-2H4V4h2Zm0 2v6h6V4Zm10 0h4v2h2v4h-2v2h-4v-2h4V6h-4ZM4 14h10v2h2v6h-2v-6H4v6H2v-6h2Zm14 0h2v2h2v6h-2v-6h-2Z"/>',
+  search: '<path fill-rule="evenodd" d="M6 2h8v2h2v2h2v8h-2v2h2v2h2v2h2v2h-4v-2h-2v-2h-2v-2H6v-2H4v-2H2V6h2V4h2Zm0 4H4v6h2v2h8v-2h2V6h-2V4H6Z"/>',
+  info: '<path fill-rule="evenodd" d="M6 2h12v2h2v2h2v12h-2v2h-2v2H6v-2H4v-2H2V6h2V4h2Zm0 4H4v12h2v2h12v-2h2V6h-2V4H6Zm4 0h4v2h-4Zm0 4h4v8h-4Z"/>',
+  inbox: '<path fill-rule="evenodd" d="M6 2h12v2h2v6h2v12H2V10h2V4h2Zm0 2v6H4v4h4v2h8v-2h4v-4h-2V4ZM4 16v4h16v-4h-2v2H6v-2Z"/>',
+  download: '<path d="M10 2h4v10h2v-2h2V8h2v4h-2v2h-2v2h-2v2h-4v-2H8v-2H6v-2H4V8h2v2h2v2h2ZM2 18h2v2h16v-2h2v4H2Z"/>'
 };
 export const icon = name => name === 'spark'
   ? '<svg class="icon pixel-spark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 2h2v3h2v2h3v2h-3v2H8v3H6v-3H4V9H1V7h3V5h2Z"/><path d="M13 1h1v1h1v1h-1v1h-1V3h-1V2h1Z" opacity=".65"/><rect x="12" y="12" width="1" height="1" opacity=".35"/></svg>'
-  : '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (paths[name] || paths.info) + '</svg>';
+  : '<svg class="icon pixel-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" shape-rendering="crispEdges">' + (paths[name] || paths.info) + '</svg>';
 export const ai = label => '<span class="ai-badge">' + icon('spark') + 'AI' + (label ? ' · ' + label : '') + '</span>';
 export const button = (label, action, classes = 'secondary', attrs = '') => '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
 export const statusBadge = (status, states) => '<span class="badge ' + ({ pending:'amber', working:'blue', done:'green', review:'blue', approved:'green', returned:'amber' }[status] || '') + '">' + (['done','approved'].includes(status) ? icon('check') : '') + states[status] + '</span>';
