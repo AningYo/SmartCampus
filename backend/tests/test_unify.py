@@ -150,7 +150,9 @@ class RoutingJSON:
         self.calls = []
     async def complete(self, prompt, text):
         self.calls.append((prompt, text))
-        raw = ({"intents": ["material"], "status": "ready"} if "两个JSON字段" in prompt else {
+        raw = ({'plans':[{'intent':'material','action':'create','scope':'all',
+                          'fields':{'service':'enrollment'},'evidence':{'service':'相关文件'},'uncertain_fields':[]}],
+                'status':'needs_review'} if '首页只读语义' in prompt else {"intents": ["material"], "status": "ready"} if "两个JSON字段" in prompt else {
             "service": "enrollment", "candidates": [], "purpose": "实习申请", "language": "中文",
             "missing_fields": [], "uncertain_fields": [], "status": "ready",
         })
@@ -196,7 +198,7 @@ def test_actual_api_auth_csrf_roles_and_parse_precheck_read_only(environment):
                         ("/api/administration/matches", "需要中文在读证明用于实习申请")):
         response = client.post(route, json={"text": text, "request_version": 9})
         assert response.status_code == 200 and response.json()["request_version"] == 9
-        assert response.json()["origin"] == "online_ai"
+        assert response.json()["origin"] == ("replay" if route == '/api/unify/matches' else "online_ai")
         assert client.post(route, json={"text": text, "request_version": 0}, headers={"X-CSRF-Token": ""}).status_code == 403
         assert client.post(route, json={"text": text, "request_version": 0}, headers={"Origin": "https://unrelated.example"}).status_code == 403
         assert client.post(route, json={"text": "字" * 501, "request_version": 0}).status_code == 422

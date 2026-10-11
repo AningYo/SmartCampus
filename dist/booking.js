@@ -1,4 +1,5 @@
 import { pilotRequest } from './repair-api.js';
+import { mergeHomeFields } from './home-fields.js';
 import { escapeHTML as esc, icon, button, emptyState, statusBadge } from './components.js';
 import { serviceIllustration } from './service-illustrations.js';
 
@@ -34,6 +35,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   let loading=false,slotsLoading=false,recordsLoading=false,recordsLoaded=false,busy=false,loaded=false,error='',listError='',slotError='',selected=null,snapshot=null,success=null;
   let queryFeedback=false,feedbackTimer=null;
   let home=false,homeMode='booking',homeVersion=0,choiceVersion=0,startVersion=0,detailVersion=0,cancelSnapshot=null,writeError='';
+  let homePlan=null,expanded=false,fieldEdits={};
   const closeDetail=()=>{if(!root.createElement||root.querySelector(home?'#home-card-body .booking-shell':'.booking-shell'))closeDialog();};
   const invalidateDetail=()=>{detailVersion++;};
   const showConfirmation=()=>{invalidateDetail();openDialog(confirmationHTML());};
@@ -54,6 +56,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     home=false;homeMode='booking';homeVersion++;choiceVersion++;startVersion++;detailVersion++;cancelSnapshot=null;writeError='';
     cancelFeedback();queryFeedback=false;
     resources=[];records=[];slots=[];days=[];resourceId='';date='';selected=null;snapshot=null;success=null;
+    homePlan=null;expanded=false;fieldEdits={};
     loading=false;slotsLoading=false;recordsLoading=false;recordsLoaded=false;busy=false;loaded=false;error='';listError='';slotError='';
   }
   function failure(e, token, message) {
@@ -147,17 +150,42 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     const mine=records.length?`<div class="surface booking-records">${records.map(r=>`<article class="booking-record"><div><h3>${esc(r.resource_name)}</h3><p>${esc(bookingDate(r.start_at))} · ${esc(range(r))}（北京时间）</p><small>${esc(r.id)}</small></div><div class="booking-record-actions">${statusBadge(r.status,labels)}${button('查看详情','booking-detail','ghost',`data-id="${esc(r.id)}" ${busy?'disabled':''}`)}${r.status==='confirmed'&&Date.parse(r.start_at)>now()?button('取消预约','booking-cancel','secondary',`data-id="${esc(r.id)}" ${busy?'disabled':''}`):''}</div></article>`).join('')}</div>`:recordsLoaded&&!listPending&&!listError?emptyState('clock','还没有预约','选一个喜欢的空间，为计划留好时间。'):'';
     return `<div class="booking-shell${embedded?' booking-home booking-home-'+homeMode:''}">${embedded?'':`<div class="booking-service-return"><nav aria-label="面包屑"><a href="#admin">校园服务</a><span aria-hidden="true"> / </span><span>场地与空间</span></nav><a class="btn ghost" href="#admin">${icon('back')}返回校园服务</a></div><div class="page-heading"><div class="booking-intro-copy"><span class="eyebrow">Campus spaces / 03</span><h1><span>给计划，</span><span>留一片空间。</span></h1><p>运动、讨论，为你的校园日常留好时间。</p></div></div>`}<div class="booking-receipt" ${success?'':'hidden'}>${result}</div><section class="surface booking-selection" ${embedded&&homeMode==='records'?'hidden':''} aria-label="选择预约时段" aria-busy="${loading||slotsLoading||busy}">${selection}</section><section class="booking-my" id="booking-my" ${embedded&&homeMode!=='records'?'hidden':''}><div class="panel-head"><h2 tabindex="-1">我的预约</h2>${button('刷新预约','booking-refresh','secondary',loading||busy||recordsLoading?'disabled':'')}</div><div class="booking-my-content" aria-busy="${listPending}"><div class="booking-list-status" ${listMessage?'':'hidden'}><p class="${listError?'field-message':''}" role="${listError?'alert':'status'}">${esc(listMessage)}</p></div>${mine}</div></section></div>`;
   }
-  const homeHTML=()=>pageHTML(true);
+  const homeHTML=()=>{
+    const html=pageHTML(true),compact=!!selected&&!expanded;
+    if(!homePlan&&!compact)return html;
+    const notes=(homePlan?.messages||[]).map(message=>`<p class="info-note">${esc(message)}</p>`).join('');
+    const selectedHTML=compact?`<section class="booking-home-review"><h3>核对本次预约</h3><p>${esc(resources.find(r=>r.id===resourceId)?.name||'场地')} · ${esc(bookingDate(selected.start_at))} ${esc(range(selected))}（北京时间）</p>${button('修改场地或时段','booking-edit','ghost')}</section>`:'';
+    const recommendation=!selected&&!success&&homePlan?.candidates?.length?'<p class="booking-caption">下面是服务端查询的真实可用时段，属于推荐，请选择本次时段；不会自动替换指定时间。</p>':'';
+    return html.replace('<section class="surface booking-selection"',`${notes}${selectedHTML}${recommendation}<section class="surface booking-selection" ${compact||success?'hidden':''}`);
+  };
+  async function applyPlan(plan,since=choiceVersion){
+    if(!home||snapshot||cancelSnapshot||busy||!plan)return false;
+    const owner=epoch,host=homeVersion;
+    homePlan=plan;
+    const current={resource_id:resourceId,date,start_at:selected?.start_at||''};
+    const next=mergeHomeFields(current,plan,fieldEdits,since);
+    const changed=next.resource_id!==resourceId||next.date!==date||next.start_at!==current.start_at;
+    if(resources.some(r=>r.id===next.resource_id))resourceId=next.resource_id;
+    if(days.includes(next.date))date=next.date;
+    if(changed){selected=null;closeDetail();}
+    if(changed||!slots.length)await loadSlots();
+    if(!home||owner!==epoch||host!==homeVersion||snapshot||cancelSnapshot)return false;
+    if(next.start_at&&!(fieldEdits.start_at>since))selected=slots.find(s=>s.start_at===next.start_at&&s.available&&!s.past&&Date.parse(s.start_at)>now())||null;
+    if(plan.uncertain_fields?.includes('start_at')&&!(fieldEdits.start_at>since))selected=null;
+    if((plan.uncertain_fields||[]).some(name=>['date','resource_id'].includes(name)&&!(fieldEdits[name]>since)))selected=null;
+    expanded=!selected;update();if(selected)showConfirmation();else closeDetail();return true;
+  }
   function leaveHome() {
     home=false;homeVersion++;startVersion++;detailVersion++;selectionVersion++;recordVersion++;cancelFeedback();
     loading=false;slotsLoading=false;recordsLoading=false;queryFeedback=false;
   }
-  async function openHome({booking=null,mode='',id=null}={}) {
+  async function openHome({booking=null,mode='',id=null,plan,editVersion}={}) {
     home=true;homeMode=mode==='records'||id?'records':'booking';const version=++homeVersion,choice=choiceVersion;invalidateDetail();
     // Explicit prefill applies once, only when no existing selection or unknown
     // write would be overwritten. Returning from a directory never reapplies it.
     const prefill=!snapshot&&!cancelSnapshot&&!selected?booking:null;
     const token=epoch;await start();if(token!==epoch||!home||version!==homeVersion)return;
+    if(plan){if(!id)await applyPlan(plan,editVersion);if(id){await openRecordDetail(id);if(plan.action==='cancel'&&token===epoch&&home&&version===homeVersion)openCancel(id);}return;}
     if(prefill&&choice===choiceVersion) {
       const candidate=resources.find(r=>r.id===prefill.resource_id||r.kind===prefill.kind||r.kind===prefill.resource||r.name===prefill.resource);
       if(candidate)resourceId=candidate.id;
@@ -205,7 +233,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
       if(known){snapshot=null;selected=null;closeDetail();await loadSlots();}
       else {const node=root.getElementById('booking-confirm-error');if(node)node.textContent=message;}
       failure(e,token,message);
-    } finally {if(token===epoch){busy=false;control.disabled=false;control.textContent='确认预约';update();}}
+    } finally {if(token===epoch){busy=false;control.disabled=false;control.textContent=snapshot?'重试原预约':'确认预约';update();}}
   }
   root.addEventListener('click',async event=>{
     if(event.target.closest('[data-action="close-dialog"]'))invalidateDetail();
@@ -233,12 +261,17 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
       finally{if(token===epoch){busy=false;control.disabled=false;control.textContent='确认取消';update();}}return;
     }
     if(snapshot||cancelSnapshot)return;
-    if(action==='booking-resource'){choiceVersion++;writeError='';resourceId=id;selected=null;if(home)closeDetail();await loadSlots();}
-    else if(action==='booking-date'){choiceVersion++;writeError='';date=control.dataset.date;selected=null;if(home)closeDetail();await loadSlots();}
-    else if(action==='booking-slot'&&!slotsLoading&&!slotError&&!loading&&!error){choiceVersion++;writeError='';selected=slots.find(s=>s.start_at===control.dataset.start&&s.available&&!s.past&&Date.parse(s.start_at)>now())||null;update();if(home&&selected)showConfirmation();}
+    if(action==='booking-edit'){expanded=true;closeDetail();update();return;}
+    if(action==='booking-resource'){choiceVersion++;fieldEdits.resource_id=choiceVersion;fieldEdits.start_at=choiceVersion;writeError='';resourceId=id;selected=null;if(home)closeDetail();await loadSlots();}
+    else if(action==='booking-date'){choiceVersion++;fieldEdits.date=choiceVersion;fieldEdits.start_at=choiceVersion;writeError='';date=control.dataset.date;selected=null;if(home)closeDetail();await loadSlots();}
+    else if(action==='booking-slot'&&!slotsLoading&&!slotError&&!loading&&!error){choiceVersion++;fieldEdits.start_at=choiceVersion;writeError='';selected=slots.find(s=>s.start_at===control.dataset.start&&s.available&&!s.past&&Date.parse(s.start_at)>now())||null;expanded=false;update();if(home&&selected)showConfirmation();}
     else if(action==='booking-review'&&selected&&!slotsLoading&&!slotError&&!loading&&!error)showConfirmation();
     else if(action==='booking-again'){success=null;selected=null;if(home){homeMode='booking';closeDetail();}update();}
   });
   root.getElementById?.('dialog')?.addEventListener('close',invalidateDetail);
-  return {setIdentity,start,pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,openRecord:id=>openHome({mode:'records',id}),hasPending:()=>!!snapshot||!!cancelSnapshot,isBusy:()=>busy};
+  return {setIdentity,start,pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,openRecord:id=>openHome({mode:'records',id}),hasPending:()=>!!snapshot||!!cancelSnapshot,isBusy:()=>busy,
+    applyPlan,editVersion:()=>choiceVersion,hasDraft:()=>!success&&(!!selected||!!homePlan),
+    semanticContext:()=>({intent:'booking',action:'create',fields:{resource_id:resourceId,date,start_at:selected?.start_at||'',day_part:homePlan?.fields?.day_part||''},request_version:choiceVersion}),
+    resetForNew(){if(!busy&&!snapshot&&!cancelSnapshot){selected=null;homePlan=null;expanded=true;success=null;fieldEdits={};}}
+  };
 }

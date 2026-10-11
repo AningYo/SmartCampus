@@ -19,9 +19,12 @@ from .auth import AUTH_COOKIE, AuthStore, LoginBody, csrf_token
 from .auth_config import AuthSettings, load_auth_settings
 from .booking import BookingCancel, BookingCreate, BookingStore, RESOURCES
 from .learning import LearningStore, SubmissionCreate
+from .learning_demo import initialize_home_demo_assignments
 from .administration import AdministrationStore, AdministrationFields, ApplicationCreate, ApplicationResubmission, ApplicationReview
 from .administration_ai import MatchRequest, ReadAI, match_material
 from .unify import UnifiedQueries, match_entry
+from .home_intent import HomeRequest, build_home_plan
+from .home_fields import contact_fields
 from .academic import AcademicStore
 from .profile import ProfileStore, ProfilePatch
 from .registration import RegistrationBody
@@ -45,6 +48,7 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     academic = AcademicStore(store, auth.settings, clock=learning_clock) if auth is not None else None
     profiles = ProfileStore(store) if auth is not None else None
     if auth is not None:
+        initialize_home_demo_assignments(learning, auth.settings)
         auth.grant_academic_permissions()
     parser = repair_parser if repair_parser is not None else RepairParser(CompatibleProvider.from_env())
     administration = AdministrationStore(store) if auth is not None else None
@@ -95,8 +99,8 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
     @app.exception_handler(RequestValidationError)
     async def safe_validation(request, error):
-        if request.url.path in {"/api/auth/login", "/api/auth/register", "/api/profile/avatar"}:
-            return JSONResponse({"detail": "注册信息格式无效，请检查账号、密码、确认密码、姓名、性别及班级" if request.url.path.endswith('register') else "账号或图片参数格式不正确"}, status_code=422)
+        if request.url.path in {"/api/auth/login", "/api/auth/register", "/api/profile", "/api/profile/avatar", "/api/unify/matches"}:
+            return JSONResponse({"detail": "注册信息格式无效，请检查账号、密码、确认密码、姓名、性别、班级及可选联系资料" if request.url.path.endswith('register') else "请求信息格式不正确，请核对填写内容"}, status_code=422)
         return await request_validation_exception_handler(request, error)
 
     @app.exception_handler(sqlite3.OperationalError)
@@ -338,7 +342,13 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
             return learning.get_submission(assignment_id, identity["account_id"])
 
         @app.get("/api/learning/schedule")
-        def learning_schedule(identity: dict = Depends(learning_student)):
+        def learning_schedule(scope: str | None = None, start_date: str | None = None,
+                              end_date: str | None = None, day_part: str | None = None,
+                              course_id: str | None = None, minute_of_day: int | None = None,
+                              identity: dict = Depends(learning_student)):
+            if scope is not None:
+                return learning.schedule_scope(identity["account_id"],scope=scope,start_date=start_date,
+                    end_date=end_date,day_part=day_part,course_id=course_id,minute_of_day=minute_of_day)
             return learning.schedule(identity["account_id"])
 
     if auth is not None:
@@ -376,8 +386,8 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
             return await match_material(data, read_ai, identity['id'])
 
         @app.post('/api/unify/matches')
-        async def unify_match(data: MatchRequest, identity: dict = Depends(learning_student)):
-            return await match_entry(data, read_ai, identity['id'])
+        async def unify_match(data: HomeRequest, identity: dict = Depends(learning_student)):
+            return await build_home_plan(data, read_ai, identity, unified)
 
         @app.get('/api/unify/summary')
         def unify_summary(identity: dict = Depends(learning_student)):
@@ -389,7 +399,9 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
     @app.post("/api/repair-parses")
     async def parse_repair(data: ParseRequest, identity: dict = Depends(student)):
-        return await parser.parse(data, identity["id"])
+        result = await parser.parse(data, identity["id"])
+        contacts, uncertain = contact_fields(data.text)
+        return {**result, 'contact_fields': contacts, 'contact_uncertain': uncertain}
 
     app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "dist", html=True), name="frontend")
     return app

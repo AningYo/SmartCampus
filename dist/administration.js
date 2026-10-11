@@ -1,4 +1,5 @@
 import { pilotRequest } from './repair-api.js';
+import { mergeHomeFields } from './home-fields.js';
 import { escapeHTML as esc, icon, button, statusBadge, filterTabs, emptyState } from './components.js';
 
 export const administrationMaterials = Object.freeze({enrollment:'在读证明',transcript:'成绩单',status:'学籍证明'});
@@ -37,6 +38,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   let original='',parseLoading=false,parseError='',matchResult=null;
   let detail=null,detailId=null,detailError='',detailLoading=false,reviewNote='',reviewBlocked=false;
   let atHome=false,homeText='',incomingText='';
+  let fieldRevision=0,fieldEdits={};
   const node=id=>root.getElementById?.(id)||root.querySelector?.(`#${id}`);
   const student=()=>identity?.role==='student';
   function cancelDetail(){detailVersion++;detailId=null;detailLoading=false;}
@@ -77,14 +79,35 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     const choices=!draft&&!success&&(!matchResult||['out_of_scope','invalid_input'].includes(matchResult.status))?`<div class="adm-choice-actions">${Object.entries(administrationMaterials).map(([id,title])=>button(esc(title),'adm-choose','secondary',`data-service="${id}" ${busy||snapshot?'disabled':''}`)).join('')}</div>`:'';
     return `<div id="adm-home" class="administration-shell adm-home-card">${conflict}${matchResultHTML()}${choices}${formHTML()}${parseError||(!draft&&!success&&original&&!parseLoading)?matchHTML(false):''}${listError?'<p class="field-message" role="alert">记录更新失败，已显示的提交结果仍然有效。</p>':''}</div>`;
   }
-  async function openHome({text='',id,mode}={}) {
+  function applyPlan(plan,since=fieldRevision) {
+    if(!student()||busy||snapshot||!plan||['out_of_scope','invalid_input'].includes(plan.status))return false;
+    const fields={...plan.fields};if(fields.service)fields.material=administrationMaterials[fields.service]||'';
+    draft=mergeHomeFields(draft||{material:'',language:'',purpose:''},{...plan,fields},fieldEdits,since);
+    for(const key of plan.uncertain_fields||[]) {
+      const name=key==='service'?'material':key;
+      if(name in draft&&!(fieldEdits[name]>since))draft[name]='';
+    }
+    matchResult={...plan,...plan.fields,service:plan.fields?.service||Object.keys(administrationMaterials).find(k=>administrationMaterials[k]===draft.material)};
+    success=null;formError='';fieldErrors={};parseError='';parseLoading=false;update();return true;
+  }
+  async function openHome({text='',id,mode,plan,editVersion}={}) {
     atHome=true;
     if(!student()){update();return;}
-    if(id&&mode==='detail'){await openDetail(id);return;}
+    if(id&&mode==='detail'){
+      const token=epoch;await openDetail(id);
+      if(token===epoch&&atHome&&plan?.action==='resubmit'&&detail?.id===id&&detail.status==='returned'&&!busy&&!snapshot){
+        returned=detail;draft={material:detail.material,language:detail.language,purpose:detail.purpose};
+        applyPlan(plan,editVersion);returnToEditableApplication();
+      }
+      return;
+    }
+    if(plan?.action==='correct'){applyPlan(plan,editVersion);return;}
     text=text.trim();
     if(!text||text===homeText){update();return;}
     if(busy||snapshot||draft||(original&&!success)){incomingText=text;update();return;}
-    homeText=text;success=null;update();await match(text);
+    homeText=text;success=null;original=text;update();
+    if(plan){applyPlan(plan,editVersion);return;}
+    await match(text);
   }
   function leaveHome(){syncFields();atHome=false;parseVersion++;parseLoading=false;readVersion++;loading=false;detailVersion++;detailLoading=false;incomingText='';}
   function cancelHomeParsing(){
@@ -271,10 +294,10 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     if((event.target.id==='adm-original'||event.target.closest?.('#admin-query'))&&!snapshot&&!busy){original=event.target.value;parseVersion++;parseLoading=false;parseError='';matchResult=null;update();}
     else if(event.target.id==='adm-search'){search=event.target.value;update();}
     else if(event.target.id==='adm-review-note')reviewNote=event.target.value;
-    else if(['adm-material','adm-language','adm-purpose'].includes(event.target.id)&&draft&&!snapshot&&!busy){draft[event.target.id.slice(4)]=event.target.value;parseVersion++;parseLoading=false;matchResult=null;fieldErrors={};formError='';update();}
+    else if(['adm-material','adm-language','adm-purpose'].includes(event.target.id)&&draft&&!snapshot&&!busy){const key=event.target.id.slice(4);draft[key]=event.target.value;fieldEdits[key]=++fieldRevision;parseVersion++;parseLoading=false;matchResult=null;fieldErrors={};formError='';update();}
   });
   root.addEventListener?.('change',event=>{
-    if(['adm-material','adm-language'].includes(event.target.id)&&draft&&!snapshot&&!busy){draft[event.target.id.slice(4)]=event.target.value;parseVersion++;parseLoading=false;matchResult=null;fieldErrors={};update();}
+    if(['adm-material','adm-language'].includes(event.target.id)&&draft&&!snapshot&&!busy){const key=event.target.id.slice(4);draft[key]=event.target.value;fieldEdits[key]=++fieldRevision;parseVersion++;parseLoading=false;matchResult=null;fieldErrors={};update();}
   });
   root.addEventListener?.('click',async event=>{
     const target=event.target.closest?.('[data-action]');if(!target||target.disabled)return;
@@ -295,5 +318,8 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   });
   return {setIdentity,start,formHTML,listHTML,choose,match,matchHTML,openDetail,detailHTML,
     workspaceHTML,homeHTML,openHome,leaveHome,cancelHomeParsing,cancelDetail,invalidateDetail:cancelDetail,homeActive:()=>atHome,
+    applyPlan,hasDraft:()=>!!draft,editVersion:()=>fieldRevision,
+    resetForNew(){if(!busy&&!snapshot){draft=null;returned=null;success=null;original='';homeText='';matchResult=null;fieldEdits={};}},
+    semanticContext:()=>({intent:'material',action:'create',fields:{service:Object.keys(administrationMaterials).find(k=>administrationMaterials[k]===draft?.material)||'',language:draft?.language||'',purpose:draft?.purpose||''},request_version:fieldRevision}),
     isBusy:()=>busy||!!snapshot,hasPending:()=>!!snapshot,submit:submitApplication};
 }

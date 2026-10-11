@@ -214,3 +214,75 @@ def test_avatar_filename_collision_never_deletes_existing_files(tmp_path,monkeyp
     with pytest.raises(FileExistsError):
         avatar.save_avatar(tmp_path,b"new",b"new")
     assert original.read_bytes()==b"existing user original"
+
+
+def test_contacts_register_atomically_replay_and_survive_restart(domain):
+    data = request(phone=" 13800138000 ", email=" learner+demo@example.test ", dorm=" 南4-203 ")
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(lambda _: domain.register(data), range(2)))
+    assert sum(created for _, created in results) == 1
+    profile = results[0][0]
+    assert {field: profile[field] for field in ("phone", "email", "dorm")} == {
+        "phone": "13800138000", "email": "learner+demo@example.test", "dorm": "南4-203"}
+    restart = ProfileStore(domain.store, domain.upload_root)
+    assert restart.get(actor(profile)) == profile
+    with pytest.raises(HTTPException) as conflict:
+        restart.register(RegistrationBody.model_validate({**data.model_dump(), "phone": "13900139000"}))
+    assert conflict.value.status_code == 409
+    with domain.store.connection() as db:
+        assert db.execute("SELECT COUNT(*) FROM auth_accounts").fetchone()[0] == 1
+
+
+def test_contacts_omission_clear_and_version_conflict_keep_other_profile_values(domain):
+    profile, _ = domain.register(request(phone="13800138000", email="learner@example.test", dorm="南4-203"))
+    original_number = profile["student_number"]
+    current = domain.patch(ProfilePatch(expected_version=1, name="新姓名", avatar_preset="student-parrot"), actor(profile))
+    assert (current["phone"], current["email"], current["dorm"]) == ("13800138000", "learner@example.test", "南4-203")
+    with pytest.raises(HTTPException) as conflict:
+        domain.patch(ProfilePatch(expected_version=1, phone=None, email="", dorm=""), actor(profile))
+    assert conflict.value.status_code == 409
+    assert domain.get(actor(profile)) == current
+    cleared = domain.patch(ProfilePatch(expected_version=2, phone="  ", email=None), actor(profile))
+    assert cleared["phone"] is None and cleared["email"] is None and cleared["dorm"] == "南4-203"
+    assert cleared["student_number"] == original_number and cleared["name"] == "新姓名"
+    assert cleared["avatar"]["preset_id"] == "student-parrot" and cleared["class_id"] == "class-one"
+    assert ProfileStore(domain.store, domain.upload_root).get(actor(profile)) == cleared
+
+
+@pytest.mark.parametrize("field,value", [("phone", "02345678901"), ("phone", "13800138000\nextra"),
+    ("phone", 13800138000), ("email", "student@invalid"), ("email", ".student@example.test"),
+    ("email", "student..one@example.test"), ("email", "student@example.test\r\nBcc: other@example.test"),
+    ("email", "student@-example.test"), ("dorm", "教学楼A203"), ("dorm", "寝室\x00南4-203"),
+    ("dorm", "<script>invalid</script>"), ("dorm", "南\u202e4-203"), ("dorm", "南" * 61)])
+def test_invalid_contacts_rejected_without_echoing_private_value(field, value):
+    for model, body in ((RegistrationBody, request().model_dump()), (ProfilePatch, {"expected_version": 1})):
+        with pytest.raises(ValidationError) as invalid:
+            model.model_validate({**body, field: value})
+        assert str(value) not in str(invalid.value)
+
+
+def test_contact_migration_preserves_legacy_rows_and_original_request_digest(domain):
+    import hashlib
+    import json
+    data = request()
+    profile, _ = domain.register(data)
+    # Build the previous release's table shape in this isolated test database.
+    with domain.store.transaction() as db:
+        for field in ("phone", "email", "dorm"):
+            db.execute(f"ALTER TABLE account_profiles DROP COLUMN {field}")
+        old = dict(db.execute("SELECT * FROM account_profiles").fetchone())
+        credentials = dict(db.execute("SELECT * FROM auth_accounts").fetchone())
+        legacy_payload = data.model_dump(exclude={"password", "password_confirm", "request_id", "phone", "email", "dorm"})
+        digest = hashlib.sha256(json.dumps(legacy_payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+        db.execute("UPDATE registration_requests SET payload_digest=?", (digest,))
+    migrated = ProfileStore(domain.store, domain.upload_root)
+    result = migrated.get(actor(profile))
+    assert all(result[field] is None for field in ("phone", "email", "dorm"))
+    with domain.store.connection() as db:
+        saved = dict(db.execute("SELECT * FROM account_profiles").fetchone())
+        assert {key: saved[key] for key in old} == old
+        assert dict(db.execute("SELECT * FROM auth_accounts").fetchone()) == credentials
+    assert migrated.register(data)[1] is False
+    changed = migrated.patch(ProfilePatch(expected_version=1, phone="13800138000"), actor(profile))
+    migrated.backfill()
+    assert ProfileStore(domain.store, domain.upload_root).get(actor(profile)) == changed

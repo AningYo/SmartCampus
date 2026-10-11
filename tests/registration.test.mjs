@@ -20,3 +20,20 @@ test('registration errors never echo server internals or credentials',()=>{
 for(const status of [500,502,503,504,408])test(`registration committed before ${status} keeps its original key and blocks changed inputs`,async()=>{
   const writes=[];let account=null;const f=fixture(async(path,options)=>{if(path.includes('classes'))return [{id:'class-one',name:'演示班'}];writes.push(options.body);if(!account){account={username:options.body.username};throw Object.assign(new Error('private upstream failure'),{status});}return account;});await f.ui.load();await f.submit();assert.equal(f.ui.hasPending(),true);assert.match(f.message.textContent,/原请求/);f.form.values.username='different';f.form.values.name='not original';await f.submit();assert.deepEqual(writes[1],writes[0]);assert.equal(writes[1].request_id,'same-request');assert.equal(writes.length,2);assert.equal(f.routes.at(-1),'login');assert.equal(f.ui.hasPending(),false);
 });
+
+test('optional contact registration retries exact snapshot and keeps contacts out of errors',async()=>{
+  const calls=[];let first=true;const f=fixture(async(path,options)=>{if(path.includes('classes'))return [{id:'class-one',name:'演示班'}];calls.push(options.body);if(first){first=false;throw new Error('private upstream body');}return {};});
+  await f.ui.load();Object.assign(f.form.values,{phone:'13800138000',email:'one@example.test',dorm:'南4-203'});
+  assert.match(f.ui.html(),/id="reg-phone"/);assert.match(f.ui.html(),/id="reg-email"/);assert.match(f.ui.html(),/id="reg-dorm"/);
+  assert.doesNotMatch(f.ui.html(),/name="phone"[^>]*required|name="email"[^>]*required|name="dorm"[^>]*required/);
+  await f.submit();assert.ok(f.ui.hasPending());assert.doesNotMatch(f.message.textContent,/private upstream/);
+  Object.assign(f.form.values,{phone:'13900139000',email:'changed@example.test',dorm:'北2栋301'});await f.submit();
+  assert.deepEqual(calls[1],calls[0]);assert.equal(calls[1].phone,'13800138000');assert.equal(calls[1].email,'one@example.test');assert.equal(calls[1].dorm,'南4-203');
+});
+
+test('registration contact drafts survive field input and disappear on account change',async()=>{
+  const f=fixture(async()=>[{id:'class-one',name:'演示班'}]);await f.ui.load();
+  for(const [name,value] of Object.entries({phone:'13800138000',email:'draft@example.test',dorm:'南4-203'}))f.handlers.input({target:{name,value,closest:()=>f.form}});
+  assert.match(f.ui.html(),/value="13800138000"/);assert.match(f.ui.html(),/value="draft@example.test"/);
+  f.ui.setIdentity({account_id:'someone'});f.ui.setIdentity(null);assert.doesNotMatch(f.ui.html(),/13800138000|draft@example.test|南4-203/);
+});

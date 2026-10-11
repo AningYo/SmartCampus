@@ -25,3 +25,28 @@ test('student class avatar and gender use existing profile presentation',async()
 for(const status of [500,502,503,504,408])test(`profile committed before ${status} retains recovery snapshot and verifies instead of another write`,async()=>{
   let current={...initial},writes=0;const f=fixture(async(path,options)=>{if(path==='/api/avatars')return {personal:[],classes:[]};if(!options)return current;writes++;current={...current,name:options.body.name,version:current.version+1};throw Object.assign(new Error('private upstream'),{status});});await f.ui.load();f.input('name','服务端已经保存');await f.submit();assert.equal(f.ui.hasPending(),true);assert.match(f.alert.textContent,/尚未确认/);f.input('name','不得覆盖');assert.match(f.ui.html(),/value="服务端已经保存"/);await f.submit();assert.equal(writes,1);assert.equal(f.updated.at(-1).name,'服务端已经保存');assert.equal(f.ui.hasPending(),false);
 });
+
+test('contacts are editable and explicitly cleared without changing read-only identity',async()=>{
+  let body;const current={...initial,phone:'13800138000',email:'learner@example.test',dorm:'南4-203'};
+  const f=fixture(async(path,options)=>{if(path==='/api/avatars')return {personal:[],classes:[]};if(!options)return current;body=options.body;return {...current,...body,phone:null,email:null,dorm:null,version:2};});
+  await f.ui.load();assert.match(f.ui.html(),/id="profile-phone"[^>]*value="13800138000"/);assert.match(f.ui.html(),/邮箱只保存，不发送邮件/);
+  f.input('phone','');f.input('email','');f.input('dorm','');await f.submit();
+  assert.deepEqual({phone:body.phone,email:body.email,dorm:body.dorm},{phone:'',email:'',dorm:''});
+  assert.equal(body.expected_version,1);assert.equal(body.student_number,undefined);assert.equal(body.class_id,undefined);
+  assert.match(f.ui.html(),/<dt>电话<\/dt><dd>未填写<\/dd>/);assert.match(f.ui.html(),/DEMO-001/);assert.equal(f.updated.at(-1).phone,null);
+});
+
+test('contact conflict and reload retain edits, escaped values and newer contact drafts',async()=>{
+  let reads=0;const f=fixture(async(path,options)=>{if(path==='/api/avatars')return {personal:[],classes:[]};if(options)throw Object.assign(new Error('private contact detail'),{status:409});reads++;return {...initial,version:reads,phone:'13800138000',email:'server@example.test',dorm:'南4-203'};});
+  await f.ui.load();f.input('phone','13900139000');f.input('email','draft@example.test');f.input('dorm','北2栋301');await f.submit();await f.ui.load();
+  assert.match(f.ui.html(),/value="13900139000"/);assert.match(f.ui.html(),/value="draft@example.test"/);assert.match(f.ui.html(),/value="北2栋301"/);
+  f.input('dorm','<script>unsafe</script>');assert.doesNotMatch(f.ui.html(),/<script>/);assert.match(f.ui.html(),/&lt;script&gt;/);
+});
+
+test('contact save unknown result freezes original edit until checked and never writes twice',async()=>{
+  let current={...initial,phone:null,email:null,dorm:null},writes=0;const f=fixture(async(path,options)=>{if(path==='/api/avatars')return {personal:[],classes:[]};if(!options)return current;writes++;current={...current,...options.body,version:2};throw new Error('response lost');});
+  await f.ui.load();f.input('phone','13800138000');f.input('email','draft@example.test');f.input('dorm','南4-203');await f.submit();
+  assert.equal(f.ui.hasPending(),true);f.input('phone','13900139000');assert.doesNotMatch(f.ui.html(),/13900139000/);
+  await f.submit();assert.equal(writes,1);assert.equal(f.updated.at(-1).phone,'13800138000');assert.equal(f.ui.hasPending(),false);
+  f.ui.setIdentity({account_id:'two',role:'student'});assert.doesNotMatch(f.ui.html(),/13800138000|draft@example.test|南4-203/);
+});

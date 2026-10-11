@@ -1,6 +1,33 @@
 """Student-only anonymous registration input, with secret-safe validation."""
+import re
+import unicodedata
 from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator, model_validator
+
+
+def normalize_contact(field, value):
+    """Optional contacts never fall back to mock defaults; errors do not echo input."""
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise ValueError("联系资料须为文字或空值")
+    value = value.strip()
+    if not value:
+        return None
+    if any(unicodedata.category(char) in {"Cc", "Cf", "Cs"} for char in value):
+        raise ValueError("联系资料不能包含控制字符")
+    if field == "phone" and not re.fullmatch(r"1[0-9]{10}", value):
+        raise ValueError("电话须为大陆 11 位手机号码")
+    if field == "email":
+        local, separator, domain = value.partition("@")
+        if (not separator or len(local) > 64 or local.startswith(".") or local.endswith(".")
+                or ".." in local or not re.fullmatch(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+", local)
+                or not re.fullmatch(r"(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,63}", domain)):
+            raise ValueError("请填写有效的邮箱地址")
+    if field == "dorm" and (any(char in "<>" for char in value)
+                             or re.search(r"教室|教学楼|办公室|实验室|图书馆", value)):
+        raise ValueError("寝室资料仅用于寝室地点，请填写可显示的寝室信息")
+    return value
 
 
 class RegistrationBody(BaseModel):
@@ -12,6 +39,14 @@ class RegistrationBody(BaseModel):
     gender: Literal["male", "female", "undisclosed"]
     class_id: str = Field(min_length=1, max_length=100)
     request_id: str = Field(min_length=16, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
+    phone: str | None = Field(default=None, max_length=11, repr=False)
+    email: str | None = Field(default=None, max_length=254, repr=False)
+    dorm: str | None = Field(default=None, max_length=60, repr=False)
+
+    @field_validator("phone", "email", "dorm", mode="before")
+    @classmethod
+    def optional_contacts(cls, value, info):
+        return normalize_contact(info.field_name, value)
 
     @field_validator("username")
     @classmethod

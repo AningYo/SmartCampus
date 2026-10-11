@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .auth import password_hash, password_matches
 from .avatar import AvatarUpload, DEFAULT_AVATAR, PERSONAL_PRESETS, decode_avatar, save_avatar
-from .registration import RegistrationBody
+from .registration import RegistrationBody, normalize_contact
 
 
 class ProfilePatch(BaseModel):
@@ -21,6 +21,14 @@ class ProfilePatch(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=40)
     gender: Literal["male", "female", "undisclosed"] | None = None
     avatar_preset: str | None = None
+    phone: str | None = Field(default=None, max_length=11, repr=False)
+    email: str | None = Field(default=None, max_length=254, repr=False)
+    dorm: str | None = Field(default=None, max_length=60, repr=False)
+
+    @field_validator("phone", "email", "dorm", mode="before")
+    @classmethod
+    def optional_contacts(cls, value, info):
+        return normalize_contact(info.field_name, value)
 
     @field_validator("name")
     @classmethod
@@ -66,6 +74,14 @@ class ProfileStore:
                 );
                 CREATE TABLE IF NOT EXISTS profile_migrations (id TEXT PRIMARY KEY);
             """)
+        # BEGIN IMMEDIATE serializes both fresh and concurrent legacy migrations.
+        # Existing rows, ownership, password hashes and avatar bytes remain intact.
+        with store.transaction() as db:
+            columns = {row["name"] for row in db.execute("PRAGMA table_info(account_profiles)")}
+            for name in ("phone", "email", "dorm"):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE account_profiles ADD COLUMN {name} TEXT")
+            db.execute("INSERT OR IGNORE INTO profile_migrations VALUES ('contacts-v1')")
         self.backfill()
 
     def backfill(self):
@@ -75,10 +91,11 @@ class ProfileStore:
             db.execute("INSERT OR IGNORE INTO profile_migrations VALUES ('profiles-v1')")
 
     @staticmethod
-    def _insert_profile(db, identifier, role, gender="undisclosed", class_id=None):
+    def _insert_profile(db, identifier, role, gender="undisclosed", class_id=None,
+                        phone=None, email=None, dorm=None):
         number = "DEMO-" + uuid4().hex[:12].upper() if role == "student" else None
-        db.execute("INSERT INTO account_profiles(account_id,student_number,gender,class_id,avatar_preset) VALUES (?,?,?,?,?)",
-                   (identifier, number, gender, class_id, DEFAULT_AVATAR))
+        db.execute("INSERT INTO account_profiles(account_id,student_number,gender,class_id,avatar_preset,phone,email,dorm) VALUES (?,?,?,?,?,?,?,?)",
+                   (identifier, number, gender, class_id, DEFAULT_AVATAR, phone, email, dorm))
 
     @staticmethod
     def _account_id(actor):
@@ -99,6 +116,7 @@ class ProfileStore:
                 "class_id": row["class_id"], "class_name": row["class_name"],
                 "class_active": bool(row["class_active"]) if row["class_id"] else None,
                 "class_group": row["class_group"],
+                "phone": row["phone"], "email": row["email"], "dorm": row["dorm"],
                 "class_avatar": {"type": "preset", "preset_id": row["class_avatar_id"],
                                  "url": f'/assets/avatars/{row["class_avatar_id"]}.png'} if row["class_id"] else None,
                 "version": row["version"],
@@ -114,7 +132,7 @@ class ProfileStore:
             return [row["permission"] for row in db.execute("SELECT permission FROM account_permissions WHERE account_id=? ORDER BY permission", (identifier,))]
 
     def register(self, data: RegistrationBody):
-        payload = json.dumps(data.model_dump(exclude={"password", "password_confirm", "request_id"}), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        payload = json.dumps(data.model_dump(exclude={"password", "password_confirm", "request_id"}, exclude_none=True), sort_keys=True, ensure_ascii=False, separators=(",", ":"))
         digest = hashlib.sha256(payload.encode()).hexdigest()
         # Hash outside the SQLite writer lock; all inserts still commit atomically.
         encoded = password_hash(data.password.get_secret_value())
@@ -133,7 +151,8 @@ class ProfileStore:
                 identifier = "account-" + uuid4().hex
                 db.execute("INSERT INTO auth_accounts VALUES (?,?,?,?,?,?,?)", (identifier, data.username, data.name,
                            "student", encoded, identifier, int(time.time())))
-                self._insert_profile(db, identifier, "student", data.gender, data.class_id)
+                self._insert_profile(db, identifier, "student", data.gender, data.class_id,
+                                     data.phone, data.email, data.dorm)
                 db.execute("INSERT INTO registration_requests VALUES (?,?,?,?)", (data.request_id, identifier, digest, encoded))
                 return self.detail(db, identifier), True
         except sqlite3.IntegrityError:
@@ -151,6 +170,9 @@ class ProfileStore:
                 db.execute("UPDATE account_profiles SET gender=? WHERE account_id=?", (data.gender, identifier))
             if data.avatar_preset is not None:
                 db.execute("UPDATE account_profiles SET avatar_preset=?,avatar_id=NULL WHERE account_id=?", (data.avatar_preset, identifier))
+            for field in ("phone", "email", "dorm"):
+                if field in data.model_fields_set:
+                    db.execute(f"UPDATE account_profiles SET {field}=? WHERE account_id=?", (getattr(data, field), identifier))
             db.execute("UPDATE account_profiles SET version=version+1 WHERE account_id=?", (identifier,))
             return self.detail(db, identifier)
 

@@ -34,6 +34,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   let autoTimer=null,autoVersion=0,suspended=false,readController=null;
   let courses=[],assignments=[],schedule=null,pageError='',filter='pending',period='today',active=null,detail=null,detailError='';
   let home=false,homeMode='overview',homeVersion=0;
+  let homePlan=null,homeQuery=null,fieldRevision=0,answerEdits=new Map();
   const drafts=new Map(),pending=new Map(),receipts=new Map();
   const ownerId=value=>value?.account_id||null;
   const merged=row=>receipts.has(row.id)?{...row,status:'submitted',urgent:false,overdue:false,submission:receipts.get(row.id)}:row;
@@ -90,20 +91,38 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     if(nextId)owner=nextId;
     actor=next;courses=[];assignments=[];schedule=null;loading=false;loaded=false;busy=false;pageError='';filter='pending';period='today';
     home=false;homeMode='overview';homeVersion++;
+    homePlan=null;homeQuery=null;answerEdits.clear();fieldRevision=0;
   }
   function unauthorized(error,token) {
     if(token===epoch&&error.status===401){onUnauthorized();notify('登录已过期，请重新登录后继续。',true);}
   }
+  function homeSchedulePath(plan) {
+    const result=plan?.query_result;
+    if(plan?.action!=='query'||!['schedule','next'].includes(result?.kind))return null;
+    const range=typeof plan.scope==='object'?plan.scope:{};
+    const scope=result.kind==='next'?'next':['today','week'].includes(range.kind)?range.kind:'date';
+    const params=new URLSearchParams({scope});
+    if(scope==='date'){
+      if(range.start_date||result.start_date)params.set('start_date',range.start_date||result.start_date);
+      if(range.end_date||result.end_date)params.set('end_date',range.end_date||result.end_date);
+    }
+    if(range.day_part||result.day_part)params.set('day_part',range.day_part||result.day_part);
+    if(plan.fields?.course_id)params.set('course_id',plan.fields.course_id);
+    if(result.minute_of_day!=null)params.set('minute_of_day',result.minute_of_day);
+    return '/api/learning/schedule?'+params;
+  }
   async function start() {
     if(actor?.role!=='student'||busy)return;
     stopAuto();cancelRead();const token=epoch,version=++loadVersion,openedVersion=detailVersion;
+    const plan=home?homePlan:null,queryPath=homeSchedulePath(plan);
     const controller=new AbortController();readController=controller;
     const timeout=setReadTimer(()=>controller.abort(),12000);
     loading=true;update();
     try {
-      const [c,a,s]=await Promise.all(['/api/learning/courses','/api/learning/assignments','/api/learning/schedule'].map(path=>read(path,controller.signal)));
+      const [c,a,s,q]=await Promise.all(['/api/learning/courses','/api/learning/assignments','/api/learning/schedule',...(queryPath?[queryPath]:[])].map(path=>read(path,controller.signal)));
       if(token!==epoch||version!==loadVersion)return;
       courses=c;assignments=a.map(merged);schedule=s;loaded=true;pageError='';
+      if(q&&home&&homePlan===plan)homeQuery=q;
       const fresh=assignments.find(row=>row.id===active);
       if(fresh&&detail&&openedVersion===detailVersion){detail=fresh;display(detailHTML());}
     } catch(error){
@@ -129,6 +148,22 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   }
   function homeHTML() {
     if(actor?.role!=='student')return '<div class="learning-shell learning-live-shell learning-home"><p>请使用学生账户查看学习信息。</p></div>';
+    if(homeMode==='assignment'&&homePlan?.fields?.assignment_id===active&&detail)return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p></div>`;
+    if(homeQuery&&homePlan?.action==='query'){
+      const result=homeQuery;
+      let html='';
+      if(result.kind==='schedule')html=`<h3>${esc(result.start_date)}${result.end_date!==result.start_date?' 至 '+esc(result.end_date):''} ${esc({morning:'上午',afternoon:'下午',evening:'晚上'}[result.day_part]||'')}课程</h3>${result.sessions?.length?sessionRows(result.sessions):emptyState('book','该范围没有课程','这是本人班级及分组的查询结果。')}`;
+      else if(result.kind==='next'){const next=result.session;html=`<h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))} · ${esc(next.location||'演示教室')}</p>`:'<p>暂时没有后续课程</p>'}`;}
+      else if(result.kind==='assignments'){
+        const scope=typeof homePlan.scope==='object'?homePlan.scope.kind:homePlan.scope;
+        const shown=(loaded?assignments:result.assignments||[]).map(merged).filter(a=>
+          (!homePlan.fields?.course_id||a.course_id===homePlan.fields.course_id)&&
+          (scope==='pending'?a.status!=='submitted':scope==='upcoming'?a.status!=='submitted'&&a.urgent:true));
+        html=`<h3>作业与截止</h3>${shown.length?shown.map(assignmentRow).join(''):emptyState('check','该范围没有作业','没有生成额外作业或成绩。')}`;
+      }
+      else if(result.kind==='courses'){const shown=(loaded?courses:result.courses||[]).filter(c=>!homePlan.fields?.course_id||c.id===homePlan.fields.course_id);html=`<h3>本人课程</h3>${shown.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}">${esc(c.name)} ${icon('chevron')}</button>`).join('')||emptyState('book','未找到匹配课程','请核对本人课程名称。')}`;}
+      if(html)return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p>${html}<p class="learn-caption">北京时间 · 本人真实数据</p></div>`;
+    }
     const next=schedule?.next_session;
     const shown=assignments.map(merged).filter(a=>homeMode==='assignment'||homeMode==='pending'?a.status!=='submitted':true);
     const waiting=!loaded?`<p class="learn-loading" role="status">${esc(pageError?'暂未载入，请等待连接恢复。':'正在查询学习信息…')}</p>`:'';
@@ -143,9 +178,10 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     // Drafts, acknowledged receipts and unknown immutable writes belong to the
     // account/controller, not to whichever page happens to display them.
   }
-  async function openHome({text='',mode='',id=null}={}) {
+  async function openHome({text='',mode='',id=null,plan,editVersion=fieldRevision}={}) {
     home=true;const version=++homeVersion;detailVersion++;
-    const requested=mode==='assignment'?'assignment':/未交|未提交|待交|截止|作业/.test(text)?'pending':/下一节|下节/.test(text)?'next':/本周|这周|一周/.test(text)?'week':/今天|今日/.test(text)?'today':'overview';
+    homePlan=plan||null;homeQuery=plan?.query_result||null;
+    const requested=mode==='assignment'||plan?.action==='submit'?'assignment':plan?.query_result?.kind==='next'?'next':/未交|未提交|待交|截止|作业/.test(text)?'pending':/下一节|下节/.test(text)?'next':/本周|这周|一周/.test(text)?'week':/今天|今日/.test(text)?'today':'overview';
     homeMode=requested;period=requested==='week'?'week':'today';
     const token=epoch;await start();if(token!==epoch||!home||version!==homeVersion)return;
     if(requested==='assignment') {
@@ -153,8 +189,8 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
       // course name is only matched against the authenticated server's list.
       const held=[...pending.keys()][0]||(active&&drafts.get(active)?.trim()?active:null);
       const matching=assignments.filter(a=>text.includes(a.title)||text.includes(a.course_name));
-      const target=held||id||(matching.length===1?matching[0].id:null);
-      if(target)await openAssignment(target);
+      const target=held||plan?.fields?.assignment_id||id||(matching.length===1?matching[0].id:null);
+      if(target){if(plan?.fields?.answer&&!pending.has(target)&&!drafts.get(target)&&!(answerEdits.get(target)>editVersion))drafts.set(target,plan.fields.answer);await openAssignment(target);}
     } else if(id)await openAssignment(id);
   }
   function heading(title,caption='作业详情') {
@@ -176,7 +212,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     try {
       const value=await request('/api/learning/assignments/'+encodeURIComponent(id));
       if(token!==epoch||version!==detailVersion||active!==id)return;
-      detail=merged(value);display(detailHTML());
+      detail=merged(value);display(detailHTML());update();
     } catch(error){if(token===epoch&&version===detailVersion&&active===id){detailError=error.status===404?'作业不存在或当前账户无法访问。':'作业暂时无法加载，请重试。';display(detailHTML());unauthorized(error,token);}}
   }
   async function openCourse(id) {
@@ -234,7 +270,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     if(action==='learn-period'){period=value;if(home&&(homeMode==='today'||homeMode==='week'))homeMode=value;update();}
     if(action==='close-dialog')invalidateDetail();
   });
-  root.addEventListener('input',event=>{if(event.target.id==='learning-text'&&active&&!pending.has(active)){drafts.set(active,event.target.value);detailError='';}});
+  root.addEventListener('input',event=>{if(event.target.id==='learning-text'&&active&&!pending.has(active)){drafts.set(active,event.target.value);answerEdits.set(active,++fieldRevision);detailError='';}});
   root.addEventListener('submit',event=>{if(event.target.id!=='learning-submit')return;event.preventDefault();return confirm(event.target.querySelector('textarea').value);});
   root.getElementById?.('dialog')?.addEventListener('close',invalidateDetail);
   root.addEventListener('visibilitychange',()=>{if(root.hidden)stopAuto();else return autoRefresh();});
@@ -243,5 +279,10 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   view?.addEventListener('hashchange',()=>{if(!visible())stopAuto();});
   view?.addEventListener('pagehide',()=>{suspended=true;stopAuto();});
   view?.addEventListener('pageshow',()=>{suspended=false;return autoRefresh();});
-  return {pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,start,setIdentity,hasPending:()=>pending.size>0,isBusy:()=>busy,openAssignment,openRecord:openAssignment,confirm};
+  return {pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,start,setIdentity,hasPending:()=>pending.size>0,isBusy:()=>busy,openAssignment,openRecord:openAssignment,confirm,
+    hasDraft:()=>!!active&&!!drafts.get(active)&&!receipts.has(active),editVersion:()=>fieldRevision,
+    semanticContext:()=>({intent:'learning',action:'submit',fields:{assignment_id:active,answer:drafts.get(active)||''},request_version:fieldRevision}),
+    resetForNew(){if(!busy&&!pending.size){active=null;detail=null;homePlan=null;homeQuery=null;}},
+    applyPlan(plan,since=fieldRevision){if(!busy&&!pending.size&&active&&plan.fields?.answer&&!(answerEdits.get(active)>since)){drafts.set(active,plan.fields.answer);const input=root.getElementById('learning-text');if(input)input.value=plan.fields.answer;return true;}return false;}
+  };
 }

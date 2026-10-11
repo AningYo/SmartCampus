@@ -1,4 +1,5 @@
 import { pilotRequest } from './repair-api.js';
+import { mergeHomeFields, validProfileContact } from './home-fields.js';
 import { serviceIllustration } from './service-illustrations.js';
 import { escapeHTML as esc, icon, aiIdentity, button, statusBadge, emptyState } from './components.js';
 
@@ -11,7 +12,8 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   let identity = null, records = [], phase = 'describe', description = '', confirmed = null, requestId = null;
   let busy = false, loading = true, error = '', listError = '', draftOwner = null, created = null;
   let refreshVersion = 0, statusFilter = 'all', search = '', fieldErrors = [];
-  const normalDraft = () => ({device:'',location:'',description:'',phone:student.phone});
+  let fieldRevision = 0, fieldEdits = {}, fieldSources = {}, homePlan = null;
+  const normalDraft = () => ({device:'',description:'',...validProfileContact(identity?.profile)});
   let draft = normalDraft();
   let hints = {}, originalText = '', originalContext = false, formDescriptionEdited = false;
   let revision = 0, parsePending = false, parseNotice = '', parseTicket = 0;
@@ -25,6 +27,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   globalThis.addEventListener?.('hashchange', () => { invalidateParse(); cancelDetail(); });
   root.getElementById?.('dialog')?.addEventListener?.('close', cancelDetail);
   function edited(name) {
+    fieldEdits[name] = ++fieldRevision; fieldSources[name] = 'manual';
     invalidateParse();
     delete hints[name];
     const node = root.getElementById('pilot-hint-' + name);
@@ -40,13 +43,17 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const restore = id || (active?.closest('.m04-shell') ? active.id : null);
     if (atHome) onHomeUpdate(); else render(false); if (restore) focus(restore);
   }
-  function resetDraft() { cancelParse(); draft = normalDraft(); hints = {}; fieldErrors = []; originalText = ''; originalContext = false; formDescriptionEdited = false; description = ''; confirmed = null; requestId = null; created = null; phase = 'describe'; error = ''; }
+  function markProfileDefaults() { for(const name of ['location','phone']) if(draft[name]&&!fieldSources[name]){fieldSources[name]='profile';hints[name]='来自本人联系资料，仅用于本次报修，请核对。';} }
+  function resetDraft() { cancelParse(); draft = normalDraft(); fieldEdits = {}; fieldSources = {}; homePlan = null; hints = {}; markProfileDefaults(); fieldErrors = []; originalText = ''; originalContext = false; formDescriptionEdited = false; description = ''; confirmed = null; requestId = null; created = null; phase = 'describe'; error = ''; }
   function acceptIdentity(next) {
+    const previous = identity;
     if (identity?.id !== next.id || identity?.role !== next.role) { invalidateParse(); cancelDetail(); detailNote = ''; detailNoteId = ''; }
+    identity = next;
     if (draftOwner && next.id !== draftOwner) { resetDraft(); homeText = ''; incomingText = ''; }
+    if (!previous && !description && phase === 'describe') { draft = normalDraft(); markProfileDefaults(); }
     if (next.role === 'student') draftOwner = next.id;
     else { confirmed = null; requestId = null; }
-    if (identity?.id !== next.id) records = [];
+    if (previous?.id !== next.id) records = [];
     identity = next; onIdentity(next);
   }
   function gate(role) {
@@ -60,15 +67,36 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const pending = incomingText ? `<section class="surface panel-pad"><h3>已有报修信息待核对</h3><p>${esc(incomingText)}</p><div class="result-options">${act('继续当前办理','pilot-home-keep')}${act('使用新需求','pilot-home-replace','secondary',busy || confirmed ? 'disabled' : '')}</div>${confirmed ? '<p>上次提交结果尚未确认，请先重试原提交或核对工单。</p>' : ''}</section>` : '';
     return `<div class="m04-shell m04-home-card">${pending}${formHTML()}${listError ? alert('工单更新失败，已显示的提交结果仍然有效。') : ''}</div>`;
   }
-  async function openHome({text = '',id,mode} = {}) {
+  function applyPlan(plan, since = fieldRevision) {
+    if (busy || confirmed || !plan || ['out_of_scope','invalid_input'].includes(plan.status)) return false;
+    homePlan = plan;
+    draft = mergeHomeFields(draft, plan, fieldEdits, since);
+    hints = {};
+    for (const name of ['device','description','location','phone']) {
+      if ((plan.uncertain_fields || []).includes(name)) {
+        if (!(fieldEdits[name] > since)) draft[name] = '';
+        hints[name] = '此项存在否定、歧义或冲突，请明确填写。';
+      } else if (plan.fields?.[name] && !(fieldEdits[name] > since)) fieldSources[name] = 'text';
+      else if (!draft[name] && name in validProfileContact(identity?.profile)) {
+        draft[name] = validProfileContact(identity?.profile)[name];
+        if (draft[name]) fieldSources[name] = 'profile';
+      }
+    }
+    for (const name of ['location','phone']) if (fieldSources[name] === 'profile') hints[name] = '来自本人联系资料，仅用于本次报修，请核对。';
+    originalContext = true; phase = 'form'; error = ''; fieldErrors = []; update(); return true;
+  }
+  async function openHome({text = '',id,mode,plan,editVersion} = {}) {
     atHome = true; const token = ++homeVersion;
     await refresh();
     if (!atHome || token !== homeVersion || identity?.role !== 'student') return;
     if (id && mode === 'detail') { await detail(id); return; }
+    if (plan?.action === 'correct') { applyPlan(plan, editVersion); return; }
     text = text.trim();
     if (!text || text === homeText) { update(); return; }
     if (busy || confirmed || (description && phase !== 'success') || phase === 'form') { incomingText = text; update(); return; }
     resetDraft(); homeText = text; description = text; draft.description = text; update();
+    originalText = text;
+    if (plan) { applyPlan(plan, editVersion); return; }
     await parseOnline();
   }
   function leaveHome() { atHome = false; ++homeVersion; ++refreshVersion; loading = false; cancelParse(); cancelDetail(); incomingText = ''; }
@@ -170,13 +198,24 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
         parseNotice = ''; return;
       }
       if (!['ready','needs_review'].includes(result.status) || result.origin !== 'online_ai' || (result.device !== null && !devices.includes(result.device)) || !Array.isArray(result.missing_fields) || !Array.isArray(result.uncertain_fields) || [result.description,result.location].some(v => v !== null && typeof v !== 'string')) throw new Error('解析结果无效，原文已保留，请直接填写。');
-      const parsed = {device:result.device || '',location:result.location || '',description:result.description || text};
+      const parsed = {device:result.device || '',location:result.location || draft.location,description:result.description || text};
       draft = {...draft,...parsed};
+      if (result.contact_fields) {
+        for (const name of ['location','phone']) {
+          if (result.contact_uncertain?.includes(name)) draft[name] = '';
+          else if (result.contact_fields[name]) draft[name] = result.contact_fields[name];
+        }
+      }
       hints = {};
-      for (const name of result.missing_fields) if (['device','location','description'].includes(name)) hints[name] = name === 'device' ? '请选择故障设备。' : name === 'location' ? '请填写寝室地点。' : '请补充具体故障。';
+      for (const name of result.missing_fields) if (['device','location','description'].includes(name)&&!draft[name]) hints[name] = name === 'device' ? '请选择故障设备。' : name === 'location' ? '请填写寝室地点。' : '请补充具体故障。';
       for (const name of result.uncertain_fields) if (['device','location','description'].includes(name)) hints[name] = '请确认这里的信息是否正确。';
       if (!result.description) hints.description = '已保留你的原始描述，请核对并补充具体故障。';
       if (result.location && /(?:南|北|东|西)\s*[0-9]+\s*[-－—#]\s*[0-9]{3,4}/.test(text)) hints.location = '已按原文简称整理，请核对完整寝室地点。';
+      for(const name of ['location','phone']) {
+        if(result.contact_uncertain?.includes(name)) {draft[name]='';hints[name]='此项存在否定、歧义或冲突，请明确填写。';fieldSources[name]='uncertain';}
+        else if(result.contact_fields?.[name]||name==='location'&&result.location)fieldSources[name]='text';
+        else if(fieldSources[name]==='profile'&&draft[name])hints[name]='来自本人联系资料，仅用于本次报修，请核对。';
+      }
       if (result.uncertain_fields.includes('device')) {
         draft.device = '';
         hints.device = '本次工单只报修一种设备，请选择本次报修的设备。';
@@ -312,6 +351,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   });
   return {
     start: refresh, formHTML, pageHTML, progressHTML, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, cancelDetail, invalidateDetail: cancelDetail, homeActive: () => atHome,
+    applyPlan, hasDraft: () => phase === 'form' || !!description && phase !== 'success',
+    homeStatus: () => phase === 'form' && ['device','description','location','phone'].every(name=>!!draft[name]) ? '已整理，请核对本人资料与本次信息后确认。' : '',
+    resetForNew() { if (!busy && !confirmed) { resetDraft(); homeText = ''; } },
+    semanticContext: () => ({intent:'repair',action:'create',fields:{...draft},request_version:fieldRevision}),
+    editVersion: () => fieldRevision,
+    updateProfile(profile) { if (identity) identity = {...identity,profile}; },
     signOut(forget = false) { ++refreshVersion; cancelParse(); cancelDetail(); detailNote = ''; detailNoteId = ''; identity = null; records = []; loading = false; homeText = ''; incomingText = ''; if (forget) { resetDraft(); draftOwner = null; } },
     setDraft(data) {
       if (busy || confirmed) return;

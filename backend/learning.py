@@ -1,6 +1,6 @@
 """M02 durable text receipts and M01 projections of the same account-owned SQL data."""
 import sqlite3
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Callable
 from uuid import uuid4
 
@@ -285,3 +285,66 @@ class LearningStore:
                     "next_session": future[0] if future else None,
                     "upcoming_assignments": [row for row in assignments if row["urgent"]],
                     "overdue_assignments": [row for row in assignments if row["overdue"]]}
+
+    def schedule_scope(self, account_id: str, scope: str = "today", start_date: str | None = None,
+                       end_date: str | None = None, day_part: str | None = None,
+                       course_id: str | None = None, minute_of_day: int | None = None) -> dict:
+        """Refresh a semantic home query using real account-owned rows only.
+
+        Relative today/week remain relative on every read; explicit date ranges
+        remain fixed. No parser, seed, transaction or business write is invoked.
+        The existing unscoped schedule response stays completely unchanged.
+        """
+        parts = {"morning": (8, 12), "afternoon": (12, 18), "evening": (18, 22)}
+        if scope not in {"today", "week", "date", "next"} or (day_part is not None and day_part not in parts):
+            raise HTTPException(422, "学习查询范围不合法")
+        if minute_of_day is not None and (isinstance(minute_of_day, bool) or not isinstance(minute_of_day, int)
+                                          or not 0 <= minute_of_day < 1440):
+            raise HTTPException(422, "查询时刻不合法")
+        with self.store.connection() as db:
+            self.student(db, account_id)
+            now = self.now()
+            today = now.astimezone(BEIJING).date()
+            if scope == "date":
+                try:
+                    if not start_date or date.fromisoformat(start_date).isoformat() != start_date:
+                        raise ValueError()
+                    first = date.fromisoformat(start_date)
+                    last = date.fromisoformat(end_date or start_date)
+                    if end_date and last.isoformat() != end_date:
+                        raise ValueError()
+                    if last < first or (last - first).days > 366:
+                        raise ValueError()
+                except (TypeError, ValueError):
+                    raise HTTPException(422, "请提供有效的查询日期范围") from None
+            else:
+                first = today - timedelta(days=today.weekday()) if scope == "week" else today
+                last = first + timedelta(days=6) if scope == "week" else first
+            if course_id is not None:
+                self.course_access(db, course_id, account_id)
+            sessions = self.sessions(db, account_id, course_id)
+            metadata = {"timezone": "Asia/Shanghai", "now": utc_text(now),
+                        "start_date": first.isoformat(), "end_date": last.isoformat(),
+                        "day_part": day_part, "minute_of_day": minute_of_day}
+            if scope == "next":
+                future = [row for row in sessions if utc_time(row["start_at"]) > now]
+                return {"kind": "next", "session": future[0] if future else None, **metadata}
+
+            def matches(row):
+                start = utc_time(row["start_at"]).astimezone(BEIJING)
+                end = utc_time(row["end_at"]).astimezone(BEIJING)
+                if not first <= start.date() <= last:
+                    return False
+                if minute_of_day is not None:
+                    point = datetime.combine(start.date(), time(minute_of_day // 60, minute_of_day % 60), BEIJING)
+                    if not start <= point < end:
+                        return False
+                if day_part:
+                    low, high = parts[day_part]
+                    left = datetime.combine(start.date(), time(low), BEIJING)
+                    right = datetime.combine(start.date(), time(high), BEIJING)
+                    if not start < right or not end > left:
+                        return False
+                return True
+
+            return {"kind": "schedule", "sessions": [row for row in sessions if matches(row)], **metadata}

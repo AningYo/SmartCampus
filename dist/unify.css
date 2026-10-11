@@ -10,6 +10,26 @@
 /* One stable entry card hosts the original controllers. No global recoloring. */
 .home-card{padding:24px;overflow-wrap:anywhere}
 .home-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.home-card-actions{display:flex;align-items:center;gap:14px;flex:none}
+.home-card-actions .text-link{font-size:13px;white-space:nowrap}
+.home-card-actions .home-card-close{width:32px;height:32px;min-width:32px;min-height:32px;padding:6px;position:relative;flex:none;border:1px solid var(--border);background:transparent}
+.home-card-close::after,.home-guidance-refresh::after{content:'';position:absolute;inset:-6px}
+.home-card-close .icon,.home-guidance-refresh .icon{width:16px;height:16px}
+.query-result>.home-card-heading{margin-bottom:12px}
+.home-entry-arrow{display:inline-flex;align-items:center;justify-content:center;width:16px;flex:none}
+#home-guidance{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
+.home-guidance-items{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+#home-guidance .suggestion{min-height:44px;justify-content:center;min-width:0}
+#home-guidance .suggestion .icon{flex:none}
+#home-guidance .suggestion span{white-space:nowrap}
+#home-guidance .home-guidance-refresh{width:32px;height:32px;min-width:32px;min-height:32px;padding:6px;position:relative;justify-self:center;grid-column:3;border:1px solid var(--border);background:#ffffff7a}
+.home-guidance-refresh[aria-busy="true"]{color:var(--primary)}
+@media(max-width:540px){
+  #home-guidance{grid-template-columns:minmax(0,1fr) 44px;gap:8px}
+  .home-guidance-items{grid-column:1;grid-template-columns:1fr;gap:6px}
+  #home-guidance .home-guidance-refresh{grid-column:2;align-self:start}
+  .home-card-actions{gap:10px;margin-left:auto}
+}
 .home-card-status{min-height:24px;color:var(--muted);font-size:13px;margin:8px 0}
 .home-card #home-card-body{min-height:100px}
 .home-card .page-heading,.home-card .booking-breadcrumb{display:none}

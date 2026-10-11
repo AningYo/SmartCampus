@@ -1,6 +1,7 @@
 import { student, services, courses, states, loadState, persist, initialState, createRecord, updateRecord, courseRisk, precheck, STORAGE_KEY } from './model.js';
 import { recognize, devices } from './intent.js';
 import { createHomepageMotion } from './homepage-motion.js';
+import { createHomeEntryMotion } from './home-entry-motion.js';
 import { MOTION } from './motion-tokens.js';
 import { escapeHTML as escape, icon, ai, button, statusBadge, aiIdentity, filterTabs, taskRow, emptyState as empty } from './components.js';
 import { createRepairPilot } from './repair-pilot.js?visual=m03-static-art';
@@ -63,9 +64,9 @@ const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patc
 const bookingUI = backendPilot ? createBookingUI({render,onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('booking',content),closeDialog,onUnauthorized:()=>accountChanged(null)}) : null;
 const learningUI = backendPilot ? createLearningUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('learning',content),onUnauthorized:()=>accountChanged(null)}) : null;
 const administrationUI = backendPilot ? createAdministrationUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content=>openDomainDialog('material',content),closeDialog,navigate,onUnauthorized:()=>accountChanged(null)}) : null;
-const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI},notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
+const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI},transitionGuidance:(node,apply)=>homeEntryMotion.swap(node,apply),notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
 const registrationUI = backendPilot ? createRegistrationUI({navigate,notify:toast}) : null;
-const profileUI = backendPilot ? createProfileUI({notify:toast,onUpdated:profile=>{account={...account,name:profile.name,profile};header();unifiedUI?.setIdentity(account);}}) : null;
+const profileUI = backendPilot ? createProfileUI({notify:toast,onUpdated:profile=>{account={...account,name:profile.name,profile};repairPilot?.updateProfile(profile);header();unifiedUI?.setIdentity(account);}}) : null;
 const academicAdminUI = backendPilot ? createAcademicAdminUI({notify:toast}) : null;
 const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() || administrationUI.isBusy() || unifiedUI.isBusy() || profileUI.hasPending() || academicAdminUI.hasPending() || registrationUI.hasPending() }) : null;
 function mountAccountPages(){
@@ -79,6 +80,7 @@ let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus
 let failNext = false, queryVersion = 0, submitting = false, dialogOpener;
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 const homeMotion = createHomepageMotion(window.gsap);
+const homeEntryMotion = createHomeEntryMotion(window.gsap);
 const homeLook = 'b'; // Approved visual direction; legacy ?look=a links also render B.
 const homeStatic = new URLSearchParams(location.search).get('motion') === 'off';
 let lastPixelDetail = -Infinity;
@@ -151,8 +153,8 @@ function pageTitle(eyebrow, title, subtitle, actions = '') {
 function header() {
   const menuArrow=$('#profile-button > svg');if(menuArrow)menuArrow.outerHTML=icon('down');
   const staff = backendPilot ? account?.role === 'staff' : route.startsWith('staff');
-  const nav = staff ? [['staff-repair','维修工单'],['staff-admin','行政申请']] : [['home','首页'],['learning','学习'],['repair','报修'],['admin','校园服务'],['progress','我的事务']];
-  const activeRoute=['booking','materials'].includes(route)?'admin':route;
+  const nav = staff ? [['staff-repair','维修工单'],['staff-admin','行政申请']] : [['home','首页'],['learning','学习'],['admin','校园服务'],['progress','我的事务']];
+  const activeRoute=['booking','materials','repair'].includes(route)?'admin':route;
   $('#navigation').innerHTML = nav.map(([id, label]) => '<a class="nav-link ' + (activeRoute === id ? 'active' : '') + '" href="#' + id + '"' + (activeRoute === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
   $('#avatar').textContent = staff ? '工' : '林';
   $('#user-label').textContent = staff ? '工作人员' : '林同学';
@@ -294,6 +296,7 @@ function render(animate = true) {
   if (backendPilot && !account && route !== 'register') route = 'login';
   clearPixelEffects();
   homeMotion.stop();
+  homeEntryMotion.stop();
   document.body.dataset.page = route;
   document.body.dataset.homeLook = homeLook;
   $('#homepage-sky').hidden = route !== 'home';
@@ -301,7 +304,7 @@ function render(animate = true) {
   $('#main').innerHTML = route === 'register' && backendPilot ? registrationUI.html() : route === 'profile' && backendPilot ? profileUI.html() : route === 'academic-admin' && backendPilot ? academicAdminUI.html() : route === 'login' && backendPilot ? accountUI.loginHTML() : route === 'booking' && backendPilot ? bookingUI.pageHTML() : route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? (backendPilot?serviceBreadcrumb('寝室报修'):'')+repairPage() : route === 'admin' ? adminPage() : route === 'materials' && backendPilot ? materialsPage() : route === 'progress' ? progressPage() : staffPage();
   document.title = 'SmartCampus · ' + ({register:'注册',profile:'个人资料','academic-admin':'班级与课程管理',login:'登录',home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',materials:'材料与证明',progress:'我的事务',booking:'场地预约','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
   if (animate) animatePage();
-  if (route === 'home') homeMotion.start(homeLook, homeStatic);
+  if (route === 'home') { homeMotion.start(homeLook, homeStatic); homeEntryMotion.start(homeStatic); }
 }
 function readRoute() {
   const focusVersion=++routeFocusVersion;

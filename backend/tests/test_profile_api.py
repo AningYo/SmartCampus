@@ -78,3 +78,40 @@ def test_upload_cookie_csrf_private_access_and_restart(tmp_path):
     login(restarted,body)
     assert restarted.get("/api/profile").json()["avatar"]["url"]==url
     assert restarted.get(url).status_code==200
+
+
+def test_contact_api_auth_isolation_explicit_clear_and_restart(tmp_path):
+    path = tmp_path / "contacts.sqlite3"
+    client = TestClient(create_app(path, testing=True, auth_settings=AuthSettings()))
+    body = {**registration(client), "phone": "13800138000", "email": "one@example.test", "dorm": "南4-203"}
+    assert client.post('/api/auth/register', json=body, headers={"X-SmartCampus-Client": "web"}).status_code == 201
+    login(client, body)
+    assert client.get('/api/profile').json()['phone'] == body['phone']
+    changed = client.patch('/api/profile', json={"expected_version": 1, "dorm": "北2栋301"})
+    assert changed.status_code == 200 and changed.json()['phone'] == body['phone']
+    stale = client.patch('/api/profile', json={"expected_version": 1, "phone": None})
+    assert stale.status_code == 409 and client.get('/api/profile').json()['phone'] == body['phone']
+    cleared = client.patch('/api/profile', json={"expected_version": 2, "phone": "", "email": None, "dorm": None})
+    assert cleared.status_code == 200 and all(cleared.json()[key] is None for key in ('phone', 'email', 'dorm'))
+    another = registration(client, 'othercontact', 'api-other-contact-request')
+    assert client.post('/api/auth/register', json=another, headers={"X-SmartCampus-Client": "web"}).status_code == 201
+    login(client, another)
+    assert all(client.get('/api/profile').json()[key] is None for key in ('phone', 'email', 'dorm'))
+    assert client.patch('/api/profile', json={"expected_version": 1, "account_id": changed.json()['account_id'], "phone": "13800138000"}).status_code == 422
+    restarted = TestClient(create_app(path, testing=True, auth_settings=AuthSettings()))
+    login(restarted, body)
+    assert restarted.get('/api/profile').json() == cleared.json()
+
+
+def test_contact_validation_errors_do_not_return_input_values(tmp_path):
+    client = TestClient(create_app(tmp_path / 'invalid-contact.sqlite3', testing=True, auth_settings=AuthSettings()))
+    body = registration(client)
+    headers = {"X-SmartCampus-Client": "web"}
+    private = 'private-only-contact-without-domain'
+    invalid = client.post('/api/auth/register', json={**body, 'email': private}, headers=headers)
+    assert invalid.status_code == 422 and private not in invalid.text
+    assert client.post('/api/auth/register', json=body, headers=headers).status_code == 201
+    login(client, body)
+    response = client.patch('/api/profile', json={'expected_version': 1, 'email': private})
+    assert response.status_code == 422 and private not in response.text
+    assert client.get('/api/profile').json()['email'] is None

@@ -48,7 +48,8 @@ def test_registration_permissions_profile_and_shared_schedule(tmp_path):
         changed=client.post('/api/profile',json={'expected_version':1,'name':'改名'},headers=csrf)
         assert changed.status_code==200
         assert client.get('/api/auth/session').json()['name']=='改名'
-        assert client.get('/api/learning/assignments').json()==[]
+        assignments = client.get('/api/learning/assignments').json()
+        assert len(assignments) == 3 and all('合成演示' in row['title'] for row in assignments)
         courses=client.get('/api/learning/courses').json()
         assert {c['id'] for c in courses}=={'CSIT881','CSIT882','CSIT883','CSIT985','DEMO-ETHICS-1','DEMO-POLITICS'}
         schedule=client.get('/api/learning/schedule').json()
