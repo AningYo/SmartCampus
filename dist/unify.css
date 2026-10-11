@@ -3,3 +3,6 @@
 .unify-progress-shell .records>p{padding:20px;margin:0}
 .unify-progress-shell .page-heading{gap:16px}
 @media(max-width:540px){.unify-progress-shell .page-heading{align-items:flex-start;flex-direction:column}}
+.unify-repair-handoff { padding:20px; margin-bottom:20px; }
+.unify-repair-handoff h2 { font-size:18px; }
+.unify-repair-handoff .unify-original { white-space:pre-wrap; overflow-wrap:anywhere; }

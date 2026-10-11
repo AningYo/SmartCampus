@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createUnifiedUI,beijingTime} from '../dist/unify.js';
+import {createUnifiedUI,beijingTime,repairHandoffHTML} from '../dist/unify.js';
 const account={account_id:'a',id:'a',name:'真实同学',role:'student'};
+test('existing repair draft handoff preserves escaped raw text and blocks replacement of unknown writes',()=>{
+  assert.match(repairHandoffHTML('新描述<script>',true),/新描述&lt;script&gt;/);
+  assert.match(repairHandoffHTML('新描述',true),/unify-use-repair-text/);
+  assert.doesNotMatch(repairHandoffHTML('新描述',false),/unify-use-repair-text/);
+  assert.match(repairHandoffHTML('新描述',false),/先核实当前提交结果/);
+});
 const summary={now:'2026-10-11T16:10:00Z',today:'2026-10-12',today_sessions:[],next_session:null,courses:[],assignments:[{id:'x',title:'模型练习',course_name:'数据库',due_at:'2026-10-13T01:00:00Z',status:'pending',urgent:true}],records:[{id:'p',kind:'material',title:'在读证明',status:'review',updated_at:'2026-10-11T16:00:00Z'}]};
 function setup(handler){
   const events={},calls=[],opened=[],nodes=new Map();let ui;

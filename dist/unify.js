@@ -3,6 +3,7 @@ import {escapeHTML as esc, icon, aiIdentity, statusBadge, emptyState} from './co
 
 const labels={learning:'学习日程与作业',booking:'场地预约',repair:'寝室报修',material:'材料与证明',progress:'我的事务'};
 const statuses={pending:'待受理',working:'维修中',done:'已完成',confirmed:'已预约',cancelled:'已取消',review:'待审核',returned:'已退回',approved:'已批准'};
+export const repairHandoffHTML=(text,canUse)=>`<section class="surface unify-repair-handoff" aria-label="首页新报修描述"><h2>已有报修信息待核对</h2><p>当前信息已保留。首页的新描述：</p><p class="unify-original">${esc(text)}</p><div class="result-options">${canUse?'<button class="btn secondary" data-action="unify-use-repair-text">返回描述，使用新原文</button>':'<p>请先核实当前提交结果，再开始新的报修。</p>'}<button class="btn ghost" data-action="unify-keep-repair-draft">继续当前报修</button></div></section>`;
 export const beijingTime=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
 const openLink=kind=>`<button class="text-link" data-action="unify-open" data-kind="${kind}">${labels[kind]} ${icon('arrow')}</button>`;
 const activityRows=records=>records.map(r=>`<button class="activity-row" data-action="unify-record" data-kind="${esc(r.kind)}" data-id="${esc(r.id)}"><span class="service-icon">${icon(r.kind==='repair'?'tool':r.kind==='booking'?'users':'file')}</span><span class="row-copy"><span class="row-title">${esc(r.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(r.updated_at))} · 北京时间</span></span>${statusBadge(r.status,statuses)}</button>`).join('');

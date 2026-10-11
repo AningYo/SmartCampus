@@ -9,7 +9,7 @@ import { createBookingUI } from './booking.js';
 import { campusServicesHTML } from './campus-services.js';
 import { createLearningUI } from './learning.js';
 import { createAdministrationUI } from './administration.js';
-import { createUnifiedUI } from './unify.js';
+import { createUnifiedUI, repairHandoffHTML } from './unify.js';
 
 const $ = (q, node = document) => node.querySelector(q);
 const badge = status => statusBadge(status, states);
@@ -19,9 +19,11 @@ let state = loadState(storage);
 const backendPilot = document.querySelector('meta[name="smartcampus-backend"]')?.content === 'auth' || new URLSearchParams(location.search).get('backend') === 'pilot';
 let account = null, accountReady = false;
 let unifiedNavigation = null;
+let repairEntryText = null;
 function accountChanged(next, forget = false) {
   const restoring = !accountReady;
   if (next !== undefined) account = next;
+  if (repairEntryText?.owner !== account?.account_id) repairEntryText=null;
   bookingUI?.setIdentity(account);
   learningUI?.setIdentity(account,forget);
   administrationUI?.setIdentity(account,forget);
@@ -362,6 +364,16 @@ async function openUnifiedModule(kind, data={}) {
     // The existing description input owns cancellation and draft versions.
     const input=$('#pilot-description');
     if(input&&data.text){input.value=data.text;input.dispatchEvent(new Event('input',{bubbles:true}));input.focus({preventScroll:true});}
+    else if(data.text) {
+      const back=$('[data-action="pilot-describe-mode"]');
+      const fresh=$('[data-action="pilot-new"]');
+      if(fresh&&!fresh.disabled){fresh.click();const field=$('#pilot-description');if(field){field.value=data.text;field.dispatchEvent(new Event('input',{bubbles:true}));field.focus({preventScroll:true});}}
+      else {
+        repairEntryText={owner,text:data.text};
+        $('.unify-repair-handoff')?.remove();
+        $('.m04-shell .flow-main')?.insertAdjacentHTML('afterbegin',repairHandoffHTML(data.text,!!back&&!back.disabled));
+      }
+    }
   } else if(kind==='booking') {
     await bookingUI.start();
     if(account?.account_id!==owner||route!==target)return;
@@ -487,6 +499,14 @@ document.addEventListener('click', async event => {
   const el = event.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const action = el.dataset.action, id = el.dataset.id;
+  if(action==='unify-keep-repair-draft'){$('.unify-repair-handoff')?.remove();repairEntryText=null;return;}
+  if(action==='unify-use-repair-text'){
+    const held=repairEntryText,back=$('[data-action="pilot-describe-mode"]');
+    if(!held||held.owner!==account?.account_id||route!=='repair'||!back||back.disabled||repairPilot.isBusy())return;
+    back.click();const field=$('#pilot-description');
+    if(field){field.value=held.text;field.dispatchEvent(new Event('input',{bubbles:true}));field.focus({preventScroll:true});repairEntryText=null;}
+    return;
+  }
   if (action === 'prompt') {
     const text = el.dataset.query;
     if (route !== 'home') { navigate('home'); await wait(0); }
