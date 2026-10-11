@@ -1,0 +1,123 @@
+{
+  "version": "avatars-original-v1",
+  "method": "byte-identical approved original PNG; no normalization",
+  "assets": {
+    "class-book": {
+      "source_file": "class-book.png",
+      "source_sha256": "92fdb8b1b786533a2f5026bf2a532f5d1be8c20613abd4c8091bb404a5ebd4ff",
+      "sha256": "92fdb8b1b786533a2f5026bf2a532f5d1be8c20613abd4c8091bb404a5ebd4ff",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "class-campus": {
+      "source_file": "class-campus.png",
+      "source_sha256": "bbc15885ff72a77b014fc92798419721c58f1d84bd612e72ef979dcd75ab695c",
+      "sha256": "bbc15885ff72a77b014fc92798419721c58f1d84bd612e72ef979dcd75ab695c",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "class-circuit": {
+      "source_file": "class-circuit.png",
+      "source_sha256": "9103f5cef94eb89b3b1bff53664b8e0506542bb0966f632c37feeada79d368ca",
+      "sha256": "9103f5cef94eb89b3b1bff53664b8e0506542bb0966f632c37feeada79d368ca",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "class-rocket": {
+      "source_file": "class-rocket.png",
+      "source_sha256": "ec241816864a763f9a33754a666f2a38be7074d1c2c6d6189d499d452cf0f893",
+      "sha256": "ec241816864a763f9a33754a666f2a38be7074d1c2c6d6189d499d452cf0f893",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-goblin-v2": {
+      "source_file": "student-goblin-v2.png",
+      "source_sha256": "91b86986d8e4d9861f9df9c7d21d0614f92f8053fb628c9689cba1576f54a3e1",
+      "sha256": "91b86986d8e4d9861f9df9c7d21d0614f92f8053fb628c9689cba1576f54a3e1",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-parrot": {
+      "source_file": "student-parrot.png",
+      "source_sha256": "dff8b37d0be5675670da923ecc409a810891f3212772332d83e5854d87760f4c",
+      "sha256": "dff8b37d0be5675670da923ecc409a810891f3212772332d83e5854d87760f4c",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-slime": {
+      "source_file": "student-slime.png",
+      "source_sha256": "c9c6f0f697b1d2852665db636de3279a311be48236dbeae8c24fa91366efb5eb",
+      "sha256": "c9c6f0f697b1d2852665db636de3279a311be48236dbeae8c24fa91366efb5eb",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-steve-glasses": {
+      "source_file": "student-steve-glasses.png",
+      "source_sha256": "4d178bde0d28682a0865b983e5d8f20504db9efe7843d2248868df17e1b3a947",
+      "sha256": "4d178bde0d28682a0865b983e5d8f20504db9efe7843d2248868df17e1b3a947",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-steve": {
+      "source_file": "student-steve.png",
+      "source_sha256": "2b7478933eb3ba468edb2b7ff7b3d1980ef18b004a8bbd60666cda1b1f65ad55",
+      "sha256": "2b7478933eb3ba468edb2b7ff7b3d1980ef18b004a8bbd60666cda1b1f65ad55",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-villager-bachelor": {
+      "source_file": "student-villager-bachelor.png",
+      "source_sha256": "a815c2aaaea0b6f1dfe7a60019f6c329bdc0892247ad226f9bc41ab423b5c99f",
+      "sha256": "a815c2aaaea0b6f1dfe7a60019f6c329bdc0892247ad226f9bc41ab423b5c99f",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-villager-doctor": {
+      "source_file": "student-villager-doctor.png",
+      "source_sha256": "b8682c5535e7200f908b12beff5d8e302ae632daf0542a1404bc628e536b5c6c",
+      "sha256": "b8682c5535e7200f908b12beff5d8e302ae632daf0542a1404bc628e536b5c6c",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-villager-master": {
+      "source_file": "student-villager-master.png",
+      "source_sha256": "5ad26775ae027e044c691a53511be246915382808e214e208694518b3e61cba4",
+      "sha256": "5ad26775ae027e044c691a53511be246915382808e214e208694518b3e61cba4",
+      "original_size": [
+        1254,
+        1254
+      ]
+    },
+    "student-villager": {
+      "source_file": "student-villager.png",
+      "source_sha256": "9c9b993b11937c972fe2edc4a1b4966b4b89ea8a74f678a2ce37d4ca00d2166d",
+      "sha256": "9c9b993b11937c972fe2edc4a1b4966b4b89ea8a74f678a2ce37d4ca00d2166d",
+      "original_size": [
+        1254,
+        1254
+      ]
+    }
+  }
+}

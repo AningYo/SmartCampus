@@ -6,10 +6,14 @@ import { escapeHTML as escape, icon, ai, button, statusBadge, aiIdentity, filter
 import { createRepairPilot } from './repair-pilot.js?visual=m03-static-art';
 import { createAccountUI } from './auth.js';
 import { createBookingUI } from './booking.js';
-import { campusServicesHTML, materialsPageHTML } from './campus-services.js';
+import { campusServicesHTML, materialsPageHTML, serviceBreadcrumb } from './campus-services.js';
 import { createLearningUI } from './learning.js';
 import { createAdministrationUI } from './administration.js';
 import { createUnifiedUI, repairHandoffHTML } from './unify.js';
+import { createRegistrationUI } from './registration.js';
+import { createProfileUI } from './profile.js';
+import { createAcademicAdminUI } from './academic-admin.js';
+import { avatarImage } from './avatar.js';
 
 const $ = (q, node = document) => node.querySelector(q);
 const badge = status => statusBadge(status, states);
@@ -28,12 +32,15 @@ function accountChanged(next, forget = false) {
   learningUI?.setIdentity(account,forget);
   administrationUI?.setIdentity(account,forget);
   unifiedUI?.setIdentity(account);
+  profileUI?.setIdentity(account);
+  academicAdminUI?.setIdentity(account);
+  registrationUI?.setIdentity(account);
   accountReady = true;
-  if (!account) { repairPilot?.signOut(forget); route = 'login'; }
+  if (!account) { repairPilot?.signOut(forget); route = location.hash === '#register' ? 'register' : 'login'; }
   else if (restoring) {
     const requested = location.hash.slice(1);
-    route = account.role === 'staff' ? (requested === 'staff-admin' ? requested : 'staff-repair') : ['home','learning','repair','admin','materials','progress','booking'].includes(requested) ? requested : 'home';
-  } else if (route === 'login' || (account.role === 'staff') !== route.startsWith('staff')) {
+    route = ['profile','academic-admin'].includes(requested) ? requested : account.role === 'staff' ? (requested === 'staff-admin' ? requested : 'staff-repair') : ['home','learning','repair','admin','materials','progress','booking'].includes(requested) ? requested : 'home';
+  } else if (['login','register'].includes(route) || (!['profile','academic-admin'].includes(route) && (account.role === 'staff') !== route.startsWith('staff'))) {
     route = account.role === 'staff' ? 'staff-repair' : 'home';
     if (location.hash !== '#' + route) location.hash = route;
   }
@@ -43,6 +50,7 @@ function accountChanged(next, forget = false) {
   if (account && route === 'learning') learningUI.start();
   if (account && ['materials','staff-admin'].includes(route)) administrationUI.start();
   if (account && ['home','progress'].includes(route)) unifiedUI.start();
+  mountAccountPages();
 }
 const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patchRepairCard, onHomeChange:refreshHomeSummary, notify:toast, openDialog:content => openDomainDialog('repair',content), closeDialog, student, navigate, onIdentity:next => {
   if (!next && account) { account = null; route = 'login'; }
@@ -56,7 +64,15 @@ const bookingUI = backendPilot ? createBookingUI({render,onHomeChange:refreshHom
 const learningUI = backendPilot ? createLearningUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('learning',content),onUnauthorized:()=>accountChanged(null)}) : null;
 const administrationUI = backendPilot ? createAdministrationUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content=>openDomainDialog('material',content),closeDialog,navigate,onUnauthorized:()=>accountChanged(null)}) : null;
 const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI},notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
-const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() || administrationUI.isBusy() || unifiedUI.isBusy() }) : null;
+const registrationUI = backendPilot ? createRegistrationUI({navigate,notify:toast}) : null;
+const profileUI = backendPilot ? createProfileUI({notify:toast,onUpdated:profile=>{account={...account,name:profile.name,profile};header();unifiedUI?.setIdentity(account);}}) : null;
+const academicAdminUI = backendPilot ? createAcademicAdminUI({notify:toast}) : null;
+const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() || administrationUI.isBusy() || unifiedUI.isBusy() || profileUI.hasPending() || academicAdminUI.hasPending() || registrationUI.hasPending() }) : null;
+function mountAccountPages(){
+  if(route==='register')registrationUI?.mount();
+  if(route==='profile')profileUI?.mount();
+  if(route==='academic-admin')academicAdminUI?.mount();
+}
 let route = 'home';
 let queryText = '', intentResult = null, repairDraft = null, adminDraft = null;
 let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus = 'all';
@@ -133,6 +149,7 @@ function pageTitle(eyebrow, title, subtitle, actions = '') {
   return '<div class="page-heading"><div><span class="eyebrow">' + eyebrow + '</span><h1>' + title + '</h1><p>' + subtitle + '</p></div><div class="page-actions">' + actions + '</div></div>';
 }
 function header() {
+  const menuArrow=$('#profile-button > svg');if(menuArrow)menuArrow.outerHTML=icon('down');
   const staff = backendPilot ? account?.role === 'staff' : route.startsWith('staff');
   const nav = staff ? [['staff-repair','维修工单'],['staff-admin','行政申请']] : [['home','首页'],['learning','学习'],['repair','报修'],['admin','校园服务'],['progress','我的事务']];
   const activeRoute=['booking','materials'].includes(route)?'admin':route;
@@ -147,9 +164,9 @@ function header() {
     (backendPilot ? '<button class="menu-item" data-action="pilot-settings">' + icon('users') + '本地演示设置</button>' : '');
   if (backendPilot) {
     $('#profile-button').setAttribute('aria-label','用户账户');
-    $('#avatar').textContent = account?.name?.slice(0,1) || '·';
+    $('#avatar').innerHTML = account?.profile ? avatarImage(account.profile.avatar,account.name,32) : escape(account?.name?.slice(0,1) || '·');
     $('#user-label').textContent = account?.name || '未登录';
-    $('#profile-menu').innerHTML = account ? '<div class="menu-person"><strong>' + escape(account.name) + '</strong><p>' + (staff ? '工作人员' : '学生') + '</p></div><button class="menu-item" data-action="account-switch">' + icon('arrow') + '切换账号</button><button class="menu-item" data-action="account-logout">' + icon('arrow') + '退出登录</button>' : '<a class="menu-item" href="#login">登录 SmartCampus</a>';
+    $('#profile-menu').innerHTML = account ? '<div class="menu-person"><strong>' + escape(account.name) + '</strong><p>' + (staff ? '工作人员' : '学生') + '</p></div><a class="menu-item" href="#profile">'+icon('users')+'个人资料</a>'+(account.permissions?.includes('academic_admin')?'<a class="menu-item" href="#academic-admin">'+icon('book')+'班级与课程管理</a>':'')+'<button class="menu-item" data-action="account-switch">' + icon('arrow') + '切换账号</button><button class="menu-item" data-action="account-logout">' + icon('arrow') + '退出登录</button>' : '<a class="menu-item" href="#login">登录 SmartCampus</a>';
     if (!account) $('#navigation').innerHTML = '';
   }
 }
@@ -211,7 +228,7 @@ function repairForm() {
   return '<form class="surface" id="repair-form"><div class="form-section"><div class="form-heading"><span class="service-icon">' + icon('tool') + '</span><div><h2>确认报修信息</h2><p>' + ai('信息提取') + ' 已提取字段，请核对并补充</p></div></div><div class="field-grid"><div class="field"><label for="repair-device">故障设备</label><select class="input" id="repair-device" name="device">' + devices.map(v => '<option' + (v === d.device ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div><div class="field"><label for="repair-location">寝室地点 <span class="badge">可编辑</span></label><input class="input" id="repair-location" name="location" value="' + escape(d.location) + '" maxlength="60" required></div><div class="field full"><label for="repair-detail">故障描述</label><textarea class="input" id="repair-detail" name="description" maxlength="500" required placeholder="请补充具体的故障现象">' + escape(d.description) + '</textarea></div><div class="field full"><label for="repair-phone">联系电话</label><input class="input" id="repair-phone" name="phone" value="' + escape(d.phone) + '" inputmode="tel" maxlength="20" required><small>仅使用演示联系方式，不会发送短信或联系真实人员。</small></div></div><div class="field-message" id="repair-error" role="alert"></div></div><div class="form-foot"><span>提交后生成本地 Mock 工单</span><div class="form-buttons">' + button('取消','cancel-repair','ghost','type="button"') + '<button class="btn primary" type="submit" ' + (submitting ? 'disabled' : '') + '>' + (submitting ? '<span class="spinner"></span>' : '') + '确认报修</button></div></div></form>';
 }
 function adminPage() {
-  if (backendPilot) return campusServicesHTML({heading:pageTitle('Campus services','校园服务，一处就好。','为运动、讨论与校园材料，找到合适的入口。'),services,bookingEnabled:true,live:true});
+  if (backendPilot) return campusServicesHTML({heading:pageTitle('Campus services','校园服务，一处就好。','为场地预约、校园材料与寝室维修，找到合适的入口。'),services,bookingEnabled:true,live:true});
   return campusServicesHTML({heading:pageTitle('Campus services / 03','校园服务，一处就好。','预约一段场地时间，或办理一份校园材料。'),services,form:adminDraft?adminForm():'',bookingEnabled:backendPilot});
 }
 function materialsPage() {
@@ -274,15 +291,15 @@ function resultView() {
 }
 function render(animate = true) {
   if(backendPilot&&route==='home'&&unifiedUI?.cardActive()&&$('#home-card')){patchRepairCard();return;}
-  if (backendPilot && !account) route = 'login';
+  if (backendPilot && !account && route !== 'register') route = 'login';
   clearPixelEffects();
   homeMotion.stop();
   document.body.dataset.page = route;
   document.body.dataset.homeLook = homeLook;
   $('#homepage-sky').hidden = route !== 'home';
   header();
-  $('#main').innerHTML = route === 'login' && backendPilot ? accountUI.loginHTML() : route === 'booking' && backendPilot ? bookingUI.pageHTML() : route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? repairPage() : route === 'admin' ? adminPage() : route === 'materials' && backendPilot ? materialsPage() : route === 'progress' ? progressPage() : staffPage();
-  document.title = 'SmartCampus · ' + ({login:'登录',home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',materials:'材料与证明',progress:'我的事务',booking:'场地预约','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
+  $('#main').innerHTML = route === 'register' && backendPilot ? registrationUI.html() : route === 'profile' && backendPilot ? profileUI.html() : route === 'academic-admin' && backendPilot ? academicAdminUI.html() : route === 'login' && backendPilot ? accountUI.loginHTML() : route === 'booking' && backendPilot ? bookingUI.pageHTML() : route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? (backendPilot?serviceBreadcrumb('寝室报修'):'')+repairPage() : route === 'admin' ? adminPage() : route === 'materials' && backendPilot ? materialsPage() : route === 'progress' ? progressPage() : staffPage();
+  document.title = 'SmartCampus · ' + ({register:'注册',profile:'个人资料','academic-admin':'班级与课程管理',login:'登录',home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',materials:'材料与证明',progress:'我的事务',booking:'场地预约','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
   if (animate) animatePage();
   if (route === 'home') homeMotion.start(homeLook, homeStatic);
 }
@@ -290,13 +307,14 @@ function readRoute() {
   const focusVersion=++routeFocusVersion;
   if(backendPilot)unifiedUI.leaveHome();
   const next = location.hash.slice(1);
-  route = ['login','home','learning','repair','admin','materials','progress','booking','staff-repair','staff-admin'].includes(next) ? next : 'home';
+  route = ['login','register','profile','academic-admin','home','learning','repair','admin','materials','progress','booking','staff-repair','staff-admin'].includes(next) ? next : 'home';
   if (!backendPilot && ['booking','materials'].includes(route)) route = 'home';
   if (!backendPilot && route === 'login') route = 'home';
   if (backendPilot && accountReady) {
-    if (!account) route = 'login';
+    if (!account) route = route === 'register' ? route : 'login';
     else if (account.role === 'student' && route.startsWith('staff')) route = 'repair';
-    else if (account.role === 'staff' && !route.startsWith('staff')) route = 'staff-repair';
+    else if (account.role === 'staff' && !route.startsWith('staff') && !['profile','academic-admin'].includes(route)) route = 'staff-repair';
+    else if (route === 'academic-admin' && !account.permissions?.includes('academic_admin')) route = account.role==='staff'?'staff-repair':'home';
     else if (route === 'login') route = 'home';
   }
   closeMenu();
@@ -308,6 +326,7 @@ function readRoute() {
   if (backendPilot && account && route === 'learning') learningUI.start();
   if (backendPilot && account && ['materials','staff-admin'].includes(route)) administrationUI.start();
   if (backendPilot && account && ['home','progress'].includes(route)) unifiedUI.start();
+  mountAccountPages();
   const heading=$('#main h1');if(heading){
     heading.tabIndex=-1;heading.focus({preventScroll:true});
     // GSAP temporarily hides the entering page. Restore route focus only if

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse
 from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.staticfiles import StaticFiles
@@ -21,6 +22,10 @@ from .learning import LearningStore, SubmissionCreate
 from .administration import AdministrationStore, AdministrationFields, ApplicationCreate, ApplicationResubmission, ApplicationReview
 from .administration_ai import MatchRequest, ReadAI, match_material
 from .unify import UnifiedQueries, match_entry
+from .academic import AcademicStore
+from .profile import ProfileStore, ProfilePatch
+from .registration import RegistrationBody
+from .avatar import AvatarUpload, avatar_catalog
 
 COOKIE = "smartcampus_pilot_session"
 
@@ -37,6 +42,10 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     bookings = BookingStore(store, clock=booking_clock)
     auth = None if grants is not None else AuthStore(store, auth_settings or load_auth_settings())
     learning = LearningStore(store, auth.settings, clock=learning_clock) if auth is not None else None
+    academic = AcademicStore(store, auth.settings, clock=learning_clock) if auth is not None else None
+    profiles = ProfileStore(store) if auth is not None else None
+    if auth is not None:
+        auth.grant_academic_permissions()
     parser = repair_parser if repair_parser is not None else RepairParser(CompatibleProvider.from_env())
     administration = AdministrationStore(store) if auth is not None else None
     read_ai = ReadAI(parser, provider=entry_provider)
@@ -56,8 +65,17 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
                 return JSONResponse({"detail": "拒绝跨源写入"}, status_code=403)
             if request.headers.get("content-type", "").split(";")[0] != "application/json":
                 return JSONResponse({"detail": "请使用 JSON 请求"}, status_code=415)
+            if request.url.path == '/api/profile/avatar':
+                # Bound the actual stream before JSON decoding, not just its header.
+                parts, total = [], 0
+                async for part in request.stream():
+                    total += len(part)
+                    if total > 3*1024*1024:
+                        return JSONResponse({"detail":"图片请求超过容量限制"}, status_code=413)
+                    parts.append(part)
+                request._body = b''.join(parts)
             if auth is not None:
-                if request.url.path == "/api/auth/login":
+                if request.url.path in {"/api/auth/login", "/api/auth/register"}:
                     # Login-CSRF: non-simple header + JSON + strict origin, no CORS enabled.
                     if request.headers.get("x-smartcampus-client") != "web":
                         return JSONResponse({"detail": "登录请求来源无效"}, status_code=403)
@@ -77,8 +95,8 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
     @app.exception_handler(RequestValidationError)
     async def safe_validation(request, error):
-        if request.url.path == "/api/auth/login":
-            return JSONResponse({"detail": "账号或密码格式不正确"}, status_code=422)
+        if request.url.path in {"/api/auth/login", "/api/auth/register", "/api/profile/avatar"}:
+            return JSONResponse({"detail": "注册信息格式无效，请检查账号、密码、确认密码、姓名、性别及班级" if request.url.path.endswith('register') else "账号或图片参数格式不正确"}, status_code=422)
         return await request_validation_exception_handler(request, error)
 
     @app.exception_handler(sqlite3.OperationalError)
@@ -87,7 +105,9 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
     def actor(request: Request) -> dict:
         if auth is not None:
-            return auth.current(request.cookies.get(AUTH_COOKIE, ""))
+            identity = auth.current(request.cookies.get(AUTH_COOKIE, ""))
+            return {**identity, "permissions": profiles.permissions(identity["account_id"]),
+                    "profile": profiles.get(identity)}
         token = request.cookies.get(COOKIE, "")
         with lock:
             identity = sessions.get(token)
@@ -161,7 +181,60 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
                 password_slots.release()
             response.set_cookie(AUTH_COOKIE, token, httponly=True, samesite="strict", path="/",
                                 secure=auth.settings.environment == "production", max_age=auth.settings.session_hours*3600)
-            return {**identity, "csrf_token": csrf_token(token)}
+            return {**identity, "permissions": profiles.permissions(identity["account_id"]),
+                    "profile": profiles.get(identity), "csrf_token": csrf_token(token)}
+
+        @app.get('/api/registration/classes')
+        def registration_classes():
+            return {"classes": academic.list_classes()}
+
+        @app.get('/api/avatars')
+        def avatars():
+            return avatar_catalog()
+
+        @app.post('/api/auth/register')
+        def register_account(data: RegistrationBody, request: Request, response: Response):
+            now, client = time.monotonic(), 'register:' + (request.client.host if request.client else 'local')
+            with lock:
+                for key in [key for key, value in attempts.items() if now-value[1]>60]:
+                    attempts.pop(key, None)
+                count, started = attempts.get(client, (0, now))
+                if count >= 20 or len(attempts) >= 10000:
+                    raise HTTPException(429, "注册尝试过多，请稍后重试")
+                attempts[client] = (count+1, started)
+            if not password_slots.acquire(blocking=False):
+                raise HTTPException(429, "注册服务繁忙，请稍后用原信息重试")
+            try:
+                profile, created = profiles.register(data)
+            finally:
+                password_slots.release()
+            response.status_code = 201 if created else 200
+            return profile
+
+        @app.get('/api/profile')
+        def profile(identity: dict = Depends(actor)):
+            return profiles.get(identity)
+
+        @app.post('/api/profile')
+        @app.patch('/api/profile')
+        def profile_edit(data: ProfilePatch, identity: dict = Depends(actor)):
+            return profiles.patch(data, identity)
+
+        @app.post('/api/profile/avatar')
+        def profile_avatar(data: AvatarUpload, identity: dict = Depends(actor)):
+            return profiles.upload(data, identity)
+
+        @app.get('/api/profile/avatar/{avatar_id}')
+        def own_avatar(avatar_id: str, identity: dict = Depends(actor)):
+            return FileResponse(profiles.avatar_path(avatar_id, identity), media_type='image/png', headers={"Cache-Control":"no-store"})
+
+        @app.get('/api/academic/admin')
+        def academic_admin(identity: dict = Depends(actor)):
+            return academic.admin_snapshot(identity)
+
+        @app.post('/api/academic/admin/{resource}')
+        def academic_edit(resource: str, data: dict, identity: dict = Depends(actor)):
+            return academic.save(resource, data, identity)
 
         @app.get("/api/auth/session")
         def account_current(request: Request, identity: dict = Depends(actor)):

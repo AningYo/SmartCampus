@@ -2,7 +2,8 @@ import { escapeHTML as esc, icon, ai, button } from './components.js';
 
 export const campusDirectory=Object.freeze([
   {title:'场地与空间',description:'羽毛球场与讨论室，查看时段并安排一段时间。',route:'booking',icon:'users',action:'预约场地'},
-  {title:'材料与证明',description:'在读证明、成绩单与学生身份证明，核对用途后申请。',route:'materials',icon:'file',action:'办理材料'}
+  {title:'材料与证明',description:'在读证明、成绩单与学生身份证明，核对用途后申请。',route:'materials',icon:'file',action:'办理材料'},
+  {title:'寝室报修',description:'描述寝室设备故障，核对信息后提交并查看进度。',route:'repair',icon:'tool',action:'发起报修'}
 ]);
 export const serviceBreadcrumb=title=>`<nav class="campus-breadcrumb" aria-label="面包屑"><a href="#admin">校园服务</a>${icon('chevron')}<span aria-current="page">${esc(title)}</span><a class="text-link campus-return" href="#admin">${icon('back')}返回校园服务</a></nav>`;
 export function materialsPageHTML({heading,services,form=''}) {

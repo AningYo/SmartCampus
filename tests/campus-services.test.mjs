@@ -12,7 +12,7 @@ test('campus overview has peer space/material sections and limits matching to ma
 });
 test('live services are a lightweight directory, with independent peer routes and no business forms',()=>{
   const html=campusServicesHTML({heading:'<h1>校园服务</h1>',services,form:'private draft',live:true});
-  assert.equal(campusDirectory.length,2);assert.match(html,/href="#booking"/);assert.match(html,/href="#materials"/);
+  assert.equal(campusDirectory.length,3);assert.match(html,/href="#booking"/);assert.match(html,/href="#materials"/);assert.match(html,/href="#repair"/);
   assert.doesNotMatch(html,/admin-query|admin-result|private draft|adm-application/);
   const page=materialsPageHTML({heading:'',services,form:'<form id="existing-draft">preserved</form>'});
   assert.match(page,/aria-label="面包屑"/);assert.match(page,/返回校园服务/);assert.match(page,/href="#admin"/);

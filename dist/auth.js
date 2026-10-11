@@ -58,5 +58,6 @@ export function createAccountUI({ root = globalThis.document, request = pilotReq
       else notify(switching ? '切换未完成，请恢复连接后重试。' : '退出未完成，请恢复连接后重试。',true);
     } finally { busy = false; control.disabled = false; }
   });
-  return {refresh, loginHTML};
+  const basicLoginHTML = loginHTML;
+  return {refresh, loginHTML:() => basicLoginHTML().replace('<p class="auth-caption">', '<p class="auth-register-link"><a class="text-link" href="#register">还没有账户？注册学生账户</a></p><p class="auth-caption">')};
 }

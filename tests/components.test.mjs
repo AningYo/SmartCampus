@@ -65,9 +65,9 @@ test('动效令牌数值来自首页，不改变进入 / 成功 / 粒子节奏',
   assert.equal(MOTION.pixelStagger,.012); assert.equal(MOTION.pixelExitAt,.13);
   assert.ok(Object.isFrozen(MOTION));
 });
-test('ordinary operation icons share a 24-grid pixel family including back and menu down, with accessible decoration semantics',()=>{
+test('ordinary operation icons share a compact 16-grid pixel family including back and menu down, with accessible decoration semantics',()=>{
   for(const name of ['arrow','back','down','chevron','check','close','book','tool','file','clock','shield','sun','alert','refresh','users','search','info','inbox','download']){
-    const html=icon(name);assert.match(html,/class="icon pixel-icon"/);assert.match(html,/viewBox="0 0 24 24"/);assert.match(html,/aria-hidden="true"/);assert.match(html,/focusable="false"/);assert.match(html,/crispEdges/);assert.doesNotMatch(html,/<circle|stroke-linecap/);
+    const html=icon(name);assert.match(html,/class="icon pixel-icon"/);assert.match(html,/viewBox="0 0 16 16"/);assert.match(html,/aria-hidden="true"/);assert.match(html,/focusable="false"/);assert.match(html,/crispEdges/);assert.doesNotMatch(html,/<circle|stroke-linecap/);
   }
   assert.notEqual(icon('back'),icon('info'));assert.notEqual(icon('down'),icon('info'));
 });

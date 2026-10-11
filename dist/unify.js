@@ -6,6 +6,20 @@ const routes={learning:'learning',assignment:'learning',booking:'booking',repair
 const cardLabels={...labels,assignment:'提交作业'};
 export const isAssignmentRequest=text=>!/(未交|没交|未提交|没提交|还有什么)/.test(text)&&/(提交.*作业|交.{0,12}作业|作业.*提交)/.test(text);
 const statuses={pending:'待受理',working:'维修中',done:'已完成',confirmed:'已预约',cancelled:'已取消',review:'待审核',returned:'已退回',approved:'已批准'};
+export function homeGuidance(summary){
+  const choices=[];
+  const pending=summary?.assignments?.filter(a=>a.status!=='submitted'&&!a.overdue)||[];
+  if(pending.length)choices.push({kind:'learning',text:'我还有什么作业没交？',label:pending.some(a=>a.urgent)?'先看看临期作业':'查看未交作业',icon:'book'});
+  else if(summary?.next_session)choices.push({kind:'learning',text:'下一节课是什么？',label:'安排下一节课',icon:'book'});
+  else choices.push({kind:'learning',text:'本周课表是什么？',label:'看看本周课表',icon:'book'});
+  if(summary?.records?.some(r=>r.status==='returned'))choices.push({kind:'progress',text:'查看退回的材料申请',label:'补充退回的材料',icon:'file'});
+  else if(summary?.records?.some(r=>!['done','approved','cancelled'].includes(r.status)))choices.push({kind:'progress',text:'我的事务进度',label:'看看办理进度',icon:'clock'});
+  else choices.push({kind:'booking',text:'',label:'安排运动或讨论',icon:'users'});
+  choices.push(summary?.records?.some(r=>r.kind==='repair'&&!['done','cancelled'].includes(r.status))
+    ?{kind:'material',text:'',label:'了解可办材料',icon:'file'}
+    :{kind:'repair',text:'',label:'描述寝室故障',icon:'tool'});
+  return choices;
+}
 export const repairHandoffHTML=(text,canUse)=>`<section class="surface unify-repair-handoff" aria-label="首页新报修描述"><h2>已有报修信息待核对</h2><p>当前信息已保留。首页的新描述：</p><p class="unify-original">${esc(text)}</p><div class="result-options">${canUse?'<button class="btn secondary" data-action="unify-use-repair-text">返回描述，使用新原文</button>':'<p>请先核实当前提交结果，再开始新的报修。</p>'}<button class="btn ghost" data-action="unify-keep-repair-draft">继续当前报修</button></div></section>`;
 export const beijingTime=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
 const openLink=kind=>`<button class="text-link" data-action="unify-open" data-kind="${kind}">${labels[kind]} ${icon('arrow')}</button>`;
@@ -20,7 +34,7 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   const pending=()=>Object.values(controllers).some(c=>c?.hasPending?.()||c?.isBusy?.());
   function leaveHome(){cardVersion++;version++;queryBusy=false;mounted=false;for(const c of Object.values(controllers))c?.leaveHome?.();}
   function setIdentity(next) {
-    if(identity?.account_id===next?.account_id&&identity?.role===next?.role)return;
+    if(identity?.account_id===next?.account_id&&identity?.role===next?.role){identity=next;return;}
     leaveHome();identity=next;epoch++;version++;readVersion++;summary=null;readError='';loading=false;query='';result=null;queryBusy=false;card=null;cardText='';recordFilter='all';
   }
   function listHTML(filter='all'){
@@ -32,12 +46,13 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   function attentionHTML(){
     if(!summary)return `<p role="status">${esc(readError||'正在读取学习信息…')}</p>`;
     const rows=summary.assignments.filter(a=>a.status!=='submitted').slice(0,2);
-    return rows.length?rows.map(a=>`<a class="attention-row" href="#learning"><span class="date-tile amber">${icon('book')}</span><span class="row-copy"><span class="row-title">${esc(a.course_name)} · ${esc(a.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(a.due_at))} 截止 · ${a.overdue?'已截止':a.urgent?'即将到期':'尚未提交'}</span></span>${icon('chevron')}</a>`).join(''):emptyState('check','近期作业已完成','前往学习页查看课表与课程。');
+    return rows.length?rows.map(a=>`<a class="attention-row" href="#learning"><span class="date-tile amber">${icon('book')}</span><span class="row-copy"><span class="row-title">${esc(a.course_name)} · ${esc(a.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(a.due_at))} 截止 · ${a.overdue?'已截止':a.urgent?'即将到期':'尚未提交'}</span></span>${icon('chevron')}</a>`).join(''):emptyState('check',summary.assignments.length?'近期作业已完成':'暂无作业安排','前往学习页查看课表与课程。');
   }
+  function guidanceHTML(){return homeGuidance(summary).map(g=>`<button class="suggestion" data-action="unify-guide" data-kind="${g.kind}" data-query="${esc(g.text)}">${icon(g.icon)}${esc(g.label)}</button>`).join('');}
   function homeHTML(){
     const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'}).format(summary?new Date(summary.now):new Date());
     mounted=false;
-    return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>你好，${esc(identity?.name||'同学')}</span><span>·</span><span>${esc(date)}</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section><section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">${aiIdentity()}</div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>${esc(query)}</textarea><div class="command-bottom"><div class="command-scope">${icon('shield')}<span>学习 · 预约 · 报修 · 材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit" ${queryBusy?'disabled':''}>开始办理 ${icon('arrow')}</button></div></form><div class="suggestions"><button class="suggestion" data-action="prompt" data-query="我还有什么作业没交？">${icon('book')}查看未交作业</button><button class="suggestion" data-action="prompt" data-query="寝室空调不制冷了">${icon('tool')}寝室报修</button><button class="suggestion" data-action="prompt" data-query="我要申请在读证明">${icon('file')}申请在读证明</button></div><p class="intent-footnote">整理信息和查询进度，提交仍由你确认</p><div id="intent-result" class="result">${resultHTML()}</div></section><div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ${icon('chevron')}</a></div><div class="surface attention-list" id="unify-attention">${attentionHTML()}</div></section><section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ${icon('chevron')}</a></div><div class="surface activity-list" id="unify-activity">${activeHTML()}</div></section></div>`;
+    return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>你好，${esc(identity?.name||'同学')}</span><span>·</span><span>${esc(date)}</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section><section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">${aiIdentity()}</div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>${esc(query)}</textarea><div class="command-bottom"><div class="command-scope">${icon('shield')}<span>学习 · 预约 · 报修 · 材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit" ${queryBusy?'disabled':''}>开始办理 ${icon('arrow')}</button></div></form><div class="suggestions" id="home-guidance">${guidanceHTML()}</div><p class="intent-footnote">整理信息和查询进度，提交仍由你确认</p><div id="intent-result" class="result">${resultHTML()}</div></section><div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ${icon('chevron')}</a></div><div class="surface attention-list" id="unify-attention">${attentionHTML()}</div></section><section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ${icon('chevron')}</a></div><div class="surface activity-list" id="unify-activity">${activeHTML()}</div></section></div>`;
   }
   function activeHTML(){
     if(!summary)return `<p role="status">${esc(readError||'正在读取本人事务…')}</p>`;
@@ -59,6 +74,8 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
     return `<section class="surface query-result"><h2>${labels[kind]}</h2><p>${kind==='booking'?`进入场地页核对并选择可用时段。${booking?.resource_id?' 已明确：'+(booking.resource_id==='badminton-1'?'羽毛球场':'讨论室')+'。':''}${booking?.date?' 日期：'+esc(booking.date)+'。':''}`:kind==='repair'?'将原文带入故障描述，核对后再确认提交。':'将原文带入材料匹配；普通选择入口也始终可用。'}</p>${openLink(kind)}</section>`;
   }
   function updateSummary(){
+    const guides=root.getElementById('home-guidance');
+    if(guides&&!guides.contains(root.activeElement))guides.innerHTML=guidanceHTML();
     const activity=root.getElementById('unify-activity'),attention=root.getElementById('unify-attention'),progress=root.getElementById('unify-progress');
     // Do not replace focused controls during background refresh; next navigation
     // still reads the current state. Error/status has a separate live region.
@@ -126,6 +143,7 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   root.addEventListener('click',async event=>{
     const node=event.target.closest('[data-action^="unify-"]');if(!node)return;
     if(node.dataset.action==='unify-refresh')await start();
+    else if(node.dataset.action==='unify-guide')await openCard(node.dataset.kind,{text:node.dataset.query||''});
     else if(node.dataset.action==='unify-open')await openCard(node.dataset.kind==='learning'&&isAssignmentRequest(query)?'assignment':node.dataset.kind,{text:query,booking:result?.booking});
     else if(node.dataset.action==='unify-record')await recordInCard(node.dataset.kind,node.dataset.id);
     else if(node.dataset.action==='unify-filter'){recordFilter=node.dataset.value;const host=root.getElementById('home-card-body');const tabs=host?.querySelector('.tabs');if(tabs)tabs.outerHTML=filtersHTML();updateSummary();root.querySelector(`[data-action="unify-filter"][data-value="${recordFilter}"]`)?.focus({preventScroll:true});}
