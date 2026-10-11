@@ -5,6 +5,8 @@
 @import url("./campus-services.css");
 @import url("./service-illustrations.css");
 @import url("./learning.css");
+@import url("./administration.css");
+@import url("./unify.css");
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{scroll-behavior:smooth} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff);}

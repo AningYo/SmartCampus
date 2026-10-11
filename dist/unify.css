@@ -1,0 +1,5 @@
+/* Scope entry results only; homepage layout, tokens and motion are retained. */
+.unify-progress-shell .records{min-height:120px;overflow:hidden}
+.unify-progress-shell .records>p{padding:20px;margin:0}
+.unify-progress-shell .page-heading{gap:16px}
+@media(max-width:540px){.unify-progress-shell .page-heading{align-items:flex-start;flex-direction:column}}

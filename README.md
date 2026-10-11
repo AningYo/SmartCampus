@@ -1,6 +1,25 @@
 # SmartCampus · Calm, Alive & Playful
 意图驱动的智能校园服务平台 · Phase 1 高保真交互原型
 
+## M05 + M06 + 受限统一入口（当前批次，待 PO 整体验收）
+
+基准 main `9bb65415acda234e35039dca582f6f35992bd318`。正式校园服务支持在读证明/成绩单/学籍证明：在线匹配或直接选择→编辑核对→字段预审→明确申请→Staff 备注批准/退回→学生原申请修改重提→只读结果及历史。不签发真实学校证明、不判断学校资格。首页 B 布局保留，学习/事务摘要读取本人真实 API；五类需求只查询/导航/明确预填，多意图先选择，不自动写入。下文旧任务阶段标签为历史记录，以本节及本批任务卡为准。
+
+新增 API：POST `/api/administration/matches`、`/precheck`、`/applications`、`/applications/{id}/resubmissions`、`/applications/{id}/reviews`；GET `/api/administration/applications`、`/applications/{id}`；POST `/api/unify/matches`、GET `/api/unify/summary`。匹配 `{text,request_version}` 最多500字，返回可空字段/候选/缺失/不确定/状态，Pydantic 与白名单校验，不写业务。创建 `{material,language,purpose,request_id}`；语言中文/英文，用途2–100字。重提另带原 `expected_version,expected_status:"returned"`；审核带 `expected_version,expected_status:"review",status,note`，备注1–500字。仅 `review→approved/returned`、`returned→review`，批准只读。Auth/CSRF、UTC/北京时间、事务历史、同 key 同内容重放、重复未结束申请拦截均由服务器保证；新增表保留原数据，API 失败不回退 Mock。
+
+启动（Python3.12，未新增依赖）：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\m05-m06-unify-01-campus-services'
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.run --port 4224
+```
+
+正常启动使用本 Worktree 被忽略的 `backend/config.local.yml` 或环境变量，沿用已有模板与 DeepSeek/Auth 配置，不自动复制私密配置或原数据库。交付预览忽略脚本仅通过原 loader 在内存读取已存在配置，使用独立 `.runtime/preview.sqlite3`；账号与既有学习预览一致。检查：`node --check` 本批 JS、`node --test tests/*.test.mjs`、`python -m pytest backend/tests -q`。
+
+`python -m backend.evaluate_administration` 默认离线；`--replay backend/.runtime/administration-live.json` 免费回放。`--live --config <本机私密配置路径>` 须有费用授权，最多28次/2元且无自动重试，只输出被忽略的 `.runtime`。本轮已27次真实调用，不为修复重调；模型原始、校验后及人工复核分别见 `docs/reviews/M05-M06-UNIFY-01-AI-PM.md`。
+
+限制：本地 Auth 非生产认证；模型可能漏用途/需澄清，普通选择始终可用。完全刷新会丢失未提交内存草稿及未知请求快照，应先原请求重试核实；服务器约束仍保留。回退代码/服务版本并保留增量表、配置、用户数据与 Worktree，不删库或自动降级 Mock。未经 PO 授权不推送、合并或发布。
+
 ## M01 + M02 学习子系统（待 PO 验收，未推送）
 
 M01-M02-LEARN-01 基准 `176bbddd225b68d85290cf618025a54429c3f6da`，复用 Auth Lite、原生前端与 SQLite。“学习”页的课程、作业、今日/本周课表、下一节课及未来48小时提醒统一读取 `/api/learning`；旧静态 Mock 模式及 localStorage 数据保留，不导入、不双写、不失败回退。首页仍为已批准原版，首页 Mock 提醒及自然语言统一接入属于暂停的 UNIFY，本次不迁移。

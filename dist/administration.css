@@ -1,0 +1,70 @@
+.administration-shell { color:var(--ds-text); }
+.administration-shell h2,.administration-shell h3 { margin:0; font-weight:600; }
+.administration-shell h3 { font-size:19px; }
+.administration-shell small,.administration-shell .adm-caption { font-size:12px; color:var(--ds-text-secondary); }
+.administration-shell .adm-match-form,.administration-shell .adm-application-form,.administration-shell .adm-success { padding:24px; margin:16px 0; }
+.administration-shell .adm-match-form label { display:block; margin-bottom:8px; font-weight:550; }
+.administration-shell .adm-match-controls { display:flex; gap:12px; align-items:center; margin-bottom:8px; }
+.administration-shell .adm-match-controls .input { flex:1; min-width:0; }
+.administration-shell .adm-match-controls .btn { flex-shrink:0; }
+.administration-shell .adm-match-result { margin:12px 0; }
+.administration-shell .adm-form-heading { margin-bottom:20px; }
+.administration-shell .adm-form-heading p { color:var(--ds-text-secondary); margin-bottom:0; }
+.administration-shell fieldset { border:0; padding:0; margin:0; min-width:0; }
+.administration-shell .adm-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px 24px; }
+.administration-shell .adm-field-wide { grid-column:1/-1; }
+.administration-shell .field { min-width:0; }
+.administration-shell .field label { display:block; margin:0 0 8px; }
+.administration-shell .field .input { width:100%; }
+.administration-shell .field-message { display:block; color:var(--red); min-height:0; margin:6px 0 0; }
+.administration-shell .field-message:empty { display:none; }
+.administration-shell .adm-precheck { margin:20px 0 12px; padding-top:16px; border-top:1px solid var(--ds-border); }
+.administration-shell .adm-precheck h4 { font-size:14px; margin:0 0 12px; }
+.administration-shell .adm-precheck ul { list-style:none; margin:0; padding:0; display:flex; gap:16px; flex-wrap:wrap; }
+.administration-shell .adm-precheck li { display:flex; align-items:center; gap:6px; font-size:12px; color:var(--ds-text-secondary); }
+.administration-shell .adm-precheck p { font-size:12px; color:var(--ds-text-secondary); margin-bottom:0; }
+.administration-shell .adm-form-actions { display:flex; justify-content:flex-end; align-items:center; gap:16px; padding-top:20px; }
+.administration-shell .adm-form-actions>span { margin-right:auto; font-size:12px; color:var(--ds-text-secondary); }
+.administration-shell .adm-choice-actions { display:flex; flex-wrap:wrap; gap:12px; margin:12px 0; }
+.administration-shell.adm-my-applications { margin-top:32px; }
+.administration-shell .adm-toolbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:16px; align-items:center; margin:16px 0 0; }
+.administration-shell .adm-toolbar .input { max-width:320px; min-width:0; }
+.administration-shell .adm-read-status { min-height:20px; font-size:12px; color:var(--ds-text-secondary); margin:12px 0; }
+.administration-shell .adm-record-list { overflow:hidden; }
+.administration-shell .adm-record-row { display:flex; width:100%; align-items:center; text-align:left; gap:16px; padding:20px 24px; background:transparent; border:0; border-bottom:1px solid var(--ds-border); cursor:pointer; color:inherit; font:inherit; }
+.administration-shell .adm-record-row:last-child { border-bottom:0; }
+.administration-shell .adm-record-row:hover { background:var(--ds-background); }
+.administration-shell .adm-record-row:focus-visible { outline:2px solid var(--ds-brand-primary); outline-offset:-4px; }
+.administration-shell .adm-record-copy { flex:1; min-width:0; }
+.administration-shell .adm-record-copy strong,.administration-shell .adm-record-copy small { display:block; overflow-wrap:anywhere; }
+.administration-shell .adm-record-copy small { margin-top:6px; }
+.administration-shell .adm-record-row .badge { flex-shrink:0; white-space:nowrap; }
+.administration-shell .adm-return-note { border-left:3px solid var(--amber); padding:12px 16px; background:var(--amber-soft); color:var(--amber); margin:16px 0; overflow-wrap:anywhere; }
+.administration-shell .adm-purpose-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.administration-shell .adm-history { margin:24px 0; }
+.administration-shell .adm-history summary { padding:8px 0; cursor:pointer; font-weight:550; }
+.administration-shell .adm-history ol { list-style:none; border-left:1px solid var(--ds-border); padding-left:20px; margin:12px 0; }
+.administration-shell .adm-history li { margin:0 0 20px; }
+.administration-shell .adm-history small { display:block; }
+.administration-shell .adm-history p { margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.adm-dialog .dialog-content { overflow-wrap:anywhere; }
+@media(max-width:800px) {
+  .administration-shell .adm-form-grid { gap:16px; }
+  .administration-shell .adm-toolbar { align-items:stretch; }
+  .administration-shell .adm-toolbar .input { max-width:none; width:100%; }
+}
+@media(max-width:540px) {
+  .administration-shell .adm-match-form,.administration-shell .adm-application-form,.administration-shell .adm-success { padding:20px 16px; }
+  .administration-shell .adm-form-grid { grid-template-columns:1fr; }
+  .administration-shell .adm-match-controls { flex-wrap:wrap; }
+  .administration-shell .adm-match-controls .btn { min-height:44px; }
+  .administration-shell .adm-form-actions { flex-wrap:wrap; gap:12px; }
+  .administration-shell .adm-form-actions>span { width:100%; }
+  .administration-shell .adm-record-row { gap:10px; padding:16px 12px; flex-wrap:wrap; }
+  .administration-shell .adm-record-copy { flex-basis:calc(100% - 58px); }
+  .administration-shell .adm-record-row>.badge { margin-left:46px; }
+  .administration-shell .adm-record-row>.icon { margin-left:auto; }
+  .administration-shell .adm-toolbar .tabs { width:100%; display:flex; }
+  .administration-shell .adm-toolbar .tab { flex:1; padding-left:8px; padding-right:8px; min-height:44px; }
+  .adm-dialog .dialog-actions { flex-wrap:wrap; }
+}

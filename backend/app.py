@@ -18,13 +18,16 @@ from .auth import AUTH_COOKIE, AuthStore, LoginBody, csrf_token
 from .auth_config import AuthSettings, load_auth_settings
 from .booking import BookingCancel, BookingCreate, BookingStore, RESOURCES
 from .learning import LearningStore, SubmissionCreate
+from .administration import AdministrationStore, AdministrationFields, ApplicationCreate, ApplicationResubmission, ApplicationReview
+from .administration_ai import MatchRequest, ReadAI, match_material
+from .unify import UnifiedQueries, match_entry
 
 COOKIE = "smartcampus_pilot_session"
 
 
 def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing: bool = False,
                repair_parser: RepairParser | None = None, auth_settings: AuthSettings | None = None,
-               booking_clock=None, learning_clock=None) -> FastAPI:
+               booking_clock=None, learning_clock=None, entry_provider=None) -> FastAPI:
     """Legacy grant injection is restricted to independent test harnesses."""
     if grants is not None and not testing:
         raise ValueError("Demo grants are only allowed in explicit testing mode")
@@ -35,6 +38,9 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     auth = None if grants is not None else AuthStore(store, auth_settings or load_auth_settings())
     learning = LearningStore(store, auth.settings, clock=learning_clock) if auth is not None else None
     parser = repair_parser if repair_parser is not None else RepairParser(CompatibleProvider.from_env())
+    administration = AdministrationStore(store) if auth is not None else None
+    read_ai = ReadAI(parser, provider=entry_provider)
+    unified = UnifiedQueries(store, bookings, learning, administration) if auth is not None else None
     sessions: dict[str, tuple[dict, float]] = {}
     attempts: dict[str, tuple[int, float]] = {}
     lock = threading.Lock()
@@ -261,6 +267,48 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
         @app.get("/api/learning/schedule")
         def learning_schedule(identity: dict = Depends(learning_student)):
             return learning.schedule(identity["account_id"])
+
+    if auth is not None:
+        @app.post('/api/administration/precheck')
+        def administration_precheck(data: AdministrationFields, identity: dict = Depends(learning_student)):
+            return administration.precheck(data)
+
+        @app.post('/api/administration/applications')
+        def administration_create(data: ApplicationCreate, response: Response, identity: dict = Depends(learning_student)):
+            record, created = administration.create(data, identity)
+            response.status_code = 201 if created else 200
+            return record
+
+        @app.get('/api/administration/applications')
+        def administration_list(identity: dict = Depends(actor)):
+            return administration.list(identity)
+
+        @app.get('/api/administration/applications/{application_id}')
+        def administration_detail(application_id: str, identity: dict = Depends(actor)):
+            return administration.get(application_id, identity)
+
+        @app.post('/api/administration/applications/{application_id}/resubmissions')
+        def administration_resubmit(application_id: str, data: ApplicationResubmission, response: Response,
+                                   identity: dict = Depends(learning_student)):
+            record, created = administration.resubmit(application_id, data, identity)
+            response.status_code = 201 if created else 200
+            return record
+
+        @app.post('/api/administration/applications/{application_id}/reviews')
+        def administration_review(application_id: str, data: ApplicationReview, identity: dict = Depends(staff)):
+            return administration.review(application_id, data, identity)
+
+        @app.post('/api/administration/matches')
+        async def administration_match(data: MatchRequest, identity: dict = Depends(learning_student)):
+            return await match_material(data, read_ai, identity['id'])
+
+        @app.post('/api/unify/matches')
+        async def unify_match(data: MatchRequest, identity: dict = Depends(learning_student)):
+            return await match_entry(data, read_ai, identity['id'])
+
+        @app.get('/api/unify/summary')
+        def unify_summary(identity: dict = Depends(learning_student)):
+            return unified.summary(identity)
 
     @app.get("/api/{unknown:path}")
     def unknown_api(unknown: str):
