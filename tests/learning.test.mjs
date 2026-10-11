@@ -265,9 +265,23 @@ test('unknown prior submission remains retryable with its original key after the
 
 test('submitted detail retains original requirements and deadline without edit or receipt identifiers',async()=>{
   const f=fixture(path=>path.includes('/assignments/')?{...assignment,description:'<原始要求>',submission:receipt}:undefined);
-  await f.start();await f.ui.openAssignment(assignment.id);
+  await f.start();await f.click('learn-course',{id:course.id});await f.click('learn-assignment',{id:assignment.id});
   assert.match(f.dialog,/<details[^>]*><summary>查看作业要求<\/summary>/);assert.match(f.dialog,/截止时间（北京时间）/);assert.match(f.dialog,/&lt;原始要求&gt;/);
   assert.match(f.dialog,/我的答案/);assert.doesNotMatch(f.dialog,/SUB-saved|textarea|确认提交|重新提交/);assert.equal(f.writes().length,0);
+});
+
+test('automatic calendar refresh crosses Beijing midnight and lesson start while a draft stays open',async()=>{
+  const clock=autoClock();let phase=0;
+  const dbSession={course_name:'数据库系统',start_at:'2026-10-12T01:00:00Z',end_at:'2026-10-12T02:00:00Z',location:'A201'};
+  const later={course_name:'系统分析',start_at:'2026-10-12T06:00:00Z',end_at:'2026-10-12T07:00:00Z',location:'B302'};
+  const days=[{now:'2026-10-11T15:59:50Z',today_sessions:[],next_session:dbSession},
+    {now:'2026-10-11T16:00:10Z',today_sessions:[dbSession,later],next_session:dbSession},
+    {now:'2026-10-12T01:00:01Z',today_sessions:[dbSession,later],next_session:later}];
+  const f=fixture(path=>path==='/api/learning/schedule'?{...schedule,...days[phase]}:undefined,clock.options);
+  await f.start();await f.ui.openAssignment(assignment.id);f.handlers.input({target:{id:'learning-text',value:'跨午夜及课时的草稿'}});
+  assert.match(f.ui.pageHTML(),/10\/11周日 · 北京时间/);
+  phase=1;await clock.tick();assert.match(f.ui.pageHTML(),/10\/12周一 · 北京时间/);assert.match(f.ui.pageHTML(),/教学|A201/);assert.match(f.dialog,/跨午夜及课时的草稿/);
+  phase=2;await clock.tick();assert.match(f.ui.pageHTML(),/下一节课<\/h3><strong>系统分析/);assert.match(f.dialog,/跨午夜及课时的草稿/);assert.equal(f.writes().length,0);
 });
 
 test('failed confirmation overlapping an automatic read re-arms periodic recovery and retains its snapshot',async()=>{
