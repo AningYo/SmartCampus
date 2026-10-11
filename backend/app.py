@@ -17,13 +17,14 @@ from .repair_ai import CompatibleProvider, ParseRequest, RepairParser
 from .auth import AUTH_COOKIE, AuthStore, LoginBody, csrf_token
 from .auth_config import AuthSettings, load_auth_settings
 from .booking import BookingCancel, BookingCreate, BookingStore, RESOURCES
+from .learning import LearningStore, SubmissionCreate
 
 COOKIE = "smartcampus_pilot_session"
 
 
 def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing: bool = False,
                repair_parser: RepairParser | None = None, auth_settings: AuthSettings | None = None,
-               booking_clock=None) -> FastAPI:
+               booking_clock=None, learning_clock=None) -> FastAPI:
     """Legacy grant injection is restricted to independent test harnesses."""
     if grants is not None and not testing:
         raise ValueError("Demo grants are only allowed in explicit testing mode")
@@ -32,6 +33,7 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     store = RepairStore(db_path)
     bookings = BookingStore(store, clock=booking_clock)
     auth = None if grants is not None else AuthStore(store, auth_settings or load_auth_settings())
+    learning = LearningStore(store, auth.settings, clock=learning_clock) if auth is not None else None
     parser = repair_parser if repair_parser is not None else RepairParser(CompatibleProvider.from_env())
     sessions: dict[str, tuple[dict, float]] = {}
     attempts: dict[str, tuple[int, float]] = {}
@@ -223,6 +225,42 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
         @app.post("/api/bookings/{booking_id}/cancel")
         def cancel_booking(booking_id: str, data: BookingCancel, identity: dict = Depends(booking_student)):
             return bookings.cancel(booking_id, identity["id"])
+
+        def learning_student(identity: dict = Depends(actor)) -> dict:
+            if identity["role"] != "student":
+                raise HTTPException(403, "仅学生账户可查看或提交学习信息")
+            return identity
+
+        @app.get("/api/learning/courses")
+        def learning_courses(identity: dict = Depends(learning_student)):
+            return learning.list_courses(identity["account_id"])
+
+        @app.get("/api/learning/courses/{course_id}")
+        def learning_course(course_id: str, identity: dict = Depends(learning_student)):
+            return learning.get_course(course_id, identity["account_id"])
+
+        @app.get("/api/learning/assignments")
+        def learning_assignments(identity: dict = Depends(learning_student)):
+            return learning.list_assignments(identity["account_id"])
+
+        @app.get("/api/learning/assignments/{assignment_id}")
+        def learning_assignment(assignment_id: str, identity: dict = Depends(learning_student)):
+            return learning.get_assignment(assignment_id, identity["account_id"])
+
+        @app.post("/api/learning/assignments/{assignment_id}/submissions")
+        def learning_submit(assignment_id: str, data: SubmissionCreate, response: Response,
+                            identity: dict = Depends(learning_student)):
+            receipt, created = learning.submit(assignment_id, data, identity["account_id"])
+            response.status_code = 201 if created else 200
+            return receipt
+
+        @app.get("/api/learning/assignments/{assignment_id}/submission")
+        def learning_submission(assignment_id: str, identity: dict = Depends(learning_student)):
+            return learning.get_submission(assignment_id, identity["account_id"])
+
+        @app.get("/api/learning/schedule")
+        def learning_schedule(identity: dict = Depends(learning_student)):
+            return learning.schedule(identity["account_id"])
 
     @app.get("/api/{unknown:path}")
     def unknown_api(unknown: str):

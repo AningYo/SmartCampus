@@ -7,6 +7,7 @@ import { createRepairPilot } from './repair-pilot.js?visual=m03-static-art';
 import { createAccountUI } from './auth.js';
 import { createBookingUI } from './booking.js';
 import { campusServicesHTML } from './campus-services.js';
+import { createLearningUI } from './learning.js';
 
 const $ = (q, node = document) => node.querySelector(q);
 const badge = status => statusBadge(status, states);
@@ -19,6 +20,7 @@ function accountChanged(next, forget = false) {
   const restoring = !accountReady;
   if (next !== undefined) account = next;
   bookingUI?.setIdentity(account);
+  learningUI?.setIdentity(account,forget);
   accountReady = true;
   if (!account) { repairPilot?.signOut(forget); route = 'login'; }
   else if (restoring) {
@@ -31,14 +33,17 @@ function accountChanged(next, forget = false) {
   render(false);
   if (account && ['repair','progress','staff-repair'].includes(route)) repairPilot.start();
   if (account && route === 'booking') bookingUI.start();
+  if (account && route === 'learning') learningUI.start();
 }
 const repairPilot = backendPilot ? createRepairPilot({ render, notify:toast, openDialog:content => { closeMenu(); openDialog(content); }, closeDialog, student, navigate, onIdentity:next => {
   if (!next && account) { account = null; route = 'login'; }
   else if (next) account = next;
   bookingUI?.setIdentity(account);
+  if (typeof learningUI !== 'undefined') learningUI?.setIdentity(account);
 } }) : null;
 const bookingUI = backendPilot ? createBookingUI({render,notify:toast,openDialog:content => {closeMenu();openDialog(content);},closeDialog,onUnauthorized:()=>accountChanged(null)}) : null;
-const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() }) : null;
+const learningUI = backendPilot ? createLearningUI({notify:toast,openDialog:content => {closeMenu();openDialog(content);},onUnauthorized:()=>accountChanged(null)}) : null;
+const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() }) : null;
 let route = 'home';
 let queryText = '', intentResult = null, repairDraft = null, adminDraft = null;
 let taskFilter = 'pending', recordFilter = 'all', recordSearch = '', staffStatus = 'all';
@@ -169,6 +174,7 @@ function courseRows(filterId, variant = 'default') {
   }).join('');
 }
 function learning() {
+  if (backendPilot) return learningUI.pageHTML();
   const remaining = state.tasks.filter(t => !t.done).length;
   const tasks = state.tasks.filter(t => taskFilter === 'all' || (taskFilter === 'pending' ? !t.done : t.done));
   return '<div class="learning-shell">' + pageTitle('Learning / 01','学习，保持自己的节奏。','查看任务与课程进展；风险提示基于明确规则，不是 AI 预测。') +
@@ -275,6 +281,7 @@ function readRoute() {
   render();
   if (backendPilot && account && ['repair','progress','staff-repair'].includes(route) && !repairPilot.isBusy()) repairPilot.start();
   if (backendPilot && account && route === 'booking') bookingUI.start();
+  if (backendPilot && account && route === 'learning') learningUI.start();
   window.scrollTo({ top:0, behavior:'instant' });
 }
 function newRepair(result) {
@@ -338,6 +345,10 @@ $('#dialog').addEventListener('close', () => {
     (target || $('#main')).focus({preventScroll:true});
   }
   else if ($('#dialog .m04-dialog') && dialogOpener?.id && document.getElementById(dialogOpener.id)) document.getElementById(dialogOpener.id).focus();
+  else if ($('#dialog .learning-dialog')) {
+    const target = [...document.querySelectorAll('.learning-live-shell [data-action]')].find(el => el.dataset.action === dialogOpener?.dataset?.action && el.dataset.id === dialogOpener?.dataset?.id);
+    (target || $('.learning-live-shell [data-action="learn-refresh"]'))?.focus({preventScroll:true});
+  }
   else $('#main').focus({preventScroll:true});
 });
 $('#dialog').addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });

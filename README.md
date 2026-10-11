@@ -1,6 +1,27 @@
 # SmartCampus · Calm, Alive & Playful
 意图驱动的智能校园服务平台 · Phase 1 高保真交互原型
 
+## M01 + M02 学习子系统（待 PO 验收，未推送）
+
+M01-M02-LEARN-01 基准 `176bbddd225b68d85290cf618025a54429c3f6da`，复用 Auth Lite、原生前端与 SQLite。“学习”页的课程、作业、今日/本周课表、下一节课及未来48小时提醒统一读取 `/api/learning`；旧静态 Mock 模式及 localStorage 数据保留，不导入、不双写、不失败回退。首页仍为已批准原版，首页 Mock 提醒及自然语言统一接入属于暂停的 UNIFY，本次不迁移。
+
+学生查看课程/作业详情，填写1–5000字符纯文本并明确“确认提交”，生成持久化只读回执。每学生每作业只允许一次成功提交，截止时刻及之后拒绝；同 request_id/内容重试返回原回执（含截止后），异内容或新请求重复提交409。UTC存储、页面与日程边界按北京时间；作业状态由回执推导，提交后移出临期提醒。无评分、上传、重提或撤销。
+
+API：GET `/api/learning/courses`、`/courses/{id}`、`/assignments`、`/assignments/{id}`、`/assignments/{id}/submission`、`/schedule`；POST `/api/learning/assignments/{id}/submissions`，请求仅 `{request_id,text}`，首次201/重放200。归属以服务端 Auth account_id 确定；未登录401、Staff403、未选课详情404，沿用 Cookie/CSRF。新增学习表保留原 Auth/M03/M04 数据与契约。
+
+启动方式（Python3.12，原锁定依赖不变）：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\m01-m02-learn-01-learning'
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.run --port 4214 --db backend/.runtime/learning-preview.sqlite3
+```
+
+在本 Worktree 被忽略的 `backend/config.local.yml` 中自行配置 `auth.environment: local`、显式 `auth.bootstrap_development_accounts: true` 及演示学生/Staff账户。首次初始化学生合成选课及当周/次周课表、24/48/72小时作业和逾期样本，后续重启不重设截止、不覆盖提交/账户；生产或未启用初始化时不seed。新建账户不会自动追加选课。本机预览已有独立合成账户与数据库，其他 Worktree 的配置/数据库不复制、不修改。
+
+验证：`node --check dist/app.js`、`node --check dist/learning.js`、`node --test tests/*.test.mjs`、`python -m pytest backend/tests -q`。完整结果、本人浏览器自验与精确提交独立 QA 见 `docs/handoffs/M01-M02-LEARN-01.md`。
+
+未知提交结果保留内存中的原文本/request_id、原样重试；确认成功后列表失败仍显示回执。完全刷新会清未提交内存草稿：先查已提交状态/原回执，服务端一次提交约束仍防重复。合成课表只生成两周且截止不会漂移，之后可出现无课程/全部已截止，这是保留数据的正常行为。回退使用原 main 服务并保留本任务 Worktree、新增表、配置及数据库；不删表或硬重置。未经 PO 批准不推送/合并。
+
 ## M03 场地预约（独立任务，已授权 PR 集成准备）
 
 M03-BOOK-01 基于已合并 Auth Lite main `43b39fb40f658934d7e158cf0902902f20f27c2e`。复用统一登录；学生进入“校园服务 → 预约场地”（或 #booking），选择羽毛球场/讨论室、日期与时段，核对后明确确认，再查看自己的预约或确认取消。普通学生不能访问他人预约，工作人员无预约管理功能。旧 Node Mock 模式不增加假预约，也不自动导入旧数据。
