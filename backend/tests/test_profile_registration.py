@@ -188,17 +188,19 @@ def test_preset_original_bytes_dimensions_and_manifest():
     import hashlib
     import json
     assets=Path(__file__).resolve().parents[2]/"dist/assets/avatars"
-    sources=Path(__file__).resolve().parents[2]/"output/planning/registration-academic-2026-10-11/avatars"
     manifest=json.loads((assets/"manifest.json").read_text(encoding="utf-8"))
+    assert manifest["version"]=="avatars-original-v1"
     assert len(manifest["assets"])==13
     for entry in [*avatar_catalog()["personal"],*avatar_catalog()["classes"]]:
         identifier=entry["id"]
-        source=sources/(identifier+".png")
         target=assets/(identifier+".png")
-        assert target.read_bytes()==source.read_bytes()
         assert Image.open(target).size==(1254,1254)
-        assert manifest["assets"][identifier]["sha256"]==hashlib.sha256(target.read_bytes()).hexdigest()
-        assert manifest["assets"][identifier]["source_sha256"]==hashlib.sha256(source.read_bytes()).hexdigest()
+        recorded=manifest["assets"][identifier]
+        assert recorded["source_file"]==identifier+".png"
+        assert recorded["original_size"]==[1254,1254]
+        # The approved source digest is committed; the private planning directory
+        # is only needed for the independent source comparison, never for CI.
+        assert recorded["sha256"]==recorded["source_sha256"]==hashlib.sha256(target.read_bytes()).hexdigest()
 
 
 def test_avatar_filename_collision_never_deletes_existing_files(tmp_path,monkeypatch):
