@@ -9,6 +9,7 @@
 - Worktree：`C:/Users/77259/Documents/SmartCampus-worktrees/reg-class-profile-01-registration`。
 - 业务代码与原图：`836bcec7770925f40a574fa3a77f9a2028c2d05c`。
 - 可在干净检出运行的素材检查修正：`31a6023e16605dc10d4fdcaee6a359a3b5a3fcaa`，相对前者仅一个测试文件，业务代码相同。
+- 导航头像显示层纠正：`60600d6db9d0115720fca27906204f1b4b6c73e9`，仅 `dist/avatar.css` 一行作用域规则；去掉旧圆形外框边线，使内图适配原外框，PNG 和用户数据不变。
 - 本记录及独立 QA 记录的后续提交只增加文档；最终 HEAD 以 Git 查询为准。
 
 前后端完整切片：注册、个人资料、头像选择与安全上传、八班课程与分组课表、独立教学管理员权限/维护入口、三个同级校园服务入口。共享 app/Auth 身份响应增量接入资料和权限，未更改原角色校验、工单状态机、预约或作业提交政策。首页只增加已批准的粗网格小图标及基于本人真实摘要的引导项，保留六卡控制器。
@@ -47,6 +48,8 @@
 - 此次报修/材料浏览器写入回归使用明确隔离 fixture，仅验证 API/确认/权限闭环，不作为新在线模型质量证据。交付预览已恢复原有真实 Provider 服务端配置；此次无新增付费模型调用。
 
 独立 QA 实际操作与结论另见同日期 QA 记录，不能把上述本人旅程当作 QA 操作。
+
+PO 随后报告导航最右头像上方/左上方线条。负责人复现：旧 `.avatar` 外框带圆形约 1px 边线、移动端 28/桌面30，而内图32px溢出。60600d6只对包含图片的菜单头像移除旧框边线/背景，内图填满原框；字母后备头像保留。本人最终真实 375/800/1280 分别测得内外图28/30/30且坐标一致、border0、natural1254，截图 `navbar-avatar-fixed-{375,800,1280}.jpg`，相关25项 JS通过。QA精确代码与测试复验通过；追加独立浏览器因其环境不可用未运行，详见QA证据边界。
 
 截图在本 Worktree 的被忽略路径 `output/verification/REG-CLASS-PROFILE-01/`：处理前 `profile-1280.jpg`；原图后 `original-learner-profile-1280.jpg`，以及 `original-profile-375.jpg`、`original-profile-800-motion.jpg`、`original-admin-1280.jpg`、`original-admin-375.jpg`。截图仅本地证据，不提交个人页面图片。
 
