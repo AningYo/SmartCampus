@@ -11,7 +11,7 @@ const actor={id:'student-one',account_id:'student-one',role:'student',display_na
 const repairFields={device:'空调',location:'南区4栋203',description:'空调震动噪声大',phone:'13800138000'};
 const materialFields={material:'成绩单',language:'英文',purpose:'交换申请'};
 function fixture(kind,override=()=>undefined){
-  const events={},calls=[],nodes=new Map();let rendered=0,changed=0,dialog='',navigation='',currentActor=actor;
+  const events={},calls=[],nodes=new Map();let rendered=0,changed=0,dialog='',navigation='',currentActor=actor,view='#home';
   const root={addEventListener:(type,fn)=>events[type]=fn,getElementById:id=>nodes.get(id),querySelector:()=>null};
   const request=async(path,options={})=>{
     calls.push({path,...options});const custom=await override(path,options);if(custom!==undefined)return custom;
@@ -23,12 +23,12 @@ function fixture(kind,override=()=>undefined){
     if(path==='/api/administration/applications')return options.body?{id:'AP-home',...materialFields,status:'review',version:1,updated_at:'2026-10-11T03:00:00Z',history:[]}:[];
     return {id:'AP-returned',...materialFields,status:'returned',version:2,updated_at:'2026-10-11T03:00:00Z',history:[{to_status:'returned',actor_name:'合成Staff',note:'请补充用途',occurred_at:'2026-10-11T03:00:00Z',...materialFields}]};
   };
-  const ui=kind==='repair'?createRepairPilot({root,request,student:{phone:repairFields.phone},currentView:()=> '#home',render:()=>rendered++,onHomeUpdate:()=>rendered++,onHomeChange:()=>changed++,notify:()=>{},openDialog:html=>dialog=html,closeDialog:()=>dialog='',makeRequestId:()=> 'repair-stable'}):createAdministrationUI({root,request,onHomeUpdate:()=>rendered++,onHomeChange:()=>changed++,openDialog:html=>dialog=html,closeDialog:()=>dialog='',navigate:r=>navigation=r,makeRequestId:()=> 'material-stable'});
+  const ui=kind==='repair'?createRepairPilot({root,request,student:{phone:repairFields.phone},currentView:()=>view,render:()=>rendered++,onHomeUpdate:()=>rendered++,onHomeChange:()=>changed++,notify:()=>{},openDialog:html=>dialog=html,closeDialog:()=>dialog='',makeRequestId:()=> 'repair-stable'}):createAdministrationUI({root,request,currentView:()=>view,onHomeUpdate:()=>rendered++,onHomeChange:()=>changed++,openDialog:html=>dialog=html,closeDialog:()=>dialog='',navigate:r=>navigation=r,makeRequestId:()=> 'material-stable'});
   if(kind==='material')ui.setIdentity(actor);
   const click=(action,data={})=>events.click({target:{closest:()=>({disabled:false,dataset:{action,...data}})}});
   const input=(id,value,name='description')=>{nodes.set(id,{value});events.input({target:{id,value,name,closest:()=>id==='repair-detail'?{}:null}});};
   const submit=(id,data={})=>events.submit({target:{id,data,querySelector:()=>null},preventDefault(){}});
-  return {ui,calls,nodes,click,input,submit,get dialog(){return dialog;},get navigation(){return navigation;},get rendered(){return rendered;},get changed(){return changed;},setActor(next){currentActor=next;}};
+  return {ui,calls,nodes,click,input,submit,get dialog(){return dialog;},get navigation(){return navigation;},get rendered(){return rendered;},get changed(){return changed;},setActor(next){currentActor=next;},setView(next){view=next;}};
 }
 const tickUntil=async predicate=>{for(let n=0;n<50&&!predicate();n++)await Promise.resolve();assert.ok(predicate());};
 const writes=f=>f.calls.filter(c=>c.body&&['/api/repairs','/api/administration/applications'].includes(c.path)||c.path.endsWith('/resubmissions'));
@@ -130,4 +130,53 @@ for(const kind of ['repair','material'])test(`home ${kind} cancelling a read-onl
   await f.ui.openHome({text:kind==='repair'?'南4-203空调噪声':'交换申请英文成绩单'});
   if(kind==='repair')await f.submit('pilot-repair-form',repairFields);else await f.ui.submit();
   assert.equal(f.ui.hasPending(),true);f.ui.cancelHomeParsing();assert.equal(f.ui.hasPending(),true);assert.match(f.ui.homeHTML(),/重试原提交|重试原申请/);assert.equal(writes(f).length,1);
+});
+
+for(const kind of ['repair','material'])for(const change of ['leave','route','account','close'])test(`late ${kind} detail is discarded after ${change} without reopening another home card`,async()=>{
+  const pending=deferred(),path=kind==='repair'?'/api/repairs/RP-late':'/api/administration/applications/AP-late';
+  const f=fixture(kind,p=>p===path?pending.promise:undefined);
+  const opening=f.ui.openHome({id:kind==='repair'?'RP-late':'AP-late',mode:'detail'});await tickUntil(()=>f.calls.some(c=>c.path===path));
+  if(change==='leave')f.ui.leaveHome();
+  if(change==='route')f.setView('#learning');
+  if(change==='close')f.ui.invalidateDetail();
+  if(change==='account'){
+    if(kind==='repair'){f.setActor({...actor,id:'other-student',account_id:'other-student'});await f.ui.start();}
+    else f.ui.setIdentity({...actor,id:'other-student',account_id:'other-student'});
+  }
+  pending.resolve(kind==='repair'?{id:'RP-late',student_id:actor.id,...repairFields,description:'迟到工单内容不得显示',status:'pending',created_at:'2026-10-11T03:00:00Z',history:[]}:{id:'AP-late',...materialFields,purpose:'迟到申请内容不得显示',status:'review',updated_at:'2026-10-11T03:00:00Z',history:[]});await opening;
+  assert.doesNotMatch(kind==='repair'?f.dialog:f.ui.detailHTML(),/迟到.*内容不得显示/);assert.equal(writes(f).length,0);
+});
+
+for(const kind of ['repair','material'])test(`newer ${kind} detail keeps ownership when older detail resolves later`,async()=>{
+  const pending=deferred(),prefix=kind==='repair'?'/api/repairs/':'/api/administration/applications/';
+  const detailRecord=id=>kind==='repair'?{id,student_id:actor.id,...repairFields,description:id,status:'pending',created_at:'2026-10-11T03:00:00Z',history:[]}:{id,...materialFields,purpose:id,status:'review',updated_at:'2026-10-11T03:00:00Z',history:[]};
+  const f=fixture(kind,p=>p===prefix+'older'?pending.promise:p===prefix+'newer'?detailRecord('newer'):undefined);
+  const opening=f.ui.openHome({id:'older',mode:'detail'});await tickUntil(()=>f.calls.some(c=>c.path===prefix+'older'));
+  await f.ui.openHome({id:'newer',mode:'detail'});pending.resolve(detailRecord('older'));await opening;
+  assert.match(kind==='repair'?f.dialog:f.ui.detailHTML(),/newer/);assert.doesNotMatch(kind==='repair'?f.dialog:f.ui.detailHTML(),/older/);assert.equal(writes(f).length,0);
+});
+
+test('repair detail shows loading with close immediately, fails inline and retries without business writes',async()=>{
+  const pending=deferred();let fail=true;const f=fixture('repair',path=>path==='/api/repairs/RP-read'?fail?pending.promise:{id:'RP-read',student_id:actor.id,...repairFields,status:'pending',created_at:'2026-10-11T03:00:00Z',history:[]}:undefined);
+  const first=f.ui.openHome({id:'RP-read',mode:'detail'});await tickUntil(()=>f.calls.some(c=>c.path==='/api/repairs/RP-read'));
+  assert.match(f.dialog,/正在读取工单详情/);assert.match(f.dialog,/关闭工单详情/);
+  pending.reject(Object.assign(Error('private network details'),{status:503}));await first;
+  assert.match(f.dialog,/工单详情暂时无法读取/);assert.match(f.dialog,/重试读取/);assert.doesNotMatch(f.dialog,/private network details/);
+  fail=false;await f.click('pilot-detail',{id:'RP-read'});assert.match(f.dialog,/空调震动噪声大/);assert.equal(writes(f).length,0);
+});
+
+test('repair loading dismissal invalidates later failures as well as success and keeps the draft intact',async()=>{
+  const pending=deferred();const f=fixture('repair',path=>path==='/api/repairs/RP-dismissed'?pending.promise:undefined);
+  await f.ui.openHome({text:'南4-203空调噪声大'});f.input('repair-detail','用户已经核对的草稿','description');
+  const first=f.ui.openHome({id:'RP-dismissed',mode:'detail'});await tickUntil(()=>f.calls.some(c=>c.path==='/api/repairs/RP-dismissed'));
+  f.ui.invalidateDetail();pending.reject(Object.assign(Error('late error'),{status:503}));await first;
+  assert.doesNotMatch(f.dialog,/工单详情暂时无法读取|重试读取/);assert.match(f.ui.homeHTML(),/用户已经核对的草稿/);assert.equal(writes(f).length,0);
+});
+
+test('Staff detail refresh failure preserves the unsubmitted note through retry and clears it for another identity',async()=>{
+  let fail=true;const f=fixture('repair',path=>{if(path==='/api/repairs/RP-note'){if(fail)throw Object.assign(Error('offline'),{status:503});return {id:'RP-note',student_id:actor.id,...repairFields,status:'working',created_at:'2026-10-11T03:00:00Z',history:[]};}});
+  f.setActor({...actor,id:'staff-one',account_id:'staff-one',role:'staff'});await f.ui.start();f.nodes.set('pilot-note',{value:'工作人员尚未提交的备注'});
+  await f.click('pilot-detail-refresh',{id:'RP-note'});assert.match(f.dialog,/未提交的备注：工作人员尚未提交的备注/);
+  fail=false;await f.click('pilot-detail',{id:'RP-note'});assert.equal(f.nodes.get('pilot-note').value,'工作人员尚未提交的备注');assert.equal(writes(f).length,0);
+  f.ui.signOut(true);f.setActor(actor);await f.ui.start();await f.click('pilot-detail',{id:'RP-note'});assert.doesNotMatch(f.dialog,/工作人员尚未提交的备注/);
 });

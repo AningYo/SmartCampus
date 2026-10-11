@@ -44,7 +44,7 @@ function accountChanged(next, forget = false) {
   if (account && ['materials','staff-admin'].includes(route)) administrationUI.start();
   if (account && ['home','progress'].includes(route)) unifiedUI.start();
 }
-const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patchRepairCard, onHomeChange:refreshHomeSummary, notify:toast, openDialog:content => { closeMenu(); openDialog(content); }, closeDialog, student, navigate, onIdentity:next => {
+const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patchRepairCard, onHomeChange:refreshHomeSummary, notify:toast, openDialog:content => openDomainDialog('repair',content), closeDialog, student, navigate, onIdentity:next => {
   if (!next && account) { account = null; route = 'login'; }
   else if (next) account = next;
   bookingUI?.setIdentity(account);
@@ -52,9 +52,9 @@ const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patc
   if (typeof administrationUI !== 'undefined') administrationUI?.setIdentity(account);
   if (typeof unifiedUI !== 'undefined') unifiedUI?.setIdentity(account);
 } }) : null;
-const bookingUI = backendPilot ? createBookingUI({render,onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => {closeMenu();openDialog(content);},closeDialog,onUnauthorized:()=>accountChanged(null)}) : null;
-const learningUI = backendPilot ? createLearningUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => {closeMenu();openDialog(content);},onUnauthorized:()=>accountChanged(null)}) : null;
-const administrationUI = backendPilot ? createAdministrationUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content=>{closeMenu();openDialog(content);},closeDialog,navigate,onUnauthorized:()=>accountChanged(null)}) : null;
+const bookingUI = backendPilot ? createBookingUI({render,onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('booking',content),closeDialog,onUnauthorized:()=>accountChanged(null)}) : null;
+const learningUI = backendPilot ? createLearningUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('learning',content),onUnauthorized:()=>accountChanged(null)}) : null;
+const administrationUI = backendPilot ? createAdministrationUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content=>openDomainDialog('material',content),closeDialog,navigate,onUnauthorized:()=>accountChanged(null)}) : null;
 const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI},notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
 const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() || administrationUI.isBusy() || unifiedUI.isBusy() }) : null;
 let route = 'home';
@@ -409,6 +409,11 @@ async function openUnifiedRecord(kind,id) {
     [...document.querySelectorAll('[data-action="pilot-detail"]')].find(c=>c.dataset.id===id)?.click();
   }
 }
+function openDomainDialog(kind,content) {
+  const pages={learning:['learning'],booking:['booking'],repair:['repair','staff-repair'],material:['materials','staff-admin']};
+  if(route==='home' ? unifiedUI?.detailOwner()!==kind : !pages[kind]?.includes(route))return;
+  closeMenu();openDialog(content);
+}
 function openDialog(content) {
   const inline=route==='home'&&unifiedUI?.cardActive()?$('#home-card-detail'):null;
   if(inline){
@@ -428,8 +433,9 @@ function dialogHeading(eyebrow, title) {
   return '<div class="dialog-heading"><div><span class="eyebrow">' + escape(eyebrow) + '</span><h2 id="dialog-title">' + escape(title) + '</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭详情">' + icon('close') + '</button></div>';
 }
 function closeDialog() {
+  for(const controller of [learningUI,bookingUI,repairPilot,administrationUI])controller?.invalidateDetail?.();
   const inline=route==='home'&&unifiedUI?.cardActive()?$('#home-card-detail'):null;
-  if(inline){inline.replaceChildren();if(dialogOpener?.isConnected)dialogOpener.focus({preventScroll:true});return;}
+  if(inline){inline.replaceChildren();const body=$('#home-card-body');if(body)body.hidden=false;if(dialogOpener?.isConnected)dialogOpener.focus({preventScroll:true});return;}
   const dialog = $('#dialog');
   if (reduced.matches || !window.gsap) dialog.close();
   else gsap.to(dialog, { autoAlpha:0, y:5, duration:MOTION.panelExit, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });

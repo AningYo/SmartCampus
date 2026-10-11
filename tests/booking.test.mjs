@@ -412,3 +412,31 @@ test('ordinary home booking hides records between slots and confirmation; receip
   await f.click('booking-again');assert.match(f.ui.homeHTML(),/booking-home-booking/);assert.match(f.ui.homeHTML(),/<section class="booking-my" id="booking-my" hidden>/);
   f.ui.leaveHome();assert.doesNotMatch(f.ui.pageHTML(),/<section class="booking-my" id="booking-my" hidden>/);
 });
+
+test('Escape-equivalent detail invalidation rejects late home booking detail reads',async()=>{
+  let resolve;const f=fixture(path=>path==='/api/bookings/'+record.id?new Promise(r=>resolve=r):undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});const opening=f.ui.openHome({id:record.id});
+  for(let i=0;i<30&&!resolve;i++)await Promise.resolve();assert.equal(typeof resolve,'function');const before=f.dialog;
+  f.ui.invalidateDetail();resolve(record);await opening;assert.equal(f.dialog,before);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('new booking confirmation invalidates an older pending detail without clearing its selected slot',async()=>{
+  let resolve;const f=fixture(path=>path==='/api/bookings/'+record.id?new Promise(r=>resolve=r):undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();const detail=f.click('booking-detail',{id:record.id});
+  await f.click('booking-slot',{start:slot.start_at});const confirmation=f.dialog;assert.match(confirmation,/确认预约/);
+  resolve(record);await detail;assert.equal(f.dialog,confirmation);assert.match(f.ui.homeHTML(),/已选/);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('detail invalidation retains an unknown booking request for original-key retry',async()=>{
+  let fail=true;const f=fixture((path,options)=>{if(path==='/api/bookings'&&options.body&&fail)throw failure(0);});
+  await f.start();await f.select();await f.click('booking-confirm');f.ui.invalidateDetail();assert.equal(f.ui.hasPending(),true);
+  await f.ui.openHome();assert.match(f.dialog,/确认预约/);fail=false;await f.click('booking-confirm');
+  const writes=f.calls.filter(c=>c.body);assert.deepEqual(writes[0].body,writes[1].body);
+});
+
+test('a newer home booking query invalidates an older separately opened record detail',async()=>{
+  let resolve;const f=fixture(path=>path==='/api/bookings/'+record.id?new Promise(r=>resolve=r):undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();const detail=f.click('booking-detail',{id:record.id});
+  const before=f.dialog;await f.ui.openHome({booking:{resource_id:'discussion-1'}});resolve(record);await detail;
+  assert.equal(f.dialog,before);assert.equal(f.calls.filter(c=>c.body).length,0);
+});

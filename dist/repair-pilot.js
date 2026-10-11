@@ -16,10 +16,14 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   let hints = {}, originalText = '', originalContext = false, formDescriptionEdited = false;
   let revision = 0, parsePending = false, parseNotice = '', parseTicket = 0;
   let atHome = false, homeText = '', incomingText = '', homeVersion = 0;
+  let detailTicket = 0;
+  let detailNote = '', detailNoteId = '';
+  const cancelDetail = () => { detailTicket++; };
   function invalidateParse() { revision++; }
   function cancelParse() { invalidateParse(); parseTicket++; parsePending = false; parseNotice = ''; }
   // Leaving and returning to the same route must also invalidate an in-flight result.
-  globalThis.addEventListener?.('hashchange', invalidateParse);
+  globalThis.addEventListener?.('hashchange', () => { invalidateParse(); cancelDetail(); });
+  root.getElementById?.('dialog')?.addEventListener?.('close', cancelDetail);
   function edited(name) {
     invalidateParse();
     delete hints[name];
@@ -38,7 +42,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
   }
   function resetDraft() { cancelParse(); draft = normalDraft(); hints = {}; fieldErrors = []; originalText = ''; originalContext = false; formDescriptionEdited = false; description = ''; confirmed = null; requestId = null; created = null; phase = 'describe'; error = ''; }
   function acceptIdentity(next) {
-    if (identity?.id !== next.id || identity?.role !== next.role) invalidateParse();
+    if (identity?.id !== next.id || identity?.role !== next.role) { invalidateParse(); cancelDetail(); detailNote = ''; detailNoteId = ''; }
     if (draftOwner && next.id !== draftOwner) { resetDraft(); homeText = ''; incomingText = ''; }
     if (next.role === 'student') draftOwner = next.id;
     else { confirmed = null; requestId = null; }
@@ -67,7 +71,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     resetDraft(); homeText = text; description = text; draft.description = text; update();
     await parseOnline();
   }
-  function leaveHome() { atHome = false; ++homeVersion; ++refreshVersion; loading = false; cancelParse(); incomingText = ''; }
+  function leaveHome() { atHome = false; ++homeVersion; ++refreshVersion; loading = false; cancelParse(); cancelDetail(); incomingText = ''; }
   function cancelHomeParsing() {
     if (!atHome) return;
     // A home session read may still be pending before the parser starts.
@@ -128,7 +132,29 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     const action = processing ? `<form id="pilot-transition" data-id="${esc(r.id)}" data-status="${esc(r.status)}"><div class="field"><label for="pilot-note">处理备注（必填）</label><textarea class="input" id="pilot-note" name="note" required maxlength="500" aria-describedby="pilot-transition-error" placeholder="说明本次处理情况或维修结果。"></textarea></div><p class="field-message" id="pilot-transition-error" role="alert"></p><div class="result-options"><button class="btn primary" type="submit">${r.status === 'pending' ? '受理并开始维修' : '标记维修完成'}</button>${act('刷新工单详情','pilot-detail-refresh','secondary',`data-id="${esc(r.id)}"`)}</div></form>` : '';
     openDialog(`<div class="m04-dialog"><div class="dialog-heading"><div><span class="eyebrow">维修工单</span><h2 id="dialog-title">${esc(r.device)} · ${esc(r.description.slice(0,26))}</h2></div>${act(icon('close'),'close-dialog','icon-button','aria-label="关闭工单详情"')}</div><div class="dialog-content"><dl class="detail-meta"><div><dt>工单编号</dt><dd>${esc(r.id)}</dd></div><div><dt>当前状态</dt><dd>${statusBadge(r.status,labels)}</dd></div><div><dt>寝室地点</dt><dd>${esc(r.location)}</dd></div><div><dt>演示联系电话</dt><dd>${esc(r.phone)}</dd></div></dl><p class="detail-description">${esc(r.description)}</p><h3>处理记录</h3><ol class="timeline">${r.history.map(h => `<li><span class="timeline-dot">${icon('check')}</span><strong>${esc(labels[h.to_status])}</strong><p>${esc(h.note)}</p><time datetime="${esc(h.occurred_at)}">${h.to_status === 'pending' ? '学生提交' : '工作人员处理'} · ${esc(stamp(h.occurred_at))}</time></li>`).join('')}</ol>${action}</div><div class="dialog-actions">${act('关闭详情','close-dialog')}</div></div>`);
   }
-  async function detail(id) { showDetail(await request('/api/repairs/' + encodeURIComponent(id))); }
+  async function detail(id, {note} = {}) {
+    if (id !== detailNoteId) { detailNoteId = id; detailNote = ''; }
+    if (note !== undefined) detailNote = note;
+    const ticket = ++detailTicket, owner = identity?.id, role = identity?.role;
+    const home = atHome, host = homeVersion, view = currentView();
+    const current = () => ticket === detailTicket && identity?.id === owner && identity?.role === role
+      && atHome === home && currentView() === view && (!home || homeVersion === host);
+    const messageHTML = failed => `<div class="m04-dialog"><div class="dialog-heading"><h2 id="dialog-title">维修工单详情</h2>${act(icon('close'),'close-dialog','icon-button','aria-label="关闭工单详情"')}</div><div class="dialog-content"><p role="${failed ? 'alert' : 'status'}">${failed ? '工单详情暂时无法读取，请重试。' : '正在读取工单详情…'}</p>${detailNote && role === 'staff' ? `<p class="info-note">未提交的备注：${esc(detailNote)}</p>` : ''}${failed ? act('重试读取','pilot-detail','secondary',`data-id="${esc(id)}"`) : ''}</div><div class="dialog-actions">${act('关闭详情','close-dialog','ghost')}</div></div>`;
+    openDialog(messageHTML(false));
+    try {
+      const record = await request('/api/repairs/' + encodeURIComponent(id));
+      if (!current()) return false;
+      showDetail(record);
+      const field = root.getElementById('pilot-note');
+      if (field && detailNote) field.value = detailNote;
+      else if (detailNote && role === 'staff') root.querySelector('.m04-dialog .dialog-content')?.insertAdjacentHTML('beforeend',`<p class="info-note">未提交的备注：${esc(detailNote)}</p>`);
+      return true;
+    } catch (e) {
+      if (!current()) return false;
+      if (e.status === 401) { identity = null; onIdentity(null); notify('登录已失效，请重新登录后查看工单。',true); return false; }
+      openDialog(messageHTML(true)); notify('工单详情暂时无法读取，请重试。',true); return false;
+    }
+  }
   async function parseOnline() {
     if (identity?.role !== 'student' || phase !== 'describe' || parsePending) return;
     const text = description.trim();
@@ -266,6 +292,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     }
   });
   root.addEventListener('click', async event => {
+    if (event.target.closest('[data-action="close-dialog"]')) cancelDetail();
     const control = event.target.closest('[data-action^="pilot-"]');
     if (!control || control.disabled || busy) return;
     const action = control.dataset.action;
@@ -280,14 +307,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     else if (action === 'pilot-detail') await perform(() => detail(control.dataset.id),{renderBusy:false});
     else if (action === 'pilot-detail-refresh') await perform(async () => {
       const note = root.getElementById('pilot-note')?.value || '';
-      await detail(control.dataset.id);
-      const field = root.getElementById('pilot-note'); if (field) field.value = note;
-      else if (note) root.querySelector('.m04-dialog .dialog-content')?.insertAdjacentHTML('beforeend',`<p class="info-note">未提交的备注：${esc(note)}</p>`);
+      await detail(control.dataset.id,{note});
     },{renderBusy:false});
   });
   return {
-    start: refresh, formHTML, pageHTML, progressHTML, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, homeActive: () => atHome,
-    signOut(forget = false) { ++refreshVersion; cancelParse(); identity = null; records = []; loading = false; homeText = ''; incomingText = ''; if (forget) { resetDraft(); draftOwner = null; } },
+    start: refresh, formHTML, pageHTML, progressHTML, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, cancelDetail, invalidateDetail: cancelDetail, homeActive: () => atHome,
+    signOut(forget = false) { ++refreshVersion; cancelParse(); cancelDetail(); detailNote = ''; detailNoteId = ''; identity = null; records = []; loading = false; homeText = ''; incomingText = ''; if (forget) { resetDraft(); draftOwner = null; } },
     setDraft(data) {
       if (busy || confirmed) return;
       cancelParse();

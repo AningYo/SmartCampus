@@ -76,6 +76,11 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     if(!initial&&current&&root.createElement){const template=root.createElement('template');template.innerHTML=html;patch(current,template.content.firstElementChild);}
     else openDialog(html);
   }
+  function invalidateDetail() {
+    detailVersion++;active=null;detail=null;detailError='';
+    // The host may close via Escape/programmatic close rather than a click.
+    // Account-owned drafts and immutable unknown writes intentionally survive.
+  }
   function setIdentity(next,forget=false) {
     const nextId=ownerId(next);
     if(!forget&&ownerId(actor)===nextId&&actor?.role===next?.role)return;
@@ -139,7 +144,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     // account/controller, not to whichever page happens to display them.
   }
   async function openHome({text='',mode='',id=null}={}) {
-    home=true;const version=++homeVersion;
+    home=true;const version=++homeVersion;detailVersion++;
     const requested=mode==='assignment'?'assignment':/未交|未提交|待交|截止|作业/.test(text)?'pending':/下一节|下节/.test(text)?'next':/本周|这周|一周/.test(text)?'week':/今天|今日/.test(text)?'today':'overview';
     homeMode=requested;period=requested==='week'?'week':'today';
     const token=epoch;await start();if(token!==epoch||!home||version!==homeVersion)return;
@@ -227,16 +232,16 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     if(action==='learn-course')return openCourse(id);
     if(action==='learn-filter'){filter=value;update();}
     if(action==='learn-period'){period=value;if(home&&(homeMode==='today'||homeMode==='week'))homeMode=value;update();}
-    if(action==='close-dialog'){detailVersion++;active=null;detail=null;}
+    if(action==='close-dialog')invalidateDetail();
   });
   root.addEventListener('input',event=>{if(event.target.id==='learning-text'&&active&&!pending.has(active)){drafts.set(active,event.target.value);detailError='';}});
   root.addEventListener('submit',event=>{if(event.target.id!=='learning-submit')return;event.preventDefault();return confirm(event.target.querySelector('textarea').value);});
-  root.getElementById?.('dialog')?.addEventListener('close',()=>{detailVersion++;active=null;detail=null;});
+  root.getElementById?.('dialog')?.addEventListener('close',invalidateDetail);
   root.addEventListener('visibilitychange',()=>{if(root.hidden)stopAuto();else return autoRefresh();});
   view?.addEventListener('focus',autoRefresh);
   view?.addEventListener('online',autoRefresh);
   view?.addEventListener('hashchange',()=>{if(!visible())stopAuto();});
   view?.addEventListener('pagehide',()=>{suspended=true;stopAuto();});
   view?.addEventListener('pageshow',()=>{suspended=false;return autoRefresh();});
-  return {pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,start,setIdentity,hasPending:()=>pending.size>0,isBusy:()=>busy,openAssignment,openRecord:openAssignment,confirm};
+  return {pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,start,setIdentity,hasPending:()=>pending.size>0,isBusy:()=>busy,openAssignment,openRecord:openAssignment,confirm};
 }

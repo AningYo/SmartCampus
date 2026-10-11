@@ -35,6 +35,8 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   let queryFeedback=false,feedbackTimer=null;
   let home=false,homeMode='booking',homeVersion=0,choiceVersion=0,startVersion=0,detailVersion=0,cancelSnapshot=null,writeError='';
   const closeDetail=()=>{if(!root.createElement||root.querySelector(home?'#home-card-body .booking-shell':'.booking-shell'))closeDialog();};
+  const invalidateDetail=()=>{detailVersion++;};
+  const showConfirmation=()=>{invalidateDetail();openDialog(confirmationHTML());};
   const cancelFeedback = () => {if(feedbackTimer!==null)cancelScheduled(feedbackTimer);feedbackTimer=null;};
   const update = () => {
     const mounted=root.querySelector(home?'#home-card-body .booking-shell':'.booking-shell');
@@ -151,7 +153,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     loading=false;slotsLoading=false;recordsLoading=false;queryFeedback=false;
   }
   async function openHome({booking=null,mode='',id=null}={}) {
-    home=true;homeMode=mode==='records'||id?'records':'booking';const version=++homeVersion,choice=choiceVersion;
+    home=true;homeMode=mode==='records'||id?'records':'booking';const version=++homeVersion,choice=choiceVersion;invalidateDetail();
     // Explicit prefill applies once, only when no existing selection or unknown
     // write would be overwritten. Returning from a directory never reapplies it.
     const prefill=!snapshot&&!cancelSnapshot&&!selected?booking:null;
@@ -163,8 +165,8 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
       await loadSlots();
     }
     if(token!==epoch||!home||version!==homeVersion)return;
-    if(snapshot)openDialog(confirmationHTML());
-    else if(selected&&homeMode!=='records')openDialog(confirmationHTML());
+    if(snapshot)showConfirmation();
+    else if(selected&&homeMode!=='records')showConfirmation();
     if(cancelSnapshot)openCancel(cancelSnapshot);
     else if(id)await openRecordDetail(id);
   }
@@ -182,6 +184,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   }
   function openCancel(id) {
     const record=records.find(r=>r.id===id);if(!record||record.status!=='confirmed')return;
+    invalidateDetail();
     openDialog(`<div class="booking-dialog"><div class="dialog-heading"><div><span class="eyebrow">取消预约</span><h2 id="dialog-title">释放这个时段？</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭取消核对">${icon('close')}</button></div><div class="dialog-content"><p>${esc(record.resource_name)} · ${esc(bookingDate(record.start_at))} ${esc(range(record))}</p><p>取消后，其他同学可以预约这个时段。</p><p id="booking-cancel-error" class="field-message" role="alert">${cancelSnapshot?'上次取消结果尚未确认，请重试原取消。':''}</p></div><div class="dialog-actions">${button(cancelSnapshot?'重试原取消':'确认取消','booking-cancel-confirm','secondary',`data-id="${esc(id)}"`)}</div></div>`);
   }
   async function confirm(control) {
@@ -205,7 +208,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     } finally {if(token===epoch){busy=false;control.disabled=false;control.textContent='确认预约';update();}}
   }
   root.addEventListener('click',async event=>{
-    if(event.target.closest('[data-action="close-dialog"]'))detailVersion++;
+    if(event.target.closest('[data-action="close-dialog"]'))invalidateDetail();
     const control=event.target.closest('[data-action^="booking-"]');if(!control||control.disabled)return;
     const {action,id}=control.dataset;
     if(action==='booking-mine'){
@@ -232,9 +235,10 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     if(snapshot||cancelSnapshot)return;
     if(action==='booking-resource'){choiceVersion++;writeError='';resourceId=id;selected=null;if(home)closeDetail();await loadSlots();}
     else if(action==='booking-date'){choiceVersion++;writeError='';date=control.dataset.date;selected=null;if(home)closeDetail();await loadSlots();}
-    else if(action==='booking-slot'&&!slotsLoading&&!slotError&&!loading&&!error){choiceVersion++;writeError='';selected=slots.find(s=>s.start_at===control.dataset.start&&s.available&&!s.past&&Date.parse(s.start_at)>now())||null;update();if(home&&selected)openDialog(confirmationHTML());}
-    else if(action==='booking-review'&&selected&&!slotsLoading&&!slotError&&!loading&&!error)openDialog(confirmationHTML());
+    else if(action==='booking-slot'&&!slotsLoading&&!slotError&&!loading&&!error){choiceVersion++;writeError='';selected=slots.find(s=>s.start_at===control.dataset.start&&s.available&&!s.past&&Date.parse(s.start_at)>now())||null;update();if(home&&selected)showConfirmation();}
+    else if(action==='booking-review'&&selected&&!slotsLoading&&!slotError&&!loading&&!error)showConfirmation();
     else if(action==='booking-again'){success=null;selected=null;if(home){homeMode='booking';closeDetail();}update();}
   });
-  return {setIdentity,start,pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,openRecord:id=>openHome({mode:'records',id}),hasPending:()=>!!snapshot||!!cancelSnapshot,isBusy:()=>busy};
+  root.getElementById?.('dialog')?.addEventListener('close',invalidateDetail);
+  return {setIdentity,start,pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,openRecord:id=>openHome({mode:'records',id}),hasPending:()=>!!snapshot||!!cancelSnapshot,isBusy:()=>busy};
 }

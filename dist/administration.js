@@ -29,6 +29,7 @@ function patch(before,after) {
 export function createAdministrationUI({root=globalThis.document,request=pilotRequest,notify=()=>{},
   openDialog=()=>{},closeDialog=()=>{},navigate=()=>{},onUnauthorized=()=>{},
   onHomeUpdate=()=>{},onHomeChange=()=>{},
+  currentView=()=>globalThis.location?.hash||'',
   makeRequestId=()=>globalThis.crypto.randomUUID()}={}) {
   let identity=null,owner=null,epoch=0,readVersion=0,parseVersion=0,detailVersion=0;
   let records=[],loaded=false,loading=false,listError='',filter='all',search='';
@@ -38,6 +39,9 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   let atHome=false,homeText='',incomingText='';
   const node=id=>root.getElementById?.(id)||root.querySelector?.(`#${id}`);
   const student=()=>identity?.role==='student';
+  function cancelDetail(){detailVersion++;detailId=null;detailLoading=false;}
+  globalThis.addEventListener?.('hashchange',cancelDetail);
+  node('dialog')?.addEventListener?.('close',cancelDetail);
   function updateRegion(selector,html) {
     const current=root.querySelector?.(selector);if(!current||!root.createElement)return;
     const container=root.createElement('div');container.innerHTML=html;
@@ -185,16 +189,17 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   }
   async function openDetail(id,{refresh=false}={}) {
     if(!identity||busy)return;
-    const token=epoch,version=++detailVersion;
+    const token=epoch,version=++detailVersion,home=atHome,view=currentView();
+    const current=()=>token===epoch&&version===detailVersion&&detailId===id&&atHome===home&&currentView()===view;
     if(!refresh){detailId=id;detail=null;detailError='';reviewNote='';reviewBlocked=false;openDialog(detailHTML());}
     detailLoading=true;updateDialog();
     try {
       const response=await request(`/api/administration/applications/${encodeURIComponent(id)}`);
-      if(token!==epoch||version!==detailVersion||detailId!==id)return;
+      if(!current())return;
       if(!response?.history||!Array.isArray(response.history))throw new Error('Invalid application history');
       detail=response;detailError='';reviewBlocked=false;
-    } catch(error) {if(token===epoch&&version===detailVersion&&!unauthorized(error))detailError=detail?'详情更新失败，显示上次读取的信息。':'申请详情暂时无法读取，请重试。';}
-    finally {if(token===epoch&&version===detailVersion){detailLoading=false;updateDialog();}}
+    } catch(error) {if(current()&&!unauthorized(error))detailError=detail?'详情更新失败，显示上次读取的信息。':'申请详情暂时无法读取，请重试。';}
+    finally {if(current()){detailLoading=false;updateDialog();}}
   }
   function syncFields() {
     if(!draft||snapshot||busy)return;
@@ -273,6 +278,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   });
   root.addEventListener?.('click',async event=>{
     const target=event.target.closest?.('[data-action]');if(!target||target.disabled)return;
+    if(target.dataset.action==='close-dialog'){cancelDetail();return;}
     const {action}=target.dataset;if(!action?.startsWith('adm-'))return;
     if(action==='adm-home-keep'){homeText=incomingText;incomingText='';update();}
     else if(action==='adm-home-replace'&&!busy&&!snapshot){const text=incomingText;incomingText='';draft=null;returned=null;success=null;original='';matchResult=null;homeText=text;await match(text);}
@@ -288,6 +294,6 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     else if(action==='adm-show-records'){await start();node('adm-list-content')?.scrollIntoView?.({block:'nearest'});}
   });
   return {setIdentity,start,formHTML,listHTML,choose,match,matchHTML,openDetail,detailHTML,
-    workspaceHTML,homeHTML,openHome,leaveHome,cancelHomeParsing,homeActive:()=>atHome,
+    workspaceHTML,homeHTML,openHome,leaveHome,cancelHomeParsing,cancelDetail,invalidateDetail:cancelDetail,homeActive:()=>atHome,
     isBusy:()=>busy||!!snapshot,hasPending:()=>!!snapshot,submit:submitApplication};
 }

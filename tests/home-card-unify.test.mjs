@@ -18,10 +18,11 @@ test('six card presentations auto-open authenticated shared controllers, without
     assert.match(f.output.innerHTML,/id="home-card"/);
     assert.equal(f.calls.filter(c=>c.path==='/api/unify/matches').length,1);
     assert.ok(f.calls.every(c=>['/api/unify/matches','/api/unify/summary'].includes(c.path)));
+    assert.equal(f.ui.detailOwner(),kind);
     if(kind!=='progress'){assert.equal(f.opened.length,1);assert.equal(f.opened[0].text,kind==='learning'?'今天课表':'原始需求');}
     if(kind==='booking')assert.equal(f.opened[0].booking.resource_id,'discussion-1');
   }
-  const f=fixture({kind:'learning'});await f.ui.runQuery('我要提交关系模型练习作业');assert.equal(f.opened[0].mode,'assignment');
+  const f=fixture({kind:'learning'});await f.ui.runQuery('我要提交关系模型练习作业');assert.equal(f.opened[0].mode,'assignment');assert.equal(f.ui.detailOwner(),'learning');
   assert.equal(isAssignmentRequest('还有什么作业没提交？'),false);
   assert.equal(isAssignmentRequest('我要交作业'),true);
 });
@@ -57,6 +58,13 @@ test('unknown write snapshots block replacement/new queries and remain on the or
   await f.ui.runQuery('预约羽毛球场');await f.ui.openCard('booking',{text:'新需求'});
   assert.equal(f.calls.length,reads);assert.equal(f.output.innerHTML,html);assert.equal(f.opened.length,1);assert.match(f.notices.join(''),/核对当前提交结果/);
 });
+
+test('record detail hosts do not expose an unrelated new repair or material form underneath the read',async()=>{
+  for(const kind of ['repair','material']){
+    const f=fixture();await f.ui.openCard(kind,{id:'owned-record',mode:'detail',text:''});
+    assert.match(f.output.innerHTML,/id="home-card-body" hidden/);assert.equal(f.ui.detailOwner(),kind);
+  }
+});
 test('multiple intents require a choice; a single explicit choice mounts only that shared workspace',async()=>{
   const f=fixture({match:options=>({intents:['repair','booking'],request_version:options.body.request_version})});
   await f.ui.runQuery('报修及预约');assert.equal(f.opened.length,0);assert.match(f.output.innerHTML,/这次先处理哪一件/);
@@ -66,5 +74,5 @@ test('multiple intents require a choice; a single explicit choice mounts only th
 test('leaving home and changing account invalidate old activation/status and never restore private cards',async()=>{
   let release;const f=fixture({match:options=>new Promise(resolve=>release=()=>resolve({intents:['material'],request_version:options.body.request_version}))});
   const reading=f.ui.runQuery('私有原文');f.ui.leaveHome();f.ui.setIdentity({...account,account_id:'b',name:'乙同学'});release();await reading;
-  assert.equal(f.opened.length,0);assert.doesNotMatch(f.ui.homeHTML(),/私有原文|甲同学/);assert.equal(f.ui.cardActive(),false);
+  assert.equal(f.opened.length,0);assert.doesNotMatch(f.ui.homeHTML(),/私有原文|甲同学/);assert.equal(f.ui.cardActive(),false);assert.equal(f.ui.detailOwner(),null);
 });

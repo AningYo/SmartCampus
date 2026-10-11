@@ -348,3 +348,25 @@ test('an older home activation cannot open its assignment in a newer query card'
   f.ui.leaveHome();hold=false;await f.ui.openHome({text:'下一节课'});resolve([course]);await old;
   assert.match(f.ui.homeHTML(),/下一节课/);assert.equal(f.dialog,'');assert.equal(f.writes().length,0);
 });
+
+test('Escape-equivalent detail invalidation rejects late home assignment reads',async()=>{
+  let resolve;const f=fixture(path=>path.includes('/assignments/')?new Promise(r=>resolve=r):undefined);
+  f.ui.setIdentity(student);await f.ui.openHome({text:'未交作业'});const opening=f.ui.openAssignment(assignment.id);
+  assert.equal(typeof resolve,'function');const before=f.dialog;f.ui.invalidateDetail();resolve(assignment);await opening;
+  assert.equal(f.dialog,before);assert.equal(f.writes().length,0);
+});
+
+test('detail invalidation preserves account draft and original unknown submission snapshot',async()=>{
+  let fail=true;const f=fixture(path=>{if(fail&&path.endsWith('/submissions'))throw failure(0);});
+  await f.start();await f.ui.openAssignment(assignment.id);f.handlers.input({target:{id:'learning-text',value:'关闭前草稿'}});
+  f.ui.invalidateDetail();await f.ui.openAssignment(assignment.id);assert.match(f.dialog,/关闭前草稿/);
+  await f.ui.confirm('原提交内容');assert.equal(f.ui.hasPending(),true);f.ui.invalidateDetail();await f.ui.openAssignment(assignment.id);
+  assert.match(f.dialog,/原提交内容|重试原提交/);fail=false;await f.ui.confirm('不能替换');assert.deepEqual(f.writes()[0].body,f.writes()[1].body);
+});
+
+test('a newer home query invalidates a separately opened old learning detail',async()=>{
+  let resolve;const f=fixture(path=>path.includes('/assignments/')?new Promise(r=>resolve=r):undefined);
+  f.ui.setIdentity(student);await f.ui.openHome({text:'未交作业'});const detail=f.ui.openAssignment(assignment.id);
+  const before=f.dialog;await f.ui.openHome({text:'下一节课'});resolve(assignment);await detail;
+  assert.equal(f.dialog,before);assert.match(f.ui.homeHTML(),/下一节课/);assert.equal(f.writes().length,0);
+});

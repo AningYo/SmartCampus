@@ -70,7 +70,7 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   function filtersHTML(){return `<div class="tabs" aria-label="事务分类">${[['all','全部'],['booking','预约'],['repair','报修'],['material','材料']].map(([id,label])=>`<button class="tab ${recordFilter===id?'active':''}" data-action="unify-filter" data-value="${id}" aria-pressed="${recordFilter===id}">${label}</button>`).join('')}</div>`;}
   function cardHTML(){
     const c=controller(card?.kind);
-    return `<section class="surface home-card" id="home-card" aria-labelledby="home-card-title"><div class="home-card-heading"><h2 id="home-card-title" tabindex="-1">${cardLabels[card.kind]}</h2><a class="text-link" href="#${routes[card.kind]}">完整${card.kind==='progress'?'事务':'页面'} ${icon('chevron')}</a></div><p class="home-card-status" id="home-card-status" role="status">${esc(card.status||'')}</p><div id="home-card-body">${card.kind==='progress'?filtersHTML()+`<div id="home-progress-records">${listHTML(recordFilter)}</div>`:c?.homeHTML?.()||'<p>正在读取…</p>'}</div><div id="home-card-detail"></div></section>`;
+    return `<section class="surface home-card" id="home-card" aria-labelledby="home-card-title"><div class="home-card-heading"><h2 id="home-card-title" tabindex="-1">${cardLabels[card.kind]}</h2><a class="text-link" href="#${routes[card.kind]}">完整${card.kind==='progress'?'事务':'页面'} ${icon('chevron')}</a></div><p class="home-card-status" id="home-card-status" role="status">${esc(card.status||'')}</p><div id="home-card-body"${card.detailOnly?' hidden':''}>${card.kind==='progress'?filtersHTML()+`<div id="home-progress-records">${listHTML(recordFilter)}</div>`:c?.homeHTML?.()||'<p>正在读取…</p>'}</div><div id="home-card-detail"></div></section>`;
   }
   function cardStatus(text){if(card)card.status=text;const node=root.getElementById('home-card-status');if(node)node.textContent=text;}
   function displayResult(html){
@@ -86,7 +86,7 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
     if(kind!=='progress'&&!c?.openHome){await openModule?.(kind,data);return;}
     const ticket=++cardVersion,owner=epoch;
     for(const other of Object.values(controllers))other?.leaveHome?.();
-    cardText=data.text??query;card={kind,status:kind==='progress'?'正在读取本人记录…':'正在读取并整理信息…'};
+    cardText=data.text??query;card={kind,detailOnly:!!data.id&&data.mode==='detail'&&['repair','material'].includes(kind),status:kind==='progress'?'正在读取本人记录…':'正在读取并整理信息…'};
     recordFilter=/预约/.test(cardText)?'booking':/报修|维修/.test(cardText)?'repair':/材料|证明|成绩单/.test(cardText)?'material':'all';
     const output=root.getElementById('intent-result');if(!output)return;
     displayResult(cardHTML());mounted=true;
@@ -131,5 +131,5 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
     else if(node.dataset.action==='unify-filter'){recordFilter=node.dataset.value;const host=root.getElementById('home-card-body');const tabs=host?.querySelector('.tabs');if(tabs)tabs.outerHTML=filtersHTML();updateSummary();root.querySelector(`[data-action="unify-filter"][data-value="${recordFilter}"]`)?.focus({preventScroll:true});}
   });
   root.defaultView?.addEventListener('focus',()=>{if(root.getElementById('unify-activity')||root.getElementById('unify-progress'))start();});
-  return {setIdentity,start,homeHTML,progressHTML,runQuery,openCard,leaveHome,cardActive:()=>!!card&&mounted,isBusy:()=>queryBusy};
+  return {setIdentity,start,homeHTML,progressHTML,runQuery,openCard,leaveHome,cardActive:()=>!!card&&mounted,detailOwner:()=>mounted?(card?.kind==='assignment'?'learning':card?.kind):null,isBusy:()=>queryBusy};
 }
