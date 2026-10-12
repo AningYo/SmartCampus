@@ -27,7 +27,7 @@ def assessment_plan(data, store, actor):
         messages.append('测验须本人明确开考并自行作答；不会生成答案或自动提交。')
     # A second independent business demand requires a choice, never a write.
     multiple = bool(re.search(r'(?:还要|另外|同时|并且|顺便).*(?:预约|报修|证明|作业)', text))
-    identifiers = re.findall(r'QS-[a-f0-9]{32}', text)
+    identifiers = re.findall(r'QZ-[a-f0-9]{32}', text)
     titles = [r for r in rows if r['title'] in text or r['course_name'].lower() in text.lower()]
     if identifiers:
         rows = [r for r in rows if r['id'] in identifiers]

@@ -11,8 +11,8 @@ class Queries:
     def list_for(self,actor):
         self.reads+=1
         return {'server_now':'2026-10-12T10:00:00Z','assessments':[
-            {'id':'QS-'+('a'*32),'title':'数据库小测','course_name':'Data Management Systems','open_at':'2026-10-12T00:00:00Z','close_at':'2026-10-13T13:00:00Z','attempt':None},
-            {'id':'QS-'+('b'*32),'title':'项目管理测验','course_name':'Project Management','open_at':'2026-10-15T00:00:00Z','close_at':'2026-10-15T13:00:00Z','attempt':{'id':'QA-owned'}}]}
+            {'id':'QZ-'+('a'*32),'title':'数据库小测','course_name':'Data Management Systems','open_at':'2026-10-12T00:00:00Z','close_at':'2026-10-13T13:00:00Z','attempt':None},
+            {'id':'QZ-'+('b'*32),'title':'项目管理测验','course_name':'Project Management','open_at':'2026-10-15T00:00:00Z','close_at':'2026-10-15T13:00:00Z','attempt':{'id':'QA-owned'}}]}
 def run(text):
     store=Queries();return assessment_plan(SimpleNamespace(text=text,request_version=7),store,{'role':'student','id':'mine'}),store
 def test_existing_home_queries_bypass_new_scope_without_reads():
@@ -30,3 +30,6 @@ def test_quiz_answer_generation_and_auto_submit_are_rejected():
         result,_=run(text);assert result['status']=='invalid_input';assert result['plans'][0]['candidates']==[]
 def test_result_query_only_returns_actual_owned_attempt_records():
     result,_=run('查看测验成绩');assert [q['title'] for q in result['plans'][0]['candidates']]==['项目管理测验']
+def test_actual_id_prefix_resolves_only_owned_records_and_unknown_id_stays_empty():
+    result,_=run('开始测验 QZ-'+('b'*32));assert result['plans'][0]['fields']['assessment_id']=='QZ-'+('b'*32)
+    result,_=run('查看测验 QZ-'+('f'*32));assert result['plans'][0]['candidates']==[];assert result['plans'][0]['fields']=={}
