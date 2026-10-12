@@ -11,7 +11,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from backend.booking import BEIJING, utc_text
-from backend.home_fields import contact_fields, time_fields
+from backend.home_fields import contact_fields, time_fields, clock_fields
 from backend.home_intent import HomeRequest, build_home_plan
 from backend.repair_ai import ProviderResult
 
@@ -98,6 +98,28 @@ def test_one_model_pass_direct_booking_and_literal_utc_slot():
     assert plan['status']=='ready' and plan['fields']['start_at']=='2026-10-12T07:00:00Z'
     assert plan['fields']['resource_id']=='discussion-1'
     assert all(s['source']=='recommendation' for s in plan['candidates'])
+
+
+@pytest.mark.parametrize('text,expected', [('上午十点',600),('下午三点',900),('晚上九点',1260),
+                                         ('下午十三点',780),('下午十四点',840),('晚上二十一点',1260),
+                                         ('下午五点到六点',1020)])
+def test_complete_chinese_hours_preserve_the_named_period(text, expected):
+    assert clock_fields(text) == (expected, False)
+
+
+@pytest.mark.parametrize('text', ['晚上三点','下午九点','晚上二十三点','上午十三点',
+                                 '下午三十三点','晚上二十三十三点','上午下午三点'])
+def test_contradictory_periods_do_not_become_ready_booking_slots(text):
+    assert clock_fields(text) == (None, True)
+    result,_ = run('明天'+text+'预约讨论室',raw('booking',{'resource_name':'讨论室','date_text':'明天','time_text':text}))
+    plan = result['plans'][0]
+    assert plan['status'] != 'ready'
+    assert not plan['fields'].get('start_at')
+    assert 'start_at' in plan['uncertain_fields']
+
+
+def test_contextual_hour_correction_cannot_leave_its_inherited_period():
+    assert clock_fields('改成九点', {'day_part':'afternoon'}) == (None, True)
 
 
 @pytest.mark.parametrize('text', ['后天下午三点预约讨论室','明天下午三点半预约讨论室','明天下午三点预约讨论室两个小时','10月20日下午三点预约讨论室'])

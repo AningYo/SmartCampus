@@ -330,6 +330,9 @@ test('module to home unknown booking preserves original key and rejects new pref
   let fail=true;const f=fixture((path,options)=>{if(path==='/api/bookings'&&options.body&&fail)throw failure(0);});
   await f.start();await f.select();await f.click('booking-confirm');assert.equal(f.ui.hasPending(),true);
   await f.ui.openHome({booking:{resource_id:'discussion-1',date:'2026-10-15'}});assert.match(f.dialog,/羽毛球场/);
+  assert.match(f.dialog,/重试原预约/);assert.doesNotMatch(f.dialog,/确认后将/);
+  assert.match(f.ui.homeHTML(),/核对原预约/);assert.match(f.ui.homeHTML(),/booking-selection" hidden/);
+  assert.doesNotMatch(f.ui.homeHTML(),/属于推荐/);
   fail=false;await f.click('booking-confirm');const writes=f.calls.filter(c=>c.body);assert.deepEqual(writes[0].body,writes[1].body);
   assert.equal(f.ui.hasPending(),false);assert.match(f.ui.homeHTML(),/预约成功/);
 });

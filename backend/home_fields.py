@@ -69,9 +69,20 @@ def day_part(text):
     return choices[0] if len(choices) == 1 else None
 
 
-def clock_fields(text, context=None):
+def chinese_hour(value):
+    if value in CN: return CN[value]
+    pieces = value.split('十')
+    if len(pieces) != 2: return None
+    tens, ones = pieces
+    if tens and (len(tens) != 1 or tens not in CN or not 1 <= CN[tens] <= 9): return None
+    if ones and (len(ones) != 1 or ones not in CN or not 1 <= CN[ones] <= 9): return None
+    return (CN[tens] if tens else 1) * 10 + (CN[ones] if ones else 0)
+
+
+def clock_fields(text, context=None, *, range_endpoint=False):
     """A bare 四点 is ambiguous without a previously explicit day-part or hour."""
-    clocks = list(re.finditer(r'(?<!\d)(\d{1,2}|十二|十一|十|[一二两三四五六七八九])(?:[:：](\d{2})|[点时](半|\d{1,2}分?)?)', text))
+    # Consume the whole numeral: 十三 must never fall through to its trailing 三.
+    clocks = list(re.finditer(r'(?<![\d零一二两三四五六七八九十])([\d]{1,2}|[零一二两三四五六七八九十]+)(?:[:：](\d{2})|[点时](半|\d{1,2}分?)?)', text))
     if not clocks:
         return None, False
     if len(clocks) > 1:
@@ -79,16 +90,18 @@ def clock_fields(text, context=None):
         if len(clocks) == 2 and re.search(r'到|至|[-–—]', text[clocks[0].end():clocks[1].start()]):
             # Range checked below using the actual common part, not guessed hours.
             values = []
-            for clock in clocks:
-                value, bad = clock_fields(({'morning':'上午','afternoon':'下午','evening':'晚上'}.get(day_part(text), '') + clock[0]), context)
+            for index, clock in enumerate(clocks):
+                value, bad = clock_fields(({'morning':'上午','afternoon':'下午','evening':'晚上'}.get(day_part(text), '') + clock[0]), context, range_endpoint=index == 1)
                 if bad or value is None: return None, True
                 values.append(value)
             return (values[0], False) if values[1] - values[0] == 60 else (None, True)
         return None, True
     match = clocks[0]
-    hour = int(match[1]) if match[1].isdigit() else CN[match[1]]
+    hour = int(match[1]) if match[1].isdigit() else chinese_hour(match[1])
+    if hour is None: return None, True
     minute = int(match[2]) if match[2] else 30 if match[3] == '半' else int((match[3] or '0').rstrip('分'))
     part = day_part(text)
+    if part is None and re.search(r'上午|早上|下午|午后|晚上|晚间|今晚', text): return None, True
     if part is None and context:
         part = context.get('day_part') if context.get('day_part') in PARTS else None
         if not part and context.get('start_at'):
@@ -101,8 +114,13 @@ def clock_fields(text, context=None):
     if 1 <= hour < 12:
         if part in ('afternoon', 'evening'): hour += 12
         elif part != 'morning': return None, True
-    if part == 'evening' and hour == 12: return None, True
-    return (hour * 60 + minute, False) if hour <= 23 and minute <= 59 else (None, True)
+    if hour > 23 or minute > 59: return None, True
+    value = hour * 60 + minute
+    if part:
+        lower, upper = PARTS[part]
+        if not lower * 60 <= value < upper * 60 and not (range_endpoint and value == upper * 60):
+            return None, True
+    return value, False
 
 
 def time_fields(text, today, context=None):
@@ -115,7 +133,8 @@ def time_fields(text, today, context=None):
     if part: fields['day_part'] = part
     if minute is not None: fields['minute_of_day'] = minute
     uncertain = (['date'] if bad_date else []) + (['start_at'] if bad_time else [])
-    messages = ['仅支持60分钟固定时段，不能自动拆分。'] if invalid_duration else []
+    messages = ['时间与日段不一致或有歧义，请明确整点时间。'] if bad_time else []
+    if invalid_duration: messages.append('仅支持60分钟固定时段，不能自动拆分。')
     if invalid_duration: uncertain.append('start_at')
     if minute is not None and (minute % 60 or not 8 * 60 <= minute <= 21 * 60):
         uncertain.append('start_at'); messages.append('请选择08:00–22:00之间整点开始的60分钟时段。')

@@ -43,10 +43,12 @@ test('close during recognition retains original text, unlocks input, and discard
 });
 test('close hides unknown submission but keeps recovery ownership and prevents a new business write',async()=>{
   const f=fixture();await f.ui.openCard('assignment');f.hold();await f.click('unify-close');
-  await f.ui.start();assert.equal(f.output.innerHTML,'');
-  await f.ui.openCard('booking');assert.equal(f.output.innerHTML,'');assert.match(f.notices.join(''),/原提交/);
-  await f.ui.openCard('learning');assert.equal(f.opens.at(-1).mode,'assignment');assert.equal(f.ui.cardActive(),true);
+  await f.ui.start();assert.doesNotMatch(f.output.innerHTML,/id="home-card"/);assert.match(f.output.innerHTML,/unify-recover/);
+  await f.ui.openCard('booking');assert.doesNotMatch(f.output.innerHTML,/id="home-card"/);assert.match(f.notices.join(''),/原提交/);
+  await f.click('unify-recover');assert.equal(f.opens.at(-1).mode,'assignment');assert.equal(f.ui.cardActive(),true);
   assert.ok(f.calls.every(path=>path.endsWith('summary')));
+  await f.click('unify-close');f.ui.setIdentity({...account,account_id:'b'});
+  await f.click('unify-recover');assert.doesNotMatch(f.ui.homeHTML(),/unify-recover/);assert.equal(f.ui.cardActive(),false);
 });
 test('failure, multiple/unsupported choices and controller-free results can all close',async()=>{
   for(const intents of [[],['repair','booking']]){

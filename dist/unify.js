@@ -94,7 +94,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     return (readError?`<p class="info-note" role="status">${esc(readError)} <button class="text-link" data-action="unify-refresh">重试</button></p>`:'')+(active.length?activityRows(active.slice(0,2)):emptyState('inbox','暂无办理中的事务','有需要时，一句话开始。'));
   }
   function resultHTML(){
-    if(cardClosed)return '';
+    if(cardClosed)return controller(card?.kind)?.hasPending?.()?`<p class="info-note" role="status">原提交快照已保留，请先核对结果。<button type="button" class="text-link" data-action="unify-recover">继续核对原提交</button></p>`:'';
     if(card)return cardHTML();
     if(!result)return '';
     if(result.loading)return `<section class="surface home-card" id="home-card" aria-labelledby="home-card-title">${cardHeading('这次需要办理什么？')}<p class="home-card-status" id="home-card-status" role="status">正在识别需求…</p><div id="home-card-body" aria-busy="true"><p>原文已保留，正在整理…</p></div><div id="home-card-detail"></div></section>`;
@@ -128,7 +128,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
   function closeCard(){
     // Presentation cancellation must never reset drafts or immutable write keys.
     leaveHome();cardClosed=true;result=null;
-    const output=root.getElementById('intent-result');if(output)output.innerHTML='';
+    const output=root.getElementById('intent-result');if(output)output.innerHTML=resultHTML();
     const button=root.querySelector('#intent-form button[type="submit"]');if(button)button.disabled=false;
     root.getElementById('intent-input')?.focus({preventScroll:true});
   }
@@ -167,7 +167,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     const ticket=++readVersion,owner=epoch;loading=true;updateSummary();
     try {const data=await request('/api/unify/summary');if(owner!==epoch||ticket!==readVersion)return;summary=data;readError='';}
     catch(e){if(owner!==epoch||ticket!==readVersion)return;if(e.status===401){onUnauthorized();return;}readError=summary?'更新失败，显示上次读取的信息，可能不是最新。':'暂时无法读取，请恢复连接后重试。';}
-    finally{if(owner===epoch&&ticket===readVersion){loading=false;const c=controller(card?.kind);if(!queryBusy&&!pending()&&c?.hasDraft&&!c.hasDraft())cardStatus('');updateSummary();}}
+    finally{if(owner===epoch&&ticket===readVersion){loading=false;const c=controller(card?.kind);if(!queryBusy&&!pending()&&c?.hasDraft&&!c.hasDraft())cardStatus('');if(cardClosed){const output=root.getElementById('intent-result');if(output&&!output.contains?.(root.activeElement))output.innerHTML=resultHTML();}updateSummary();}}
   }
   async function runQuery(text){
     if(identity?.role!=='student'||queryBusy)return;
@@ -213,6 +213,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     if(node.dataset.action==='unify-refresh')await start();
     else if(node.dataset.action==='unify-guidance-refresh')await refreshGuidance();
     else if(node.dataset.action==='unify-close')closeCard();
+    else if(node.dataset.action==='unify-recover'&&cardClosed&&controller(card?.kind)?.hasPending?.())await openCard(card.kind,{text:''});
     else if(node.dataset.action==='unify-keep'){proposed=null;cardStatus('当前草稿已保留。');}
     else if(node.dataset.action==='unify-replace'&&proposed&&!pending()){const next=proposed;proposed=null;controller(card?.kind)?.resetForNew?.();card=null;result=next.data;if(next.data.plans?.length>1)displayResult(resultHTML());else await acceptPlan(next.data.plans?.[0],next.data,next.text,next.editVersion);}
     else if(node.dataset.action==='unify-plan'){const plan=result?.plans?.[Number(node.dataset.index)];if(plan&&!pending())await acceptPlan(plan,{...result,intents:[plan.intent]},query);}
