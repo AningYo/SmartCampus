@@ -245,13 +245,64 @@ def test_demo_seed_only_explicit_local_no_clock_renewal_or_overwrite(domain):
     assert quiz.admin_list(ADMIN)["assessments"] == []
     quiz.initialize_demo(settings)
     seed = quiz.admin_get("QZ-DEMO-DATA-01", ADMIN)
+    seeded_ids = {item["id"] for item in quiz.admin_list(ADMIN)["assessments"]}
     assert seed["close_at"].startswith("2026-10-22T14:00")
     closed = quiz.publication(seed["id"], VersionRequest(expected_version=seed["edit_version"]), ADMIN, close=True)
     clock[0] += timedelta(days=30)
     quiz.initialize_demo(settings)
     after = quiz.admin_get(seed["id"], ADMIN)
     assert after == {**closed, "server_now": utc_text(clock[0])}
-    assert len(quiz.admin_list(ADMIN)["assessments"]) == 2
+    assert {item["id"] for item in quiz.admin_list(ADMIN)["assessments"]} == seeded_ids
+
+
+def test_fixed_course_exercises_cover_real_links_and_wait_for_unbound_course(domain):
+    quiz, _ = domain
+    settings = AuthSettings(environment="local", bootstrap_development_accounts=True,
+                            accounts=[dict(username="admin", display_name="管理", role="staff", password="synthetic-test-only")])
+    quiz.initialize_demo(settings)
+    rows = [item for item in quiz.admin_list(ADMIN)["assessments"] if item["id"].startswith("QZ-COURSE-DEMO-")]
+    with quiz.store.connection() as db:
+        linked = {row[0] for row in db.execute("""SELECT DISTINCT l.course_id FROM academic_links l
+            JOIN academic_courses c ON c.id=l.course_id JOIN academic_classes cl ON cl.id=l.class_id
+            WHERE l.active=1 AND c.active=1 AND cl.active=1""")}
+    assert {row["course_id"] for row in rows} == linked
+    assert all(sum(row["course_id"] == course for row in rows) == 2 for course in linked)
+    assert all(row["question_counts"] == {"single": 1, "multiple": 1, "short": 0} for row in rows)
+    assert all(row["close_at"] == "2027-01-10T15:59:59.000000Z" for row in rows)
+    assert "CSIT999" not in linked
+    original = {row["id"] for row in rows}
+    # A real optional-course choice changes in this isolated test database only.
+    with quiz.store.connection() as db:
+        db.execute("UPDATE academic_links SET active=0 WHERE class_id='DEMO-2025-CS-1' AND course_id='CSIT998'")
+        db.execute("UPDATE academic_links SET active=1,version=version+1 WHERE class_id='DEMO-2025-CS-1' AND course_id='CSIT999'")
+    quiz.initialize_demo(settings)
+    after = [item for item in quiz.admin_list(ADMIN)["assessments"] if item["id"].startswith("QZ-COURSE-DEMO-")]
+    added = [item for item in after if item["id"] not in original]
+    assert len(added) == 2 and {item["course_id"] for item in added} == {"CSIT999"}
+    assert all(item["class_ids"] == ["DEMO-2025-CS-1"] for item in added)
+
+
+def test_fixed_course_seed_replay_preserves_closed_publication_and_saved_attempt(domain):
+    quiz, clock = domain
+    settings = AuthSettings(environment="local", bootstrap_development_accounts=True,
+                            accounts=[dict(username="admin", display_name="管理", role="staff", password="synthetic-test-only")])
+    quiz.initialize_demo(settings)
+    rows = quiz.admin_list(ADMIN)["assessments"]
+    selected = next(item for item in rows if item["id"].startswith("QZ-COURSE-DEMO-") and item["course_id"] == "CSIT881")
+    detail = quiz.admin_get(selected["id"], ADMIN)
+    question = next(item for item in detail["questions"] if item["type"] == "single")
+    attempt = quiz.start(selected["id"], RequestKey(request_id="course-demo-start"), ONE)[0]
+    saved = quiz.save(attempt["id"], DraftSave(expected_version=1, answers={question["id"]: "a"}), ONE)
+    closed = quiz.publication(selected["id"], VersionRequest(expected_version=selected["edit_version"]), ADMIN, close=True)
+    clock[0] += timedelta(days=2)
+    restarted = AssessmentStore(quiz.store, settings=settings, clock=lambda: clock[0])
+    restored = restarted.get_attempt(attempt["id"], ONE)
+    assert restored["answers"] == saved["answers"]
+    assert restored["effective_deadline"] == saved["effective_deadline"]
+    assert restored["saved_at"] == saved["saved_at"]
+    assert restored["status"] == "expired"
+    assert restarted.admin_get(selected["id"], ADMIN)["status"] == closed["status"] == "closed"
+    assert {item["id"] for item in restarted.admin_list(ADMIN)["assessments"]} == {item["id"] for item in rows}
 
 
 @pytest.mark.parametrize("changes", [dict(close_at="2026-10-12"), dict(close_at=utc_text(NOW-timedelta(days=1))), dict(duration_minutes=0), dict(class_ids=[]), dict(questions=[])])

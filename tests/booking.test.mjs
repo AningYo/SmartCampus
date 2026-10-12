@@ -103,7 +103,10 @@ test('record refresh preserves known rows during loading and failure, then repla
   rejectRead(failure(503));await refresh;
   assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
   assert.doesNotMatch(f.ui.pageHTML(),/正在刷新预约记录|还没有预约/);
-  assert.match(f.ui.pageHTML(),/data-action="booking-refresh"[^>]*>刷新预约/,'explicit retry stays available');
+  const refreshControl=f.ui.pageHTML().match(/<button[^>]*data-action="booking-refresh"[^>]*>/)?.[0];
+  assert.ok(refreshControl,'explicit refresh stays available');
+  assert.match(refreshControl,/aria-label="刷新预约"/,'icon refresh keeps its accessible purpose');
+  assert.doesNotMatch(refreshControl,/\bdisabled\b/,'failed reads can be explicitly retried');
   mode='recovered';await f.click('booking-refresh');
   assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/已取消/);
   assert.doesNotMatch(f.ui.pageHTML(),/显示的记录可能不是最新|正在刷新预约记录/);
