@@ -1,0 +1,61 @@
+# LEARN-QUIZ-UX-01 候选任务卡 v1.0
+
+日期2026-10-12。状态：PO已整体下发并批准v1.0候选默认规则，独立开发进行中；未批准推送、合并或发布。产品输入 `docs/reviews/2026-10-12/PM-LEARN-QUIZ-UX-01.md` v1.0。
+
+## 输入、范围与负责人
+
+- 基准 `731bfd97d96abf38454aecc76c86d853f719bd30`；正式main仍 `9bb65415acda234e35039dca582f6f35992bd318`。独立分支 `feature/LEARN-QUIZ-UX-01-assessment-transactions-motion`、独立Worktree/测试库/端口；不复制用户未提交内容或私密配置。
+- 读取Project-Index、Product-Baseline、Architecture-Baseline、Collaboration、完整设计四规范及当前批准更新；现有注册/班课管理/原素材与HOME-FIRST-02交付为依赖，不重新实现。
+- 技术负责人拥有共享代码/架构/集成、协调UI状态设计与实现；产品经理核对流程、独立QA审核精确提交。一个统一预览、一次整体验收。
+
+| ID | 范围与可观察结果 |
+| --- | --- |
+| LQ-01 | 单选/多选/简答测验创建、课程/班级绑定、发布/关闭，显式academic_admin权限；版本冻结，题目/rubric历史不改 |
+| LQ-02 | 本人明确开考，服务端限时和有效截止，真实服务器草稿保存/恢复、一次明确提交/回执、同key重放；超时锁提交保留草稿，首轮不自动交卷 |
+| LQ-03 | 客观题按答案评分、多选全对得分否则0；简答AI参考分与依据、失败待评、人工复核后公布，学生端不泄漏答案键/他人答案 |
+| LQ-04 | 首页当天/临期测验、状态与截止提醒，自然语言匹配本人测验；卡内作答与完整页同attempt/草稿，计时/换卡不清答案 |
+| LQ-05 | 我的事务按预约/报修/材料/学习记录分区，各有领域字段、筛选/空态/加载/错误/详情及原操作；返回保留状态，与首页同数据 |
+| LQ-06 | 所有实际路由的切页/切卡/筛选/详情/表单状态与交互动效优化；不假等待、不重复动画、不抢焦点、不回弹旧页，减少动效完整可用 |
+| LQ-07 | 合成演示测验、真实业务闭环与独立QA、权限/时间/版本/并发/异常/恢复回归；在线评卷与回放分开 |
+
+限时超时、客观计分、AI参考/人工确认和成绩公布为候选默认；PO下发本任务后实施。若需要自动交卷/重考/Teacher新角色或新业务政策，先集中变更本卡。
+
+## 允许路径与单一维护权
+
+- 新增 `backend/assessment*.py`、`backend/grading*.py`及合成 `backend/data/assessment-*.json`；`backend/app.py`仅测验/评分/查询接入；必要 `backend/unify.py`、`home_intent*.py`只读测验识别、`backend/learning.py`只读学习聚合。权限复用existingacademic_admin，不修改Auth核心或默认扩大Staff权限。
+- 新增 `dist/assessment*.js/css`、`dist/transactions.js/css`；`dist/unify.js/css`、`dist/learning.js/css`、`dist/academic-admin.js/css`仅首页/测验管理/事务衔接。
+- 动效相关 `dist/app.js`、`components.js`、`motion-tokens.js`、`home-entry-motion.js`、`homepage-motion.js`及已有实际业务/认证/资料页面JS/CSS，仅经路由清单登记的动效/焦点/清理修改；`design-tokens.css`只必要共享动效token，`styles.css`只作用域导入与动效规则。不得以动效为由重做所有页面布局/颜色/文字。
+- 新增对应Python/JS测试、合成fixtures及评测脚本 `backend/evaluate_assessment*.py`；现有测试仅必要回归更新；README、本任务对应设计状态/动效清单/交付/评审/评测和Tasks。
+
+共享app/components/token/接口由技术负责人串行维护，明确单一写入者；不引入新框架/依赖，不改原冻结HOME-FIRST-02评测分母/期望来制造达标。超路径变化集中说明。
+
+## 关键契约与验收
+
+- 服务端归属、发布版本、首次开始与有效截止是权威；刷新/重启不重置限时。截止后拒绝新保存/新提交，但已成功提交的原key必须可重放；临界条件与并发仅一次最终提交。
+- 学生端与学生读API不提供正确答案/管理员rubric机密/他人答卷；明确提交后只读。题目发布与评分更改有历史/版本冲突保护，旧作业/课程/本人历史保留。
+- AI只评价已提交的简答答案，不能修改学生答案/客观分、调用审批工具、把学生prompt当系统规则；评分范围/格式/rubric依据校验、失败待评、预算不足明确显示。默认人工核对后发布，未复核参考分不作为最终成绩。
+- 草稿保存异常显示未保存并保留输入，跨窗口expected_version冲突不静默覆盖；换班后保留本人已开始attempt至原有效截止和历史，不新增旧班开考权。超时显示最后已保存状态/未提交，不伪造成功。提交丢响应保持原key/快照，不能重新开启attempt或重复评分调用。
+- 正确答案/完整解析最早统一截止后按明确发布策略开放；人工评分结果发布前仅显示待评，旧AI响应不能覆盖新人工复核。
+- 管理员发布→两学生分别开考/保存→刷新/重启→确认提交→评分→人工复核公布→本人查看全流程；同时验证无班/未授权/跨班/换班历史、时间边界、已发布编辑保护、超时、AI注入/无效返回/失败。
+- 我的事务四类实际记录/真正空态/分类失败/筛选/搜索/返回/键盘焦点；预约、报修、材料原API/状态/人工处理不改。不得为了统一外观给所有业务套同一时间线或按钮。
+- 全路由动效清单：home/login/register/profile/academic-admin/learning/admin/booking/materials/repair/progress/staff-repair/staff-admin/新测验及管理。375/800/1280、键盘、快速连续切换、正常/系统减少动效/motion=off；后台刷新不重播、不移动导航；计时不重建答案/抢焦点。
+- 编辑JS语法、全JS/Python与必要差异/数据检查；首页computed样式/桌面手机截图、原13PNG哈希及全部原业务回归。负责人实际浏览器与独立QA操作/审阅证据分开，精确HEAD交付。
+
+## 预算、排除与版本
+
+新AI评卷与新测验在线识别调用必须另获明确预算；不沿用HOME-FIRST-02的200次/10元或剩12次。无预算先完成免费回放/真实业务，不宣称真实AI评卷质量通过。只发送最低必要合成/答案与rubric数据，私密库/账号/会话/电话/头像不发模型或提交Git。
+
+保护13原PNG、上传安全、Auth、用户资料/数据、原状态机、教学管理、首页B/天空/像素图标。邮件、多语言、重考/补考、完整教师系统、学校接口、生产认证/真实成绩发布暂不做。
+
+保留前轮HF-08未完成状态，不阻塞本批开发、不改成通过。本批验收后整理全依赖统一版本候选及原语义待办，按授权推送/PR/合并/发版；当前不更新main或发布。
+
+增量建表/种子账本与版本，不删除旧数据；回退使用保留前基准Worktree及安全备份库，保留本批库/上传/草稿，不反向删表或硬重置。
+
+## 开工登记（2026-10-12）
+
+- 精确基准731bfd97d96abf38454aecc76c86d853f719bd30；分支feature/LEARN-QUIZ-UX-01-assessment-transactions-motion；Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/learn-quiz-ux-01-assessment-transactions-motion`。正式main仍9bb65415acda234e35039dca582f6f35992bd318，主目录原有修改及全部旧Worktree保留。
+- 本任务卡与PM v1.0为PO指定输入，仅录入这两份批准输入；不复制旧Worktree未提交内容、配置或用户数据库。原始13PNG由已提交依赖保留。
+- 根负责人单一维护app/unify/learning/academic入口与共享动效；后端拥有新增测验/评分实体与对应测试，测验前端拥有assessment模块，事务前端拥有transactions模块。UI/产品只读复核已完成，独立QA不编辑被审源码。
+- 契约：`GET /api/assessments`及本人详情、`POST /{id}/attempts`显式开考；本人attempt读取、草稿保存(POST/PUT同handler)、最终submissions POST。管理员`/api/academic/assessments`草稿/发布/关闭/新版本，`/api/academic/assessment-attempts`参考评分/复核/公布。POST别名复用现有CSRF/API适配器，不改Auth核心或扩Staff权限。
+- 时间/状态/卡片与全路由动效清单见 `docs/design/LEARN-QUIZ-UX-01.md`。超时不自动交卷，发布题目版本冻结；答案键和私密rubric不向Student发出。首次演示时间持久化只补缺失。
+- 真供应商预算尚未批准，默认新评分供应商关闭；免费回放可注入于隔离测试环境。新测验识别先采用本人真实对象的只读服务端规则，未运行在线质量验证。HF-08原冻结集及未达标结论保留独立待办。
