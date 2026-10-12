@@ -20,7 +20,7 @@
 .transactions-shell .transaction-list > article:first-child {border-top:0}
 .transactions-shell .transaction-read-error,.transactions-shell .transaction-deferred {padding:12px;background:var(--amber-soft);border-radius:var(--ds-radius-control);font-size:12px;color:var(--amber)}
 .transactions-shell .transaction-read-status {font-size:12px;min-height:20px}
-.transactions-shell .transaction-booking {display:grid;grid-template-columns:136px minmax(0,1fr) auto;align-items:center;gap:24px}
+.transactions-shell article.transaction-booking {display:grid;grid-template-columns:136px minmax(0,1fr) auto;align-items:center;gap:24px}
 .transactions-shell .transaction-booking-date {display:grid;gap:4px;color:var(--ds-text-secondary);font-size:12px}
 .transactions-shell .transaction-booking-date strong {font-size:24px;color:var(--ds-text);font-weight:550}
 .transactions-shell .transaction-booking-date small {font-size:12px}
@@ -44,7 +44,7 @@
 .transactions-home .transaction-section-head {margin-bottom:8px}
 .transactions-home .transaction-categories {gap:6px;margin-bottom:12px}
 .transactions-home .transaction-categories button {font-size:12px;padding:8px 12px}
-.transactions-home .transaction-booking {grid-template-columns:100px minmax(0,1fr) auto;gap:16px}
+.transactions-home article.transaction-booking {grid-template-columns:100px minmax(0,1fr) auto;gap:16px}
 .transactions-home .transaction-assignment,.transactions-home .transaction-assessment {grid-template-columns:minmax(0,1fr) auto}
 .transactions-home .transaction-learning-type {grid-column:1/-1}
 @media(max-width:800px){
@@ -56,7 +56,7 @@
  .transactions-shell .transaction-categories {gap:6px}
  .transactions-shell .transaction-categories button {padding:8px 10px;font-size:12px}
  .transactions-shell .transaction-controls {grid-template-columns:minmax(0,1fr);gap:12px}
- .transactions-shell .transaction-booking {grid-template-columns:90px minmax(0,1fr);gap:12px}
+ .transactions-shell article.transaction-booking {grid-template-columns:90px minmax(0,1fr);gap:12px}
  .transactions-shell .transaction-booking-actions {grid-column:2;justify-self:start}
  .transactions-shell .transaction-booking-date strong {font-size:22px}
  .transactions-shell .transaction-assignment,.transactions-shell .transaction-assessment {grid-template-columns:minmax(0,1fr)}
