@@ -19,10 +19,11 @@ body[data-page="home"]::after{content:none}
 @media(max-width:540px){body:not([data-page="home"])::after{mask-size:64px 48px,64px 48px;mask-position:4px 480px,right 4px top 160px;opacity:.09}}
 
 /* PO quick visual revision: homepage B construction, palette and large blocks. */
-body:is([data-page="learning"],[data-page="admin"],[data-page="progress"]){background-color:var(--ds-background)}
+body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"]){background-color:var(--ds-background)}
 body[data-page="learning"]{--route-bit-sky:url("./bit-learning.svg")}
 body[data-page="admin"]{--route-bit-sky:url("./bit-services.svg")}
 body[data-page="progress"]{--route-bit-sky:url("./bit-transactions.svg")}
-body:is([data-page="learning"],[data-page="admin"],[data-page="progress"])::before{background:linear-gradient(180deg,#edf5ef80,transparent 456px),radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff)}
-body:is([data-page="learning"],[data-page="admin"],[data-page="progress"])::after{position:absolute;inset:0 0 auto;height:480px;mask-image:none;background:var(--route-bit-sky) center top/1600px 420px repeat-x;opacity:var(--ds-sky-b-opacity);pointer-events:none}
-@media(max-width:540px){body:is([data-page="learning"],[data-page="admin"],[data-page="progress"])::before{background:linear-gradient(180deg,#edf5ef80,transparent 418px),radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff)}body:is([data-page="learning"],[data-page="admin"],[data-page="progress"])::after{height:440px}}
+body[data-page="profile"]{--route-bit-sky:url("./bit-profile.svg")}
+body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::before{background:linear-gradient(180deg,#edf5ef80,transparent 456px),radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff)}
+body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::after{position:absolute;inset:0 0 auto;height:480px;mask-image:none;background:var(--route-bit-sky) center top/1600px 420px repeat-x;opacity:var(--ds-sky-b-opacity);pointer-events:none}
+@media(max-width:540px){body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::before{background:linear-gradient(180deg,#edf5ef80,transparent 418px),radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff)}body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::after{height:440px}}

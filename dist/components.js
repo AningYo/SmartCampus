@@ -31,7 +31,9 @@ export const icon = name => name === 'spark'
   ? '<svg class="icon pixel-spark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 2h2v3h2v2h3v2h-3v2H8v3H6v-3H4V9H1V7h3V5h2Z"/><path d="M13 1h1v1h1v1h-1v1h-1V3h-1V2h1Z" opacity=".65"/><rect x="12" y="12" width="1" height="1" opacity=".35"/></svg>'
   : '<svg class="icon pixel-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path fill-rule="evenodd" d="' + (compactPaths[name] || compactPaths.info) + '"/></svg>';
 export const ai = label => '<span class="ai-badge">' + icon('spark') + 'AI' + (label ? ' · ' + label : '') + '</span>';
-export const button = (label, action, classes = 'secondary', attrs = '') => '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
+export const refreshButton = (label, action, attrs = '') => '<button type="button" class="quiet-refresh" data-action="' + action + '" aria-label="' + escapeHTML(label) + '" title="' + escapeHTML(label) + '" ' + attrs + '>' + icon('refresh-small') + '</button>';
+const readRefreshActions = new Set(['booking-refresh','adm-refresh','adm-detail-refresh']);
+export const button = (label, action, classes = 'secondary', attrs = '') => readRefreshActions.has(action) ? refreshButton(label,action,attrs) : '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
 export const statusBadge = (status, states) => '<span class="badge ' + ({ pending:'amber', working:'blue', done:'green', review:'blue', approved:'green', returned:'amber' }[status] || '') + '">' + (['done','approved'].includes(status) ? icon('check') : '') + states[status] + '</span>';
 
 export const aiIdentity = () => '<span class="intent-signature" aria-hidden="true"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M10 4h3v4h3v3h4v3h-4v3h-3v4h-3v-4H7v-3H3v-3h4V8h3Z" fill="currentColor"/><path class="signature-grain" d="M19 3h2v2h-2Zm2 4h1v1h-1ZM3 19h2v2H3Z" fill="currentColor" opacity=".25"/></svg></span><div class="intent-name"><strong>校园助手 <span>AI</span></strong></div>';

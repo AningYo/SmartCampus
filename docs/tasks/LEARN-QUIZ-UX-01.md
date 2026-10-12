@@ -6,6 +6,10 @@
 
 随后PO快速视觉授权LQ-17：事务attention玻璃拟态、标题/可访问名称改“待处理事务”；羽毛球/讨论室/课表三幅装饰改同色盘像素SVG；首页材料未选择态改三选项引导卡、不留空白双线；学习可点击列表圆角与hover过渡；删除首页“本人真实数据”显示文案。允许transactions.js/css、service-illustrations.js、learning-illustration.js、learning.js/css、administration.js、unify.css及对应本任务文档。共享文件由root维护，设计师快速只读建议；原data-action/service、控制器、草稿/key/API/数据及13PNG不改。按PO要求不跑测试/QA，供实机查看，不继承26dc8a5的通过结论。
 
+PO快速补充LQ-18：从92c26b5639a426f1d1f3b664ccb720c58d1b46b2沿当前Worktree补个人资料同主题大颗粒背景（page-scenery.css/bit-profile.svg）；系统真实课程每门补两份固定合成答题作业（单选/多选，复用assessment状态机及课堂测验入口）。允许backend/assessment.py及backend/data/assessment-course-demo-v1.json：仅local+开发初始化+已有academic_admin时，只对真实活动课程/关联班级补缺失，稳定ID、固定学期时间、不滚动续期；不覆盖管理员编辑/关闭或已有答卷、不改变旧文本作业或一次提交、不新增表/权限/AI费用。原20门默认课程提供课程相关基础题，新增自定义课程使用明确通用流程演示题。无班账号不伪造课程。按PO要求不跑测试/QA；同库重启预览使增量种子生效，原数据/配置/上传保留，待实机查看。
+
+同轮追加LQ-19：首页事务分类和上分隔线留20px间距；系统读取刷新统一30px低强调像素图标/16pxglyph，原名称作aria-label/title、44px扩展点击区，写入重试及保存/核对提交仍保留文字。允许components.js/styles.css及transactions/unify/profile/academic-admin/assessment-admin/registration.js仅刷新按钮模板，无请求/禁用/归属/冲突逻辑修改。按PO快速要求不测试/QA。
+
 ## 输入、范围与负责人
 
 - 基准 `731bfd97d96abf38454aecc76c86d853f719bd30`；正式main仍 `9bb65415acda234e35039dca582f6f35992bd318`。独立分支 `feature/LEARN-QUIZ-UX-01-assessment-transactions-motion`、独立Worktree/测试库/端口；不复制用户未提交内容或私密配置。

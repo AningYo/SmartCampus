@@ -1,0 +1,637 @@
+{
+  "id": "assessment-course-demo-v1",
+  "created_at": "2026-10-12T00:00:00.000000Z",
+  "origin": "Fixed synthetic course-bound exercises for local demonstrations, not original timetable assignments or official grades",
+  "open_at": "2026-09-07T00:00:00Z",
+  "close_at": "2027-01-10T15:59:59Z",
+  "description": "固定合成演示答题作业，非学校原始作业或正式成绩。单选、多选；多选全对得分，否则0分。答题需明确开始、保存及一次最终提交；结果仍按原人工复核公布流程。截止固定为2027年1月10日，重启不会延长或清空答卷。",
+  "subjects": {
+    "CSCI944": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "自主系统中的“感知”主要负责什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "从传感器数据中获取环境信息"
+        },
+        {
+          "id": "b",
+          "text": "直接替代所有路径规划"
+        },
+        {
+          "id": "c",
+          "text": "只负责显示页面颜色"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT884": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "HTML 在网页中主要描述什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "内容与结构"
+        },
+        {
+          "id": "b",
+          "text": "数据库事务锁"
+        },
+        {
+          "id": "c",
+          "text": "网络路由表"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSCI946": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "数据清洗通常用于什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "处理缺失、重复和不一致数据"
+        },
+        {
+          "id": "b",
+          "text": "保证任何模型都百分之百准确"
+        },
+        {
+          "id": "c",
+          "text": "删除所有原始数据且不留记录"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT985": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "在网络设计中引入冗余通常是为了什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "降低单点故障的影响"
+        },
+        {
+          "id": "b",
+          "text": "让所有连接永久断开"
+        },
+        {
+          "id": "c",
+          "text": "取消所有网络监控"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT998": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "项目增加新的交付内容前，优先应做什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "核对需求、范围和影响"
+        },
+        {
+          "id": "b",
+          "text": "直接承诺所有功能"
+        },
+        {
+          "id": "c",
+          "text": "删除已有验收要求"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT999": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "项目验收标准应具有什么特点？",
+      "options": [
+        {
+          "id": "a",
+          "text": "可以观察和核对"
+        },
+        {
+          "id": "b",
+          "text": "只使用模糊的感受"
+        },
+        {
+          "id": "c",
+          "text": "无需对应项目目标"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT881": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "栈通常遵循哪一种访问顺序？",
+      "options": [
+        {
+          "id": "a",
+          "text": "后进先出"
+        },
+        {
+          "id": "b",
+          "text": "先进先出"
+        },
+        {
+          "id": "c",
+          "text": "随机访问"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT882": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "关系表中的主键主要用于什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "唯一标识一行记录"
+        },
+        {
+          "id": "b",
+          "text": "自动规定所有行的显示顺序"
+        },
+        {
+          "id": "c",
+          "text": "代替所有字段"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "CSIT883": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "需求分析应优先澄清什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "用户目标、业务规则和边界"
+        },
+        {
+          "id": "b",
+          "text": "只决定按钮颜色"
+        },
+        {
+          "id": "c",
+          "text": "省略用户流程直接编写所有代码"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ENGG982": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "准备工作沟通内容时，应首先明确什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "沟通对象、目的和必要信息"
+        },
+        {
+          "id": "b",
+          "text": "使用尽可能多的术语"
+        },
+        {
+          "id": "c",
+          "text": "不说明结论与行动"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ECTE962": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "通信系统建模的主要目的是什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "在明确假设下分析系统行为"
+        },
+        {
+          "id": "b",
+          "text": "保证模型永远等同现实"
+        },
+        {
+          "id": "c",
+          "text": "忽略模型的适用范围"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ECTE992": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "网络分层设计通常有助于什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "划分职责并明确层间接口"
+        },
+        {
+          "id": "b",
+          "text": "取消全部协议约定"
+        },
+        {
+          "id": "c",
+          "text": "保证不存在任何故障"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ECTE908": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "数字图像中的像素通常表示什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "特定位置的颜色或灰度信息"
+        },
+        {
+          "id": "b",
+          "text": "整台设备的所有控制策略"
+        },
+        {
+          "id": "c",
+          "text": "整幅图像的全部语义"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ECTE940": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "高级项目出现范围变更时，合理的做法是什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "记录影响并核对后续安排"
+        },
+        {
+          "id": "b",
+          "text": "不记录变更继续扩大工作"
+        },
+        {
+          "id": "c",
+          "text": "删除原始项目记录"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ECTE955": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "比较实验结果时，控制其他条件有助于什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "更清楚地分析目标因素的影响"
+        },
+        {
+          "id": "b",
+          "text": "消除记录实验过程的需要"
+        },
+        {
+          "id": "c",
+          "text": "让每次实验都不需要方法说明"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ENGG951": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "在给定活动及其依赖关系的计划中，关键路径表示什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "决定项目最短完工时间的最长依赖路径"
+        },
+        {
+          "id": "b",
+          "text": "成本最低的一项活动"
+        },
+        {
+          "id": "c",
+          "text": "最先完成的任意活动"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ENGG955": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "支持研究结果复现时，需要提供什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "方法、条件和必要的过程记录"
+        },
+        {
+          "id": "b",
+          "text": "只有最终结论"
+        },
+        {
+          "id": "c",
+          "text": "隐藏所有分析步骤"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "ENGG950": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "早期设计原型主要帮助团队做什么？",
+      "options": [
+        {
+          "id": "a",
+          "text": "核对设计假设并收集反馈"
+        },
+        {
+          "id": "b",
+          "text": "保证最终产品不再需要修改"
+        },
+        {
+          "id": "c",
+          "text": "代替全部需求和使用场景"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "DEMO-ETHICS-1": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "处理个人资料时，哪种做法体现必要的隐私保护？",
+      "options": [
+        {
+          "id": "a",
+          "text": "只处理授权范围内的必要信息"
+        },
+        {
+          "id": "b",
+          "text": "默认公开所有个人资料"
+        },
+        {
+          "id": "c",
+          "text": "把演示权限当作所有人的永久权限"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    },
+    "DEMO-POLITICS": {
+      "id": "basic-single",
+      "type": "single",
+      "prompt": "分析公共议题时，哪种做法有助于清晰讨论？",
+      "options": [
+        {
+          "id": "a",
+          "text": "区分可核对的事实和个人观点"
+        },
+        {
+          "id": "b",
+          "text": "把所有观点都当作已证实事实"
+        },
+        {
+          "id": "c",
+          "text": "只依据标题而不查看内容"
+        }
+      ],
+      "points": 50,
+      "correct_answers": [
+        "a"
+      ],
+      "rubric": "",
+      "reference_answer": ""
+    }
+  },
+  "fallback_question": {
+    "id": "basic-single",
+    "type": "single",
+    "prompt": "提交本课程答题作业前，应先做什么？",
+    "options": [
+      {
+        "id": "a",
+        "text": "核对课程、题目和截止时间"
+      },
+      {
+        "id": "b",
+        "text": "使用其他人的账号提交"
+      },
+      {
+        "id": "c",
+        "text": "忽略当前题目直接提交空白答案"
+      }
+    ],
+    "points": 50,
+    "correct_answers": [
+      "a"
+    ],
+    "rubric": "",
+    "reference_answer": ""
+  },
+  "exercises": [
+    {
+      "title": "基础选择题作业",
+      "duration_minutes": 20,
+      "questions": [
+        "$subject",
+        {
+          "id": "basic-multiple",
+          "type": "multiple",
+          "prompt": "答题提交前，应核对哪些内容？（多选）",
+          "options": [
+            {
+              "id": "a",
+              "text": "当前课程与题目"
+            },
+            {
+              "id": "b",
+              "text": "本人的答案内容"
+            },
+            {
+              "id": "c",
+              "text": "有效截止时间"
+            },
+            {
+              "id": "d",
+              "text": "其他同学的私密答卷"
+            }
+          ],
+          "points": 50,
+          "correct_answers": [
+            "a",
+            "b",
+            "c"
+          ],
+          "rubric": "",
+          "reference_answer": ""
+        }
+      ]
+    },
+    {
+      "title": "答题流程练习",
+      "duration_minutes": 10,
+      "questions": [
+        {
+          "id": "flow-single",
+          "type": "single",
+          "prompt": "点击最终提交后响应丢失，应如何处理？",
+          "options": [
+            {
+              "id": "a",
+              "text": "核对提交结果，必要时用原请求重试"
+            },
+            {
+              "id": "b",
+              "text": "立即换请求创建第二份答卷"
+            },
+            {
+              "id": "c",
+              "text": "把等待状态当作已经提交成功"
+            }
+          ],
+          "points": 50,
+          "correct_answers": [
+            "a"
+          ],
+          "rubric": "",
+          "reference_answer": ""
+        },
+        {
+          "id": "flow-multiple",
+          "type": "multiple",
+          "prompt": "哪些操作不会重新计算首次开考的有效截止？（多选）",
+          "options": [
+            {
+              "id": "a",
+              "text": "刷新当前页面"
+            },
+            {
+              "id": "b",
+              "text": "返回首页后继续同一次答题"
+            },
+            {
+              "id": "c",
+              "text": "重启本地服务后恢复同一答卷"
+            },
+            {
+              "id": "d",
+              "text": "仅再次进入页面便自动获得新的完整限时"
+            }
+          ],
+          "points": 50,
+          "correct_answers": [
+            "a",
+            "b",
+            "c"
+          ],
+          "rubric": "",
+          "reference_answer": ""
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 import {pilotRequest} from './repair-api.js';
-import {escapeHTML as esc, icon, aiIdentity, statusBadge, emptyState} from './components.js';
+import {escapeHTML as esc, icon, aiIdentity, statusBadge, emptyState, refreshButton} from './components.js';
 
 const labels={learning:'学习日程与作业',assessment:'课堂测验',booking:'场地预约',repair:'寝室报修',material:'材料与证明',progress:'我的事务'};
 const routes={learning:'learning',assignment:'learning',assessment:'assessment',booking:'booking',repair:'repair',material:'materials',progress:'progress'};
@@ -216,7 +216,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     await openCard(kind==='learning'&&(plan?.action==='submit'||!plan&&isAssignmentRequest(text))?'assignment':kind,{text,plan,booking:data.booking,editVersion},true);
     if(card&&plan){const state=controller(card.kind)?.homeStatus?.();cardStatus((typeof state==='string'?state:state?.message)||(plan.messages||[]).join(' ')||((plan.missing_fields?.length||plan.uncertain_fields?.length)?'请补充必要信息，再核对确认。':plan.action==='query'?'查询结果':'已整理，请核对后确认。'));}
   }
-  function progressHTML(){if(controllers.progress?.pageHTML)return controllers.progress.pageHTML();return `<div class="unify-progress-shell"><div class="page-heading"><div><h1>每一件事，都有进展。</h1><p>本人预约、报修和材料申请，统一查看。</p></div><button class="btn secondary" data-action="unify-refresh">刷新进度</button></div><div class="surface records" id="unify-progress">${listHTML()}</div></div>`;}
+  function progressHTML(){if(controllers.progress?.pageHTML)return controllers.progress.pageHTML();return `<div class="unify-progress-shell"><div class="page-heading"><div><h1>每一件事，都有进展。</h1><p>本人预约、报修和材料申请，统一查看。</p></div>${refreshButton('刷新进度','unify-refresh')}</div><div class="surface records" id="unify-progress">${listHTML()}</div></div>`;}
   root.addEventListener('input',event=>{if(event.target.id==='intent-input'){query=event.target.value;version++;queryBusy=false;lockConfirmation(false);const button=root.querySelector('#intent-form button[type="submit"]');if(button)button.disabled=false;if(card){controller(card.kind)?.cancelHomeParsing?.();cardStatus('');}else{result=null;const node=root.getElementById('intent-result');if(node)node.innerHTML='';}}});
   root.addEventListener('click',async event=>{
     const node=event.target.closest('[data-action^="unify-"]');if(!node)return;

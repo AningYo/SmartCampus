@@ -22,6 +22,7 @@ from .learning import LearningStore, utc_text, utc_time
 CONFIG = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True,
                     hide_input_in_errors=True)
 SEED = Path(__file__).parent / "data" / "assessment-demo-v1.json"
+COURSE_DEMO_SEED = Path(__file__).parent / "data" / "assessment-course-demo-v1.json"
 
 
 def canonical(value) -> str:
@@ -541,3 +542,35 @@ class AssessmentStore:
                     VALUES (?,?,1,1,'published',?,?,?,?)""",
                     (item["id"], item["id"], canonical(definition), owner[0], seed["created_at"], seed["created_at"]))
             db.execute("INSERT OR IGNORE INTO assessment_seed_ledger VALUES (?,?)", (seed["id"], utc_text(self.now())))
+            self.initialize_course_demo(db, owner[0])
+
+    def initialize_course_demo(self, db, owner_id):
+        """Fixed synthetic exercises: add missing series, never reset an attempt or publication."""
+        seed = json.loads(COURSE_DEMO_SEED.read_text(encoding="utf-8"))
+        for course in db.execute("SELECT id,title FROM academic_courses WHERE active=1 ORDER BY id").fetchall():
+            classes = [row[0] for row in db.execute("""SELECT l.class_id FROM academic_links l
+                JOIN academic_classes c ON c.id=l.class_id
+                WHERE l.course_id=? AND l.active=1 AND c.active=1 ORDER BY l.class_id""", (course["id"],))]
+            if not classes:
+                continue
+            subject = seed["subjects"].get(course["id"], seed["fallback_question"])
+            key = hashlib.sha256(course["id"].encode("utf-8")).hexdigest()[:16]
+            for number, exercise in enumerate(seed["exercises"], 1):
+                assessment_id = f"QZ-COURSE-DEMO-{key}-{number:02d}"
+                if db.execute("SELECT 1 FROM assessments WHERE id=?", (assessment_id,)).fetchone():
+                    continue
+                questions = [subject if question == "$subject" else question for question in exercise["questions"]]
+                definition = Definition.model_validate({
+                    "title": f'{course["title"][:150]} · {exercise["title"]}（合成演示）',
+                    "description": seed["description"], "course_id": course["id"],
+                    "class_ids": classes, "tutorial_group": None,
+                    "open_at": seed["open_at"], "close_at": seed["close_at"],
+                    "duration_minutes": exercise["duration_minutes"], "questions": questions,
+                }).model_dump()
+                self.validate_binding(db, definition)
+                db.execute("""INSERT OR IGNORE INTO assessments
+                    (id,series_id,version,edit_version,status,definition,created_by,created_at,published_at)
+                    VALUES (?,?,1,1,'published',?,?,?,?)""",
+                    (assessment_id, assessment_id, canonical(definition), owner_id,
+                     seed["created_at"], seed["created_at"]))
+        db.execute("INSERT OR IGNORE INTO assessment_seed_ledger VALUES (?,?)", (seed["id"], seed["created_at"]))

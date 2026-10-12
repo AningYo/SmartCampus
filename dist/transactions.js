@@ -1,5 +1,5 @@
 import {pilotRequest} from './repair-api.js';
-import {escapeHTML as esc, icon, emptyState} from './components.js';
+import {escapeHTML as esc, icon, emptyState, refreshButton} from './components.js';
 import {weekdaySignature} from './weekday.js';
 import {bookingResourceKind} from './booking.js';
 
@@ -105,7 +105,7 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
   function panelHTML(kind,compact=false){
     const chosen=(compact?homeCategory:category)==='all'||(compact?homeCategory:category)===kind;
     const controls=compact?'':`<div class="transaction-controls"><label class="transaction-search">搜索${domains[kind]}<input class="input" type="search" maxlength="100" data-transactions-search="${kind}" value="${esc(state[kind].search)}" placeholder="${kind==='booking'?'场地或时段':kind==='repair'?'地点或故障':kind==='material'?'材料或用途':'课程或标题'}"></label><label>筛选<select class="input" data-transactions-filter="${kind}">${filters[kind].map(([value,text])=>`<option value="${value}" ${value===state[kind].filter?'selected':''}>${text}</option>`).join('')}</select></label></div>`;
-    return `<section class="transaction-section transaction-${kind}${compact?'':' surface'}" data-transaction-domain="${kind}" ${chosen?'':'hidden'} aria-labelledby="transactions-${compact?'home':'page'}-${kind}"><div class="transaction-section-head"><h2 id="transactions-${compact?'home':'page'}-${kind}">${domains[kind]}</h2>${compact?'':`<button type="button" class="text-link" data-action="transactions-refresh" data-domain="${kind}">核对最新</button>`}</div>${controls}<div data-transaction-notice="${kind}">${notice(kind)}</div><p class="transaction-deferred" data-transaction-deferred="${kind}" role="status" hidden>已有更新，离开当前操作后显示。</p><div class="transaction-list" data-transaction-list="${kind}">${listHTML(kind,compact)}</div></section>`;
+    return `<section class="transaction-section transaction-${kind}${compact?'':' surface'}" data-transaction-domain="${kind}" ${chosen?'':'hidden'} aria-labelledby="transactions-${compact?'home':'page'}-${kind}"><div class="transaction-section-head"><h2 id="transactions-${compact?'home':'page'}-${kind}">${domains[kind]}</h2>${compact?'':`${refreshButton('核对最新','transactions-refresh',`data-domain="${kind}"`)}`}</div>${controls}<div data-transaction-notice="${kind}">${notice(kind)}</div><p class="transaction-deferred" data-transaction-deferred="${kind}" role="status" hidden>已有更新，离开当前操作后显示。</p><div class="transaction-list" data-transaction-list="${kind}">${listHTML(kind,compact)}</div></section>`;
   }
   function overviewHTML(){
     const returned=sources.material.rows.filter(row=>row.status==='returned').length;
