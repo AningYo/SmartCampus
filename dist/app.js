@@ -458,7 +458,7 @@ function openDomainDialog(kind,content) {
   closeMenu();openDialog(content);
 }
 function openDialog(content) {
-  dialogCloseVersion++;
+  const focusTicket=++dialogCloseVersion;
   window.gsap?.killTweensOf($('#dialog'));
   window.gsap?.set($('#dialog'),{clearProps:'transform,opacity,visibility'});
   const inline=route==='home'&&unifiedUI?.cardActive()?$('#home-card-detail'):null;
@@ -470,11 +470,16 @@ function openDialog(content) {
     return;
   }
   const dialog = $('#dialog');
-  if (!dialog.open || !dialog.querySelector('.m04-dialog')) dialogOpener = document.activeElement;
+  // Keep the original page control through loading, detail and confirmation.
+  // A control inside the replaced dialog cannot serve as its return target.
+  if (!dialog.open) dialogOpener = document.activeElement;
   $('#dialog-body').innerHTML = content;
   if (!dialog.open) dialog.showModal();
   motionEnter(dialog);
-  setTimeout(() => ($('[autofocus]',dialog) || $('.icon-button',dialog))?.focus(), 0);
+  setTimeout(() => {
+    if(focusTicket===dialogCloseVersion&&dialog.open)
+      ($('[autofocus]',dialog) || $('.icon-button',dialog))?.focus({preventScroll:true});
+  }, 0);
 }
 function dialogHeading(eyebrow, title) {
   return '<div class="dialog-heading"><div><span class="eyebrow">' + escape(eyebrow) + '</span><h2 id="dialog-title">' + escape(title) + '</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭详情">' + icon('close') + '</button></div>';
@@ -517,9 +522,14 @@ function patchRepairCard(){
   if(host.firstElementChild)patch(host.firstElementChild,fragment.firstElementChild);else host.append(fragment.firstElementChild);
 }
 $('#dialog').addEventListener('close', () => {
+  dialogCloseVersion++;
+  const transactionReplacement=dialogOpener?.dataset?.id&&
+    [...document.querySelectorAll('.transactions-shell [data-action]')].find(el=>
+      !el.disabled&&el.dataset.id===dialogOpener.dataset.id&&el.dataset.action===dialogOpener.dataset.action&&el.dataset.kind===dialogOpener.dataset.kind);
   const replacement = $('#dialog .m04-dialog') && dialogOpener?.dataset?.action === 'pilot-detail'
     ? [...document.querySelectorAll('[data-action="pilot-detail"]')].find(el => el.dataset.id === dialogOpener.dataset.id) : null;
-  if (dialogOpener?.isConnected) dialogOpener.focus();
+  if (dialogOpener?.isConnected&&!['BODY','HTML'].includes(dialogOpener.tagName)) dialogOpener.focus({preventScroll:true});
+  else if(transactionReplacement) transactionReplacement.focus({preventScroll:true});
   else if (replacement) replacement.focus();
   else if ($('#dialog .booking-dialog') && dialogOpener?.dataset?.action) {
     const target = [...document.querySelectorAll('.booking-shell [data-action]')].find(el => el.dataset.action === dialogOpener.dataset.action && el.dataset.id === dialogOpener.dataset.id);

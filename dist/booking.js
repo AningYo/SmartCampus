@@ -37,7 +37,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
   let queryFeedback=false,feedbackTimer=null;
   let home=false,homeMode='booking',homeVersion=0,choiceVersion=0,startVersion=0,detailVersion=0,cancelSnapshot=null,writeError='';
   let homePlan=null,expanded=false,fieldEdits={};
-  const closeDetail=()=>{if(!root.createElement||root.querySelector(home?'#home-card-body .booking-shell':'.booking-shell'))closeDialog();};
+  const closeDetail=()=>{if(!root.createElement||root.querySelector(home?'#home-card-body .booking-shell':'.booking-shell')||root.querySelector('#dialog .booking-dialog'))closeDialog();};
   const invalidateDetail=()=>{detailVersion++;};
   const showConfirmation=()=>{invalidateDetail();openDialog(confirmationHTML());};
   const cancelFeedback = () => {if(feedbackTimer!==null)cancelScheduled(feedbackTimer);feedbackTimer=null;};

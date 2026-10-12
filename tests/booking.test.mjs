@@ -19,7 +19,7 @@ function fixture(override=()=>undefined,timerOptions={}){
   const click=async(action,data={})=>handlers.click({target:{closest:()=>({dataset:{action,...data},disabled:false,textContent:''})}});
   const start=async()=>{ui.setIdentity({id:'student-1',role:'student'});await ui.start();};
   const select=async()=>{await click('booking-slot',{start:slot.start_at});await click('booking-review');};
-  return {ui,calls,notices,click,start,select,nodes,get dialog(){return dialog;},get renders(){return renders;}};
+  return {ui,root,calls,notices,click,start,select,nodes,get dialog(){return dialog;},get renders(){return renders;}};
 }
 
 async function waitForRecordsRequest(f, minimum=1) {
@@ -38,6 +38,19 @@ test('cold transaction detail hydrates the owned record for the original confirm
   assert.equal(f.dialog,'','the original modal flow closes after confirmed cancellation');
   assert.equal(f.ui.hasPending(),false);
   assert.match(f.notices.flat().join(''),/已取消/);
+});
+
+test('transaction cancellation closes its owned modal without a mounted booking page',async()=>{
+  const f=fixture(path=>path==='/api/bookings/BK-demo'?record:undefined);
+  // The transactions route has no booking-shell. It hosts only the shared modal.
+  f.root.createElement=()=>{throw new Error('must not rebuild an unmounted booking page');};
+  f.root.querySelector=selector=>selector==='#dialog .booking-dialog'&&f.dialog?{}:null;
+  f.ui.setIdentity({id:'student-1',role:'student'});
+  await f.ui.openDetail(record.id);await f.click('booking-cancel',{id:record.id});
+  assert.match(f.dialog,/释放这个时段/);
+  await f.click('booking-cancel-confirm',{id:record.id});
+  assert.equal(f.dialog,'');assert.equal(f.ui.hasPending(),false);
+  assert.equal(f.calls.filter(c=>c.path.endsWith('/cancel')&&c.body).length,1);
 });
 
 test('first slow records read shows loading, never an unconfirmed empty state',async()=>{
