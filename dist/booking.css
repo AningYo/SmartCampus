@@ -37,7 +37,7 @@
 .booking-shell .booking-resource small {font-size:13px;}
 .booking-shell .booking-record-schedule {display:flex;align-items:center;gap:16px;flex-wrap:wrap;font-variant-numeric:tabular-nums;}
 .booking-shell .booking-selection-foot>p {display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums;}
-.booking-shell .booking-resource:not(:disabled):not(.selected):hover,.booking-shell .booking-day:not(:disabled):not(.selected):hover,.booking-shell .booking-slot:not(:disabled):not(.selected):hover {background:var(--ds-brand-soft);border-color:var(--ds-brand-primary);}
+.booking-shell .booking-resource:not(:disabled):not(.selected):hover,.booking-shell .booking-day:not(:disabled):not(.selected):hover,.booking-shell .booking-slot:not(:disabled):not(.selected):hover {background:#F3F7F4;border-color:#B9CEC1;}
 .booking-shell .booking-resource,.booking-shell .booking-day,.booking-shell .booking-slot {transition:background-color var(--ds-duration-hover),border-color var(--ds-duration-hover);}
 .booking-shell .booking-record:last-child {border-bottom:0;}.booking-shell .booking-record h3 {margin:0 0 4px;font-size:17px;font-weight:600;}.booking-shell .booking-record p {margin:0;font-size:14px;color:var(--ds-text-secondary);}.booking-shell .booking-record small {display:block;overflow-wrap:anywhere;color:var(--ds-text-secondary);font-size:11px;margin-top:4px;}
 .booking-shell .booking-record-actions {display:flex;gap:var(--ds-space-3);align-items:center;flex-shrink:0;}.booking-shell .booking-record .badge {white-space:nowrap;}

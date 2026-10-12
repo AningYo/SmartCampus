@@ -77,7 +77,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     if(!student())return '<div id="adm-home" class="administration-shell"><p>请使用学生账户登录后办理材料。</p></div>';
     const conflict=incomingText?`<section class="surface panel-pad"><h3>已有材料申请待核对</h3><p>${esc(incomingText)}</p><div class="adm-choice-actions">${button('继续当前办理','adm-home-keep')}${button('使用新需求','adm-home-replace','secondary',busy||snapshot?'disabled':'')}</div>${snapshot?'<p>上次提交结果尚未确认，请先重试原申请。</p>':''}</section>`:'';
     const choices=!draft&&!success&&(!matchResult||['out_of_scope','invalid_input'].includes(matchResult.status))?`<div class="adm-choice-actions">${Object.entries(administrationMaterials).map(([id,title])=>button(esc(title),'adm-choose','secondary',`data-service="${id}" ${busy||snapshot?'disabled':''}`)).join('')}</div>`:'';
-    return `<div id="adm-home" class="administration-shell adm-home-card">${conflict}${matchResultHTML()}${choices}${formHTML()}${parseError||(!draft&&!success&&original&&!parseLoading)?matchHTML(false):''}${listError?'<p class="field-message" role="alert">记录更新失败，已显示的提交结果仍然有效。</p>':''}</div>`;
+    return `<div id="adm-home" class="administration-shell adm-home-card${draft?' has-application-draft':''}">${conflict}${matchResultHTML()}${choices}${formHTML()}${parseError||(!draft&&!success&&original&&!parseLoading)?matchHTML(false):''}${listError?'<p class="field-message" role="alert">记录更新失败，已显示的提交结果仍然有效。</p>':''}</div>`;
   }
   function applyPlan(plan,since=fieldRevision) {
     if(!student()||busy||snapshot||!plan||['out_of_scope','invalid_input'].includes(plan.status))return false;
@@ -165,7 +165,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       if(matchResult.status==='out_of_scope')content='<p role="status">目前仅支持在读证明、成绩单和学籍证明。原文已保留，请核对所需材料。</p>';
       else if(matchResult.status==='invalid_input')content='<p role="status">请描述需要的材料或办事用途，原文已保留。</p>';
       else if(!matchResult.service)content=`<p>请确认本次需要哪一类材料。</p><div class="adm-choice-actions">${(matchResult.candidates?.length?matchResult.candidates:Object.keys(administrationMaterials)).filter(s=>administrationMaterials[s]).map(s=>button(esc(administrationMaterials[s]),'adm-choose','secondary',`data-service="${s}"`)).join('')}</div>`;
-      else content='<p role="status">已整理，请在下方核对并补充信息。</p>';
+      else content='<p class="adm-ready-status" role="status">已整理，请在下方核对并补充信息。</p>';
     }
     return `<div id="adm-match-result" class="administration-shell adm-match-result" aria-live="polite">${content}${original&&content&&!parseLoading?`<details class="adm-original"><summary>原始描述</summary><p>${esc(original)}</p></details>`:''}</div>`;
   }
