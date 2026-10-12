@@ -458,7 +458,17 @@ function dialogHeading(eyebrow, title) {
 function closeDialog() {
   for(const controller of [learningUI,bookingUI,repairPilot,administrationUI])controller?.invalidateDetail?.();
   const inline=route==='home'&&unifiedUI?.cardActive()?$('#home-card-detail'):null;
-  if(inline){inline.replaceChildren();const body=$('#home-card-body');if(body)body.hidden=false;if(dialogOpener?.isConnected)dialogOpener.focus({preventScroll:true});return;}
+  if(inline){
+    inline.replaceChildren();const body=$('#home-card-body');if(body)body.hidden=false;
+    // Opening a record from progress can replace its original button. Restore
+    // the same record in the current card instead of leaving focus on BODY.
+    const controls=[...(body?.querySelectorAll('[data-action]')||[])].filter(el=>!el.disabled);
+    const id=dialogOpener?.dataset?.id,action=dialogOpener?.dataset?.action;
+    const replacement=id&&(controls.find(el=>el.dataset.id===id&&el.dataset.action===action)||controls.find(el=>el.dataset.id===id));
+    const liveOpener=dialogOpener?.isConnected&&!['BODY','HTML'].includes(dialogOpener.tagName);
+    const target=liveOpener?dialogOpener:replacement||$('#home-card .home-card-close')||$('#intent-input');
+    target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});return;
+  }
   const dialog = $('#dialog');
   if (reduced.matches || !window.gsap) dialog.close();
   else gsap.to(dialog, { autoAlpha:0, y:5, duration:MOTION.panelExit, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });

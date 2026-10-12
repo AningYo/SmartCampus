@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createUnifiedUI,homeGuidance} from '../dist/unify.js';
 const account={account_id:'a',name:'甲',role:'student'};
 const summary={now:'2026-10-11T00:00:00Z',records:[],assignments:[],today_sessions:[]};
@@ -55,4 +56,25 @@ test('failure, multiple/unsupported choices and controller-free results can all 
     const f=fixture({match:options=>({intents,request_version:options.body.request_version})});await f.ui.runQuery('描述');assert.match(f.output.innerHTML,/unify-close/);await f.click('unify-close');assert.equal(f.output.innerHTML,'');
   }
   const f=fixture({match:()=>{throw Error('private');}});await f.ui.runQuery('失败原文');assert.match(f.output.innerHTML,/unify-close/);await f.click('unify-close');assert.match(f.ui.homeHTML(),/失败原文/);
+});
+test('closing an inline record restores a live matching control after progress replaced its opener',()=>{
+  const app=readFileSync(new URL('../dist/app.js',import.meta.url),'utf8');
+  const source=app.slice(app.indexOf('function closeDialog() {'),app.indexOf('\nfunction refreshHomeSummary'));
+  const makeClose=new Function('$','route','unifiedUI','learningUI','bookingUI','repairPilot','administrationUI','dialogOpener',source+';return closeDialog;');
+  for(const mode of ['connected','replacement','fallback','body']){
+    let focused,scrolled,cleared=false,invalidated=0;
+    const control=(name,dataset,isConnected=false)=>({dataset,isConnected,focus:()=>focused=name,scrollIntoView:()=>scrolled=name});
+    const opener=control('opener',{action:'unify-record',id:'BK-1'},mode==='connected');
+    if(mode==='body'){opener.isConnected=true;opener.tagName='BODY';opener.dataset={};}
+    const disabled=control('disabled',{action:'booking-detail',id:'BK-1'});disabled.disabled=true;
+    const matching=control('matching',{action:'booking-detail',id:'BK-1'});
+    const body={hidden:true,querySelectorAll:()=>mode==='fallback'?[disabled]:[disabled,control('other',{id:'BK-2'}),matching]};
+    const close=control('close',{}),input=control('input',{});
+    const nodes={'#home-card-detail':{replaceChildren:()=>cleared=true},'#home-card-body':body,'#home-card .home-card-close':close,'#intent-input':input};
+    const controller={invalidateDetail:()=>invalidated++};
+    makeClose(selector=>nodes[selector],'home',{cardActive:()=>true},controller,controller,controller,controller,opener)();
+    assert.equal(cleared,true);assert.equal(body.hidden,false);assert.equal(invalidated,4);
+    const expected={connected:'opener',replacement:'matching',fallback:'close',body:'close'}[mode];
+    assert.equal(focused,expected);assert.equal(scrolled,expected);
+  }
 });
