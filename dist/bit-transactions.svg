@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" shape-rendering="crispEdges">
+  <desc>Overlapping stepped ribbons in the approved large-pixel sky palette.</desc>
+  <path fill="#d9e8de" opacity=".48" d="M0 0h1600v96h-128v32h-160v32h-160v32H992v-32H832v-32H672V96H512v32H352v32H192v32H64v-32H0Z"/>
+  <path fill="#bdd7c6" opacity=".24" d="M0 0h1600v32h-128v32h-160v32h-160V64H992V32H832v32H672v32H512V64H352V32H192v32H64V32H0Z"/>
+  <path fill="#edf3ef" opacity=".68" d="M0 160h64v32h128v-32h160v-32h160V96h160v32h160v32h160v32h160v-32h160v-32h160V96h128v128h-160v32h-160v32h-192v-32H928v-32H736v32H576v32H384v-32H224v32H64v-32H0Z"/>
+  <g fill="#cbded1" opacity=".24"><path d="M96 304h32v32H96Zm192-48h16v16h-16Zm224 48h32v32h-32Zm192-64h16v16h-16Zm224 48h32v32h-32Zm192-32h16v16h-16Zm192 48h32v32h-32Zm192-64h16v16h-16Z"/></g>
+  <g fill="#e4ede7" opacity=".35"><path d="M64 368h16v16H64Zm320-16h16v16h-16Zm352 16h16v16h-16Zm352-32h16v16h-16Zm352 32h16v16h-16Z"/></g>
+</svg>

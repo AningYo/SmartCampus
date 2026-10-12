@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" shape-rendering="crispEdges">
+  <desc>Quiet interlocking courtyard islands in the approved large-pixel sky palette.</desc>
+  <path fill="#d9e8de" opacity=".48" d="M0 0h1600v128h-96V96h-128v64h-192v32h-128v-64H864V96H704v64H512v32H352v-64H192V96H64v64H0Z"/>
+  <path fill="#bdd7c6" opacity=".24" d="M0 0h1600v64h-128V32h-192v32h-160V32H928v32H768V32H576v32H416V32H224v32H64V32H0Z"/>
+  <path fill="#edf3ef" opacity=".68" d="M0 160h64V96h128v32h160v64h160v-32h192V96h160v32h192v64h128v-32h192V96h128v32h96v128h-192v-32h-160v64h-160v-32H928v-32H736v64H544v-32H384v-32H224v64H64v-32H0Z"/>
+  <g fill="#cbded1" opacity=".24"><path d="M128 288h32v32h-32Zm192-32h16v16h-16Zm224 32h32v32h-32Zm224-48h16v16h-16Zm192 64h32v32h-32Zm224-48h16v16h-16Zm160 48h32v32h-32Zm160-64h16v16h-16Z"/></g>
+  <g fill="#e4ede7" opacity=".35"><path d="M64 352h16v16H64Zm352-16h16v16h-16Zm288 16h16v16h-16Zm384-16h16v16h-16Zm352 16h16v16h-16Z"/></g>
+</svg>
