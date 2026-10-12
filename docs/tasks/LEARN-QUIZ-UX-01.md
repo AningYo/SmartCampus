@@ -4,6 +4,8 @@
 
 最新PO快速视觉授权LQ-16：学习、校园服务目录、我的事务背景改为首页B同色浅绿色渐变与大颗粒像素构造，只分别变换宽云带/云岛/错位阶梯纹理。允许page-scenery.css及新增bit-learning.svg、bit-services.svg、bit-transactions.svg；不改首页、内容、动作、数据或其余路由。按PO明确要求不运行新的测试/QA，直接供本人实机查看；26dc8a5的QA仅对应之前交互与背景版本，不冒称覆盖最新背景。
 
+随后PO快速视觉授权LQ-17：事务attention玻璃拟态、标题/可访问名称改“待处理事务”；羽毛球/讨论室/课表三幅装饰改同色盘像素SVG；首页材料未选择态改三选项引导卡、不留空白双线；学习可点击列表圆角与hover过渡；删除首页“本人真实数据”显示文案。允许transactions.js/css、service-illustrations.js、learning-illustration.js、learning.js/css、administration.js、unify.css及对应本任务文档。共享文件由root维护，设计师快速只读建议；原data-action/service、控制器、草稿/key/API/数据及13PNG不改。按PO要求不跑测试/QA，供实机查看，不继承26dc8a5的通过结论。
+
 ## 输入、范围与负责人
 
 - 基准 `731bfd97d96abf38454aecc76c86d853f719bd30`；正式main仍 `9bb65415acda234e35039dca582f6f35992bd318`。独立分支 `feature/LEARN-QUIZ-UX-01-assessment-transactions-motion`、独立Worktree/测试库/端口；不复制用户未提交内容或私密配置。

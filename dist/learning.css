@@ -16,9 +16,10 @@
 .learning-live-shell .learn-row-copy,.learning-dialog .learn-row-copy {flex:1;min-width:0;}
 .learning-live-shell .learn-row-copy strong,.learning-dialog .learn-row-copy strong {display:block;font-weight:550;font-size:14px;}
 .learning-live-shell .learn-row-copy small,.learning-dialog .learn-row-copy small {display:block;color:var(--ds-text-secondary);font-size:12px;margin-top:4px;}
-.learning-live-shell .learn-assignment,.learning-live-shell .learn-course,.learning-dialog .learn-assignment {display:flex;align-items:center;gap:var(--ds-space-3);text-align:left;width:100%;padding:18px 0;border-bottom:1px solid var(--ds-border);min-height:64px;}
+.learning-live-shell .learn-assignment,.learning-live-shell .learn-course,.learning-dialog .learn-assignment {display:flex;align-items:center;gap:var(--ds-space-3);text-align:left;width:100%;padding:18px 8px;border-bottom:1px solid var(--ds-border);border-radius:12px;min-height:64px;box-shadow:inset 0 0 0 1px transparent;transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease;}
 .learning-live-shell .learn-assignment:last-child,.learning-live-shell .learn-course:last-child,.learning-dialog .learn-assignment:last-child {border-bottom:0;}
-.learning-live-shell .learn-assignment:hover,.learning-live-shell .learn-course:hover,.learning-dialog .learn-assignment:hover {background:var(--ds-brand-soft);}
+.learning-live-shell .learn-assignment:not(:disabled):hover,.learning-live-shell .learn-course:not(:disabled):hover,.learning-dialog .learn-assignment:not(:disabled):hover {background:var(--ds-brand-soft);box-shadow:inset 0 0 0 1px rgba(24,121,90,.08);}
+@media(prefers-reduced-motion:reduce){.learning-live-shell .learn-assignment,.learning-live-shell .learn-course,.learning-dialog .learn-assignment{transition:none}}
 .learning-live-shell .learn-symbol,.learning-dialog .learn-symbol {display:grid;place-items:center;flex:0 0 36px;height:36px;border-radius:var(--ds-radius-control);background:var(--ds-background);color:var(--ds-text-secondary);}
 .learning-live-shell .learn-row-status,.learning-dialog .learn-row-status {display:flex;align-items:center;gap:8px;flex:none;}
 .learning-live-shell .learn-row-status .icon,.learning-dialog .learn-row-status .icon {width:12px;}

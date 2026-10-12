@@ -205,7 +205,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
         html=`<h3>作业与截止</h3>${shown.length?shown.map(assignmentRow).join(''):emptyState('check','该范围没有作业','没有生成额外作业或成绩。')}`;
       }
       else if(result.kind==='courses'){const shown=(loaded?courses:result.courses||[]).filter(c=>!homePlan.fields?.course_id||c.id===homePlan.fields.course_id);html=`<h3>本人课程</h3>${shown.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}">${esc(c.name)} ${icon('chevron')}</button>`).join('')||emptyState('book','未找到匹配课程','请核对本人课程名称。')}`;}
-      if(html)return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p>${html}<p class="learn-caption">本人真实数据</p></div>`;
+      if(html)return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p>${html}</div>`;
     }
     const next=schedule?.next_session;
     const shown=assignments.map(merged).filter(a=>homeMode==='assignment'||homeMode==='pending'?a.status!=='submitted':true);
