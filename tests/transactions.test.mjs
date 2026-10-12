@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTransactionsUI} from '../dist/transactions.js';
+import {weekdaySignature} from '../dist/weekday.js';
 
 const account={account_id:'student-a',role:'student'};
 const booking={id:'BK-owned',resource_name:'羽毛球场',start_at:'2026-10-15T05:00:00Z',end_at:'2026-10-15T06:00:00Z',status:'confirmed'};
@@ -141,4 +142,24 @@ test('text fields are escaped and early partial learning success is not announce
   const running=f.ui.start();await Promise.resolve();await Promise.resolve();
   assert.doesNotMatch(f.ui.pageHTML(),/还没有学习记录/);assert.match(f.ui.pageHTML(),/&lt;img/);
   wait.resolve({assessments:[]});await running;assert.match(f.ui.pageHTML(),/还没有学习记录/);
+});
+
+test('booking transaction signatures match the shared day colors and IDs without extra APIs or venue-name inference',async()=>{
+  const f=fixture();f.data['/api/bookings']=[{...booking,resource_id:'discussion-1',resource_name:'羽毛球场'}];
+  await f.ui.start();const html=f.ui.pageHTML();
+  assert.ok(html.includes(weekdaySignature(booking.start_at)));
+  assert.match(html,/transaction-booking-icon" data-resource-kind="discussion"/);
+  assert.match(html,/transaction-booking-date[^]*13:00[^]*至 14:00/);
+  assert.equal(f.calls.length,5);assert.ok(f.calls.every(call=>call.options===undefined));
+  f.data['/api/bookings']=[{...booking,resource_id:'unknown',resource_name:'讨论室'}];await f.ui.start();
+  assert.match(f.ui.pageHTML(),/transaction-booking-icon" data-resource-kind=""/);
+  assert.doesNotMatch(f.ui.pageHTML(),/data-resource-kind="discussion"/);
+});
+
+test('transactions show Beijing calendar date across UTC midnight, and original owned detail navigation stays read-only',async()=>{
+  const f=fixture();const edge={...booking,resource_id:'badminton-1',start_at:'2026-10-11T16:00:00Z',end_at:'2026-10-11T17:00:00Z'};
+  f.data['/api/bookings']=[edge];await f.ui.start();assert.ok(f.ui.pageHTML().includes(weekdaySignature(edge.start_at)));
+  assert.match(f.ui.pageHTML(),/weekday-date">10\/12<[^]*weekday-name">周一</);
+  await f.click({action:'transactions-record',kind:'booking',id:edge.id});
+  assert.deepEqual(f.opened,[{kind:'booking',id:edge.id}]);assert.ok(f.calls.every(call=>call.options===undefined));
 });

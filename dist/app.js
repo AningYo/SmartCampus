@@ -74,7 +74,7 @@ const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patc
 const bookingUI = backendPilot ? createBookingUI({render,onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('booking',content),closeDialog,onUnauthorized:()=>accountChanged(null)}) : null;
 const learningUI = backendPilot ? createLearningUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('learning',content),onUnauthorized:()=>accountChanged(null)}) : null;
 const administrationUI = backendPilot ? createAdministrationUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content=>openDomainDialog('material',content),closeDialog,navigate,onUnauthorized:()=>accountChanged(null)}) : null;
-const assessmentUI = backendPilot ? createAssessmentUI({notify:toast,onUnauthorized:()=>accountChanged(null),onHomeChange:refreshHomeSummary}) : null;
+const assessmentUI = backendPilot ? createAssessmentUI({notify:toast,onUnauthorized:()=>accountChanged(null),onHomeChange:refreshHomeSummary,onEnterExam:id=>openUnifiedModule('assessment',{id})}) : null;
 const transactionsUI = backendPilot ? createTransactionsUI({notify:toast,onUnauthorized:()=>accountChanged(null),openRecord:openTransactionRecord}) : null;
 const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI,assessment:assessmentUI,progress:transactionsUI},transitionGuidance:(node,apply)=>homeEntryMotion.swap(node,apply),notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
 const registrationUI = backendPilot ? createRegistrationUI({navigate,notify:toast}) : null;

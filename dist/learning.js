@@ -1,12 +1,54 @@
 import { pilotRequest } from './repair-api.js';
 import { escapeHTML as esc, icon, button, filterTabs, emptyState } from './components.js';
 import { learningIllustration } from './learning-illustration.js';
+import { weekdayColors, weekdayIcon as sharedWeekdayIcon } from './weekday.js';
+const weekdayIcon=index=>sharedWeekdayIcon(index,'learn-weekday-icon');
 
 const dateFormatter = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',weekday:'short'});
 const timeFormatter = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-export const learningDate = value => dateFormatter.format(new Date(value));
+export const learningDate = value => dateFormatter.format(new Date(value)).replace('周日','周天');
 export const learningTime = value => timeFormatter.format(new Date(value));
 const moment = value => `${learningDate(value)} ${learningTime(value)}`;
+const dayKeyFormatter = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'});
+export function learningDayKey(value) {
+  const parts=Object.fromEntries(dayKeyFormatter.formatToParts(new Date(value)).map(part=>[part.type,part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+const dayMillis=value=>Date.parse(`${value}T00:00:00Z`);
+const validDay=value=>typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(dayMillis(value))&&new Date(dayMillis(value)).toISOString().slice(0,10)===value;
+const shiftDay=(value,offset)=>new Date(dayMillis(value)+offset*86400000).toISOString().slice(0,10);
+const weekdayIndex=value=>(new Date(dayMillis(value)).getUTCDay()+6)%7;
+const weekdayNames=['周一','周二','周三','周四','周五','周六','周天'];
+// The day list is supplied explicitly. Full-page week ranges come from the
+// schedule response; a scoped home result can never gain out-of-range days.
+export function groupLearningDays(sessions,days) {
+  const buckets=new Map(days.map(value=>[value,[]]));
+  for(const session of sessions||[]){
+    if(!Number.isFinite(Date.parse(session.start_at)))continue;
+    buckets.get(learningDayKey(session.start_at))?.push(session);
+  }
+  return days.map(date=>({date,sessions:buckets.get(date).sort((a,b)=>Date.parse(a.start_at)-Date.parse(b.start_at))}));
+}
+const currentLearningDay=schedule=>validDay(schedule?.today)?schedule.today:schedule?.now?learningDayKey(schedule.now):null;
+function scheduleDays(schedule,period) {
+  const today=currentLearningDay(schedule);
+  if(!today)return [];
+  if(period==='today')return [today];
+  const first=validDay(schedule?.week_start)?schedule.week_start:shiftDay(today,-weekdayIndex(today));
+  return Array.from({length:7},(_,index)=>shiftDay(first,index));
+}
+function queryDays(result) {
+  if(validDay(result.start_date)&&validDay(result.end_date)&&dayMillis(result.end_date)>=dayMillis(result.start_date)){
+    return Array.from({length:Math.min(367,Math.round((dayMillis(result.end_date)-dayMillis(result.start_date))/86400000)+1)},(_,index)=>shiftDay(result.start_date,index));
+  }
+  return [...new Set((result.sessions||[]).filter(row=>Number.isFinite(Date.parse(row.start_at))).map(row=>learningDayKey(row.start_at)))].sort();
+}
+function groupedSessionRows(values,days,{emptyText='暂无课程',today=null}={}) {
+  return `<div class="learn-week-days">${groupLearningDays(values,days).map(group=>{
+    const index=weekdayIndex(group.date),[,month,date]=group.date.split('-');
+    return `<section class="learn-day-group${group.date===today?' is-today':''}" data-learning-date="${group.date}"><div class="learn-day-heading"><div class="learn-day-signature" style="--learn-day-color:${weekdayColors[index]}">${weekdayIcon(index)}<span class="learn-day-date">${Number(month)}/${Number(date)}</span><strong>${weekdayNames[index]}</strong>${group.date===today?'<span class="learn-day-today">今天</span>':''}</div><span class="learn-day-count">${group.sessions.length} 节课</span></div>${group.sessions.length?group.sessions.map(session=>`<div class="learn-session learn-day-session"><span class="learn-session-time" aria-label="${esc(learningTime(session.start_at)+'至'+learningTime(session.end_at))}"><strong>${esc(learningTime(session.start_at))}</strong><small>– ${esc(learningTime(session.end_at))}</small></span><span class="learn-row-copy"><strong>${esc(session.course_name)}</strong><small>${esc(session.location||'地点未填写')}</small></span></div>`).join(''):`<p class="learn-day-empty">${esc(emptyText)}</p>`}</section>`;
+  }).join('')}</div>`;
+}
 const badge = row => `<span class="badge ${row.status==='submitted'?'green':row.overdue||row.urgent?'amber':''}">${row.status==='submitted'?'已提交':row.overdue?'已截止':row.urgent?'即将截止':'未提交'}</span>`;
 
 // Only the learning page/dialog are patched: requests do not replay page entry,
@@ -144,7 +186,8 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     const shown=assignments.map(merged).filter(a=>filter==='all'||(filter==='submitted'?a.status==='submitted':a.status!=='submitted'));
     const upcoming=(schedule?.upcoming_assignments||[]).map(merged).filter(a=>a.status!=='submitted');
     const next=schedule?.next_session;
-    return `<div class="learning-shell learning-live-shell"><div class="page-heading"><div class="learn-intro"><div class="learn-intro-copy"><h1>学习，保持自己的节奏。</h1><p>课程、作业与日程，在这里有条理地安排。</p></div></div><a class="text-link" href="#assessment">课堂测验 ${icon('chevron')}</a></div><p class="learn-page-error" role="alert">${esc(pageError)}</p><section class="surface panel-pad learn-schedule" aria-busy="${loading}"><div class="panel-head"><div><h2>我的课表</h2><p>${schedule?esc(learningDate(schedule.now))+' · 北京时间':'北京时间'}</p></div><div class="learn-schedule-controls"><div class="learn-illustration" aria-hidden="true">${learningIllustration()}</div>${filterTabs([['today','今日'],['week','本周']],period,'learn-period','课表范围')}</div></div><div class="learn-schedule-grid"><div class="learn-sessions">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载课程日程…'}</p>`:sessionRows(period==='today'?schedule.today_sessions:schedule.week_sessions)}</div><aside class="learn-next"><h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))}</p><p>${esc(next.location||'演示教室')}</p>`:`<p>${loaded?'暂时没有后续课程':(pageError?'暂未载入':(pageError?'暂未载入':'正在查询…'))}</p>`}<div class="learn-due"><h3>即将到期</h3><p class="small">未来 48 小时 · 尚未提交</p>${upcoming.length?upcoming.map(assignmentRow).join(''):`<p>${loaded?'暂无临期作业':(pageError?'暂未载入':'正在查询…')}</p>`}</div></aside></div></section><div class="learn-content-grid"><section class="surface panel-pad learn-assignments"><div class="panel-head"><div><h2>我的作业</h2><p>核对内容后确认提交，随时查看提交状态。</p></div></div>${filterTabs([['pending','未提交'],['all','全部'],['submitted','已提交']],filter,'learn-filter','作业状态')}<div class="learn-assignment-list">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载作业…'}</p>`:shown.length?shown.map(assignmentRow).join(''):emptyState('check',filter==='submitted'?'还没有提交记录':'这里暂时没有作业','可以查看其他状态或课程。')}</div></section><section class="surface panel-pad learn-courses"><div class="panel-head"><div><h2>我的课程</h2><p>查看课程安排与相关作业。</p></div></div>${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载课程…'}</p>`:courses.length?courses.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}"><span class="learn-symbol">${icon('book')}</span><span class="learn-row-copy"><strong>${esc(c.name)}</strong><small>${esc(c.code)}</small></span>${icon('chevron')}</button>`).join(''):emptyState('book','还没有课程','当前账户暂无演示选课数据。')}</section></div><p class="learn-caption">本地演示课程与文本提交 · 不接入学校教务或评分系统</p></div>`;
+    const sidebar=period==='week'?'':`<aside class="learn-next"><h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))}</p><p>${esc(next.location||'演示教室')}</p>`:`<p>${loaded?'暂时没有后续课程':(pageError?'暂未载入':(pageError?'暂未载入':'正在查询…'))}</p>`}<div class="learn-due"><h3>即将到期</h3><p class="small">未来 48 小时 · 尚未提交</p>${upcoming.length?upcoming.map(assignmentRow).join(''):`<p>${loaded?'暂无临期作业':(pageError?'暂未载入':'正在查询…')}</p>`}</div></aside>`;
+    return `<div class="learning-shell learning-live-shell"><div class="page-heading"><div class="learn-intro"><div class="learn-intro-copy"><h1>学习，保持自己的节奏。</h1><p>课程、作业与日程，在这里有条理地安排。</p></div></div><a class="text-link" href="#assessment">课堂测验 ${icon('chevron')}</a></div><p class="learn-page-error" role="alert">${esc(pageError)}</p><section class="surface panel-pad learn-schedule" aria-busy="${loading}"><div class="panel-head"><div><h2>我的课表</h2><p>${schedule?esc(learningDate(schedule.now)):''}</p></div><div class="learn-schedule-controls"><div class="learn-illustration" aria-hidden="true">${learningIllustration()}</div>${filterTabs([['today','今日'],['week','本周']],period,'learn-period','课表范围')}</div></div><div class="learn-schedule-grid${period==='week'?' learn-schedule-week':''}"><div class="learn-sessions">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载课程日程…'}</p>`:groupedSessionRows(period==='today'?schedule.today_sessions:schedule.week_sessions,scheduleDays(schedule,period),{today:currentLearningDay(schedule)})}</div>${sidebar}</div></section><div class="learn-content-grid"><section class="surface panel-pad learn-assignments"><div class="panel-head"><div><h2>我的作业</h2><p>核对内容后确认提交，随时查看提交状态。</p></div></div>${filterTabs([['pending','未提交'],['all','全部'],['submitted','已提交']],filter,'learn-filter','作业状态')}<div class="learn-assignment-list">${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载作业…'}</p>`:shown.length?shown.map(assignmentRow).join(''):emptyState('check',filter==='submitted'?'还没有提交记录':'这里暂时没有作业','可以查看其他状态或课程。')}</div></section><section class="surface panel-pad learn-courses"><div class="panel-head"><div><h2>我的课程</h2><p>查看课程安排与相关作业。</p></div></div>${!loaded?`<p class="learn-loading" role="status">${pageError?'暂未载入，连接恢复后会自动重试。':'正在加载课程…'}</p>`:courses.length?courses.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}"><span class="learn-symbol">${icon('book')}</span><span class="learn-row-copy"><strong>${esc(c.name)}</strong><small>${esc(c.code)}</small></span>${icon('chevron')}</button>`).join(''):emptyState('book','还没有课程','当前账户暂无演示选课数据。')}</section></div><p class="learn-caption">本地演示课程与文本提交 · 不接入学校教务或评分系统</p></div>`;
   }
   function homeHTML() {
     if(actor?.role!=='student')return '<div class="learning-shell learning-live-shell learning-home"><p>请使用学生账户查看学习信息。</p></div>';
@@ -152,7 +195,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     if(homeQuery&&homePlan?.action==='query'){
       const result=homeQuery;
       let html='';
-      if(result.kind==='schedule')html=`<h3>${esc(result.start_date)}${result.end_date!==result.start_date?' 至 '+esc(result.end_date):''} ${esc({morning:'上午',afternoon:'下午',evening:'晚上'}[result.day_part]||'')}课程</h3>${result.sessions?.length?sessionRows(result.sessions):emptyState('book','该范围没有课程','这是本人班级及分组的查询结果。')}`;
+      if(result.kind==='schedule')html=`<h3>${esc(result.start_date)}${result.end_date!==result.start_date?' 至 '+esc(result.end_date):''} ${esc({morning:'上午',afternoon:'下午',evening:'晚上'}[result.day_part]||'')}课程</h3>${queryDays(result).length?groupedSessionRows(result.sessions||[],queryDays(result),{emptyText:'该范围没有课程',today:currentLearningDay(result)||currentLearningDay(schedule)}):emptyState('book','该范围没有课程','这是本人班级及分组的查询结果。')}`;
       else if(result.kind==='next'){const next=result.session;html=`<h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))} · ${esc(next.location||'演示教室')}</p>`:'<p>暂时没有后续课程</p>'}`;}
       else if(result.kind==='assignments'){
         const scope=typeof homePlan.scope==='object'?homePlan.scope.kind:homePlan.scope;
@@ -162,13 +205,13 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
         html=`<h3>作业与截止</h3>${shown.length?shown.map(assignmentRow).join(''):emptyState('check','该范围没有作业','没有生成额外作业或成绩。')}`;
       }
       else if(result.kind==='courses'){const shown=(loaded?courses:result.courses||[]).filter(c=>!homePlan.fields?.course_id||c.id===homePlan.fields.course_id);html=`<h3>本人课程</h3>${shown.map(c=>`<button class="learn-course" data-action="learn-course" data-id="${esc(c.id)}">${esc(c.name)} ${icon('chevron')}</button>`).join('')||emptyState('book','未找到匹配课程','请核对本人课程名称。')}`;}
-      if(html)return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p>${html}<p class="learn-caption">北京时间 · 本人真实数据</p></div>`;
+      if(html)return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p>${html}<p class="learn-caption">本人真实数据</p></div>`;
     }
     const next=schedule?.next_session;
     const shown=assignments.map(merged).filter(a=>homeMode==='assignment'||homeMode==='pending'?a.status!=='submitted':true);
     const waiting=!loaded?`<p class="learn-loading" role="status">${esc(pageError?'暂未载入，请等待连接恢复。':'正在查询学习信息…')}</p>`:'';
     const nextHTML=`<section class="learn-home-section"><h3>下一节课</h3>${next?`<strong>${esc(next.course_name)}</strong><p>${esc(moment(next.start_at))}–${esc(learningTime(next.end_at))} · ${esc(next.location||'演示教室')}</p>`:`<p>${loaded?'暂时没有后续课程':'正在查询…'}</p>`}</section>`;
-    const lessons=`<section class="learn-home-section"><div class="panel-head"><h3>${period==='week'?'本周课表':'今日课表'}</h3>${filterTabs([['today','今日'],['week','本周']],period,'learn-period','课表范围')}</div>${loaded?sessionRows(period==='today'?schedule?.today_sessions||[]:schedule?.week_sessions||[]):waiting}</section>`;
+    const lessons=`<section class="learn-home-section"><div class="panel-head"><h3>${period==='week'?'本周课表':'今日课表'}</h3>${filterTabs([['today','今日'],['week','本周']],period,'learn-period','课表范围')}</div>${loaded?groupedSessionRows(period==='today'?schedule?.today_sessions||[]:schedule?.week_sessions||[],scheduleDays(schedule,period),{today:currentLearningDay(schedule)}):waiting}</section>`;
     const work=`<section class="learn-home-section"><h3>${homeMode==='assignment'?'选择要提交的作业':'未交作业与截止'}</h3>${loaded?(shown.length?shown.map(assignmentRow).join(''):emptyState('check','暂无未交作业','可以到完整学习页面查看已提交内容。')):waiting}</section>`;
     const content=homeMode==='next'?nextHTML:homeMode==='today'||homeMode==='week'?lessons:homeMode==='pending'||homeMode==='assignment'?work:`${lessons}${nextHTML}${work}`;
     return `<div class="learning-shell learning-live-shell learning-home" aria-busy="${loading}"><p class="learn-page-error" role="alert">${esc(pageError)}</p>${content}</div>`;
@@ -198,14 +241,14 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     return `<div class="dialog-heading"><div><span class="eyebrow">${esc(caption)}</span><h2 id="dialog-title">${esc(title)}</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭学习详情">${icon('close')}</button></div>`;
   }
   function receiptHTML(row,receipt) {
-    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><h3 id="learning-receipt-title" tabindex="-1">${icon('check')} 作业已提交</h3><dl class="detail-meta"><div><dt>提交时间（北京时间）</dt><dd>${esc(moment(receipt.submitted_at))}</dd></div></dl><p class="learn-read-notice" role="status">${pageError?'显示的是先前载入的信息，可能不是最新。':''}</p><h3>提交内容</h3><pre class="learn-submission-text">${esc(receipt.text)}</pre><p class="learn-caption">提交已保存，本轮不支持修改或撤销。</p><details class="learn-course-sessions"><summary>查看作业要求</summary><p class="learn-caption">截止时间（北京时间）：${esc(moment(row.due_at))}</p><p class="detail-description">${esc(row.description)}</p></details></div><div class="dialog-actions">${button('完成','close-dialog','primary')}</div></div>`;
+    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><h3 id="learning-receipt-title" tabindex="-1">${icon('check')} 作业已提交</h3><dl class="detail-meta"><div><dt>提交时间</dt><dd>${esc(moment(receipt.submitted_at))}</dd></div></dl><p class="learn-read-notice" role="status">${pageError?'显示的是先前载入的信息，可能不是最新。':''}</p><h3>提交内容</h3><pre class="learn-submission-text">${esc(receipt.text)}</pre><p class="learn-caption">提交已保存，本轮不支持修改或撤销。</p><details class="learn-course-sessions"><summary>查看作业要求</summary><p class="learn-caption">截止时间：${esc(moment(row.due_at))}</p><p class="detail-description">${esc(row.description)}</p></details></div><div class="dialog-actions">${button('完成','close-dialog','primary')}</div></div>`;
   }
   function detailHTML() {
     const row=detail&&merged(detail);
     if(!row)return `<div class="learning-dialog">${heading('作业详情')}<div class="dialog-content"><p role="${detailError?'alert':'status'}">${esc(detailError||'正在加载作业…')}</p>${detailError?button('重试加载','learn-assignment','secondary',`data-id="${esc(active)}"`):''}</div></div>`;
     const receipt=receipts.get(row.id)||row.submission;if(receipt)return receiptHTML(row,receipt);
     const held=pending.get(row.id);
-    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><dl class="detail-meta"><div><dt>截止时间（北京时间）</dt><dd>${esc(moment(row.due_at))}</dd></div><div><dt>作业状态</dt><dd>${badge(row)}</dd></div></dl><p class="learn-read-notice" role="status">${pageError?'显示的是先前载入的信息，可能不是最新。':''}</p><p class="detail-description">${esc(row.description)}</p><form id="learning-submit" data-assignment="${esc(row.id)}" aria-busy="${busy}"><div class="field"><label for="learning-text">作业内容</label><textarea id="learning-text" name="text" class="input" rows="7" maxlength="5000" required aria-describedby="learning-submit-rule learning-submit-error" ${busy||held?'readonly':''}>${esc(held?.text??drafts.get(row.id)??'')}</textarea></div><p id="learning-submit-rule" class="learn-caption">最多 5000 字；每份作业仅可提交一次，确认后内容将只读。</p><p class="field-message" id="learning-submit-error" role="alert">${esc(detailError)}</p><div class="learn-submit-actions"><span>${held?'上次结果尚未确认，重试将使用原内容。':row.overdue?'截止时间已过，无法提交。':'请核对内容后提交。'}</span><button type="submit" class="btn primary" ${busy||row.overdue&&!held?'disabled':''}>${busy?'正在提交…':held?'重试原提交':'确认提交'}</button></div></form></div></div>`;
+    return `<div class="learning-dialog">${heading(row.title,row.course_name)}<div class="dialog-content"><dl class="detail-meta"><div><dt>截止时间</dt><dd>${esc(moment(row.due_at))}</dd></div><div><dt>作业状态</dt><dd>${badge(row)}</dd></div></dl><p class="learn-read-notice" role="status">${pageError?'显示的是先前载入的信息，可能不是最新。':''}</p><p class="detail-description">${esc(row.description)}</p><form id="learning-submit" data-assignment="${esc(row.id)}" aria-busy="${busy}"><div class="field"><label for="learning-text">作业内容</label><textarea id="learning-text" name="text" class="input" rows="7" maxlength="5000" required aria-describedby="learning-submit-rule learning-submit-error" ${busy||held?'readonly':''}>${esc(held?.text??drafts.get(row.id)??'')}</textarea></div><p id="learning-submit-rule" class="learn-caption">最多 5000 字；每份作业仅可提交一次，确认后内容将只读。</p><p class="field-message" id="learning-submit-error" role="alert">${esc(detailError)}</p><div class="learn-submit-actions"><span>${held?'上次结果尚未确认，重试将使用原内容。':row.overdue?'截止时间已过，无法提交。':'请核对内容后提交。'}</span><button type="submit" class="btn primary" ${busy||row.overdue&&!held?'disabled':''}>${busy?'正在提交…':held?'重试原提交':'确认提交'}</button></div></form></div></div>`;
   }
   async function openAssignment(id) {
     if(actor?.role!=='student'||busy)return;
@@ -222,7 +265,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     display(`<div class="learning-dialog">${heading('课程详情')}<div class="dialog-content"><p role="status">正在加载课程…</p></div></div>`,true);
     try {
       const course=await request('/api/learning/courses/'+encodeURIComponent(id));if(token!==epoch||version!==detailVersion)return;
-      display(`<div class="learning-dialog">${heading(course.name,course.code)}<div class="dialog-content"><p class="detail-description">${esc(course.description)}</p><dl class="detail-meta"><div><dt>授课教师</dt><dd>${esc(course.teacher||'演示教师')}</dd></div><div><dt>上课地点</dt><dd>${esc(course.location||'演示教室')}</dd></div></dl><h3>课程作业</h3>${course.assignments.length?course.assignments.map(merged).map(assignmentRow).join(''):emptyState('file','暂无作业','后续安排会在这里显示。')}<details class="learn-course-sessions"><summary>课程安排（北京时间）</summary>${sessionRows(course.sessions||[])}</details></div></div>`);
+      display(`<div class="learning-dialog">${heading(course.name,course.code)}<div class="dialog-content"><p class="detail-description">${esc(course.description)}</p><dl class="detail-meta"><div><dt>授课教师</dt><dd>${esc(course.teacher||'演示教师')}</dd></div><div><dt>上课地点</dt><dd>${esc(course.location||'演示教室')}</dd></div></dl><h3>课程作业</h3>${course.assignments.length?course.assignments.map(merged).map(assignmentRow).join(''):emptyState('file','暂无作业','后续安排会在这里显示。')}<details class="learn-course-sessions"><summary>课程安排</summary>${sessionRows(course.sessions||[])}</details></div></div>`);
     } catch(error){if(token===epoch&&version===detailVersion){display(`<div class="learning-dialog">${heading('课程详情')}<div class="dialog-content"><p role="alert">课程暂时无法加载，请重试。</p>${button('重试加载','learn-course','secondary',`data-id="${esc(id)}"`)}</div></div>`);unauthorized(error,token);}}
   }
   async function confirm(text) {

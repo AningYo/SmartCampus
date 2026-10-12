@@ -40,7 +40,7 @@ test('home scoped course queries refresh actual rows and relative range without 
   const f=fixture();await f.ui.openHome({plan});
   const query=f.calls.find(c=>c.path.includes('/schedule?'));assert.match(query.path,/scope=today/);assert.match(query.path,/day_part=afternoon/);assert.match(query.path,/course_id=course-a/);assert.doesNotMatch(query.path,/start_date=/);
   assert.match(f.ui.homeHTML(),/本人下午课程/);assert.doesNotMatch(f.ui.homeHTML(),/识别时的旧课程/);
-  f.state.scoped={...f.state.scoped,start_date:'2026-10-12',end_date:'2026-10-12',sessions:[session('管理员更新后的课程')]};
+  f.state.scoped={...f.state.scoped,start_date:'2026-10-12',end_date:'2026-10-12',sessions:[{...session('管理员更新后的课程'),start_at:'2026-10-12T06:00:00Z',end_at:'2026-10-12T07:00:00Z'}]};
   await f.ui.start();assert.match(f.ui.homeHTML(),/管理员更新后的课程/);assert.match(f.ui.homeHTML(),/2026-10-12/);
   assert.ok(f.calls.every(c=>c.path.startsWith('/api/learning/')&&!c.body));
 });

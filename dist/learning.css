@@ -11,6 +11,7 @@
 .learning-live-shell .learn-page-error {color:var(--red);margin-bottom:var(--ds-space-4);}
 .learning-live-shell .learn-schedule {margin-bottom:var(--ds-space-8);}
 .learning-live-shell .learn-schedule-grid {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--ds-space-8);}
+.learning-live-shell .learn-schedule-grid.learn-schedule-week {grid-template-columns:minmax(0,1fr);}
 .learning-live-shell .learn-content-grid {display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:var(--ds-space-8);align-items:start;}
 .learning-live-shell .learn-row-copy,.learning-dialog .learn-row-copy {flex:1;min-width:0;}
 .learning-live-shell .learn-row-copy strong,.learning-dialog .learn-row-copy strong {display:block;font-weight:550;font-size:14px;}
@@ -26,6 +27,22 @@
 .learning-live-shell .learn-session-time,.learning-dialog .learn-session-time {flex:0 0 52px;}
 .learning-live-shell .learn-session-time strong,.learning-dialog .learn-session-time strong {font-size:15px;}
 .learning-live-shell .learn-session-time small,.learning-dialog .learn-session-time small {display:block;color:var(--ds-text-secondary);font-size:12px;}
+.learning-live-shell .learn-day-group {border:1px solid transparent;border-radius:var(--ds-radius-control);padding:12px;}
+.learning-live-shell .learn-day-group + .learn-day-group {border-top-color:var(--ds-border);margin-top:24px;padding-top:20px;}
+.learning-live-shell .learn-day-group.is-today {border-color:color-mix(in srgb,var(--ds-brand-primary) 24%,transparent);background:color-mix(in srgb,var(--ds-brand-soft) 38%,transparent);}
+.learning-live-shell .learn-day-today {font-size:11px;font-weight:550;color:var(--ds-brand-primary);background:var(--ds-brand-soft);border-radius:4px;padding:2px 6px;}
+.learning-live-shell .learn-day-heading {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:8px;}
+.learning-live-shell .learn-day-signature {display:inline-flex;align-items:center;gap:8px;min-width:0;}
+.learning-live-shell .learn-weekday-icon {width:24px;height:24px;flex:0 0 24px;fill:currentColor;color:var(--learn-day-color);}
+.learning-live-shell .learn-day-signature strong {font-size:14px;font-weight:550;}
+.learning-live-shell .learn-day-date {font-size:13px;color:var(--ds-text-secondary);}
+.learning-live-shell .learn-day-count {font-size:12px;color:var(--ds-text-secondary);flex:none;}
+.learning-live-shell .learn-day-empty {font-size:12px;color:var(--ds-text-secondary);margin:12px 0 0;}
+.learning-live-shell .learn-day-session {align-items:flex-start;gap:16px;padding:14px 0;}
+.learning-live-shell .learn-day-session .learn-session-time {flex:0 0 56px;}
+.learning-live-shell .learn-day-session .learn-session-time strong {font-size:15px;font-weight:550;}
+.learning-live-shell .learn-day-session .learn-row-copy strong {font-size:16px;font-weight:550;line-height:1.45;}
+.learning-live-shell .learn-day-session .learn-row-copy small {font-size:13px;margin-top:6px;}
 .learning-live-shell .learn-next {border-left:1px solid var(--ds-border);padding-left:var(--ds-space-8);}
 .learning-live-shell .learn-next h3 {font-size:14px;margin:0 0 12px;}
 .learning-live-shell .learn-next>strong {font-size:17px;}
@@ -58,4 +75,5 @@
 .learning-home .learn-home-section>p {color:var(--ds-text-secondary);font-size:13px;}
 @media(max-width:800px){.learning-live-shell .learn-schedule-grid,.learning-live-shell .learn-content-grid {grid-template-columns:1fr;gap:var(--ds-space-6);}.learning-live-shell .learn-next {border-left:0;border-top:1px solid var(--ds-border);padding:var(--ds-space-6) 0 0;}}
 @media(max-width:540px){.learning-live-shell .learn-schedule>.panel-head {flex-wrap:wrap;}.learning-live-shell .learn-schedule-controls {width:100%;justify-content:space-between;}.learning-live-shell .learn-illustration {flex-basis:84px;width:84px;height:54px;}.learning-live-shell .learn-intro h1 {text-wrap:balance;}}
+@media(max-width:540px){.learning-live-shell .learn-weekday-icon {width:20px;height:20px;flex-basis:20px;}.learning-live-shell .learn-day-group + .learn-day-group {margin-top:20px;padding-top:16px;}.learning-live-shell .learn-day-session .learn-session-time {flex-basis:52px;}.learning-live-shell .learn-day-session .learn-row-copy strong {font-size:14px;line-height:1.5;}.learning-live-shell .learn-day-session .learn-row-copy small {font-size:12px;}}
 @media(max-width:540px){.learning-live-shell .page-heading {align-items:flex-start;}.learning-live-shell .learn-row-status,.learning-dialog .learn-row-status {flex-direction:column;gap:4px;align-items:flex-end;}.learning-live-shell .learn-row-status .icon,.learning-dialog .learn-row-status .icon {display:none;}.learning-live-shell .learn-symbol,.learning-dialog .learn-symbol {flex-basis:30px;height:30px;}.learning-dialog .detail-meta {grid-template-columns:1fr;}.learning-dialog .learn-submit-actions {align-items:stretch;flex-direction:column;}.learning-dialog .learn-submit-actions .btn {width:100%;}.learning-live-shell .learn-schedule {margin-bottom:var(--ds-space-6);}}

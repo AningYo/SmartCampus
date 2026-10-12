@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createBookingUI,bookingTime,bookingDate} from '../dist/booking.js';
+import {createBookingUI,bookingTime,bookingDate,bookingResourceKind} from '../dist/booking.js';
+import {weekdaySignature,weekdayMeta} from '../dist/weekday.js';
 const slot={start_at:'2026-10-11T01:00:00Z',end_at:'2026-10-11T02:00:00Z',available:true,past:false};
 const resources=[{id:'badminton-1',name:'羽毛球场',kind:'badminton'},{id:'discussion-1',name:'讨论室',kind:'discussion'}];
 const record={id:'BK-demo',resource_id:'badminton-1',resource_name:'羽毛球场',...slot,status:'confirmed'};
@@ -182,7 +183,7 @@ test('resource discovery failure does not leave independent records perpetually 
 });
 test('Beijing formatting ignores host timezone; selection/review never write',async()=>{
   assert.equal(bookingTime('2026-10-11T13:00:00Z'),'21:00');assert.match(bookingDate('2026-10-10T16:00:00Z'),/11/);
-  const f=fixture();await f.start();await f.select();assert.match(f.dialog,/确认预约/);assert.match(f.dialog,/北京时间/);
+  const f=fixture();await f.start();await f.select();assert.match(f.dialog,/确认预约/);assert.match(f.dialog,/weekday-date">10\/11<[^]*weekday-name">周天</);assert.match(f.dialog,/09:00–10:00/);assert.doesNotMatch(f.dialog,/北京时间/);
   assert.equal(f.calls.filter(c=>c.body).length,0);assert.match(f.ui.pageHTML(),/我的预约/);assert.doesNotMatch(f.ui.pageHTML(),/CDK|API Key|SQLite|规则模拟/);
 });
 
@@ -468,4 +469,37 @@ test('a newer home booking query invalidates an older separately opened record d
   f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();const detail=f.click('booking-detail',{id:record.id});
   const before=f.dialog;await f.ui.openHome({booking:{resource_id:'discussion-1'}});resolve(record);await detail;
   assert.equal(f.dialog,before);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('seven date signatures share the campus palette and preserve date-button read-only selection and fourteen slots',async()=>{
+  const f=fixture();await f.start();const html=f.ui.pageHTML();
+  for(let i=0;i<7;i++){
+    const date=`2026-10-${10+i}`,meta=weekdayMeta(date);
+    assert.ok(html.includes(`data-date="${date}"`));assert.ok(html.includes(weekdaySignature(date)));
+    assert.ok(html.includes(`--weekday-color:${meta.color}`));
+  }
+  assert.equal((html.match(/data-action="booking-slot"/g)||[]).length,14);
+  await f.click('booking-date',{date:'2026-10-12'});
+  assert.match(f.calls.at(-1).path,/\/slots\?date=2026-10-12$/);
+  assert.equal(f.calls.filter(call=>call.body).length,0);
+});
+
+test('venue signatures use discovered types or actual resource IDs, never an arbitrary display name',async()=>{
+  assert.equal(bookingResourceKind({resource_id:'discussion-1',resource_name:'羽毛球场'}),'discussion');
+  assert.equal(bookingResourceKind({resource_id:'unknown',resource_name:'羽毛球场'}),'');
+  assert.equal(bookingResourceKind({resource_id:'from-server'},[{id:'from-server',kind:'badminton'}]),'badminton');
+  assert.equal(bookingResourceKind({resource_id:'from-server'},[{id:'from-server',kind:'other'}]),'');
+  const f=fixture(path=>path==='/api/bookings'?[record,{...record,id:'BK-discussion',resource_id:'discussion-1',resource_name:'讨论室'}]:undefined);
+  await f.start();const html=f.ui.pageHTML();assert.match(html,/booking-record-main[^]*data-resource-kind="badminton"/);assert.match(html,/data-resource-kind="discussion"/);
+  assert.ok(html.includes(weekdaySignature(record.start_at)));assert.match(html,/booking-record-date[^]*09:00[^]*至 10:00/);
+  assert.equal(f.calls.filter(call=>call.body).length,0);
+});
+
+test('a cold owned detail uses the shared Beijing weekday signature across UTC midnight without creating anything',async()=>{
+  const edge={...record,start_at:'2026-10-11T16:00:00Z',end_at:'2026-10-11T17:00:00Z'};
+  const f=fixture(path=>path==='/api/bookings/BK-demo'?edge:undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openDetail(edge.id);
+  assert.ok(f.dialog.includes(weekdaySignature(edge.start_at)));assert.match(f.dialog,/weekday-date">10\/12<[^]*weekday-name">周一</);
+  assert.match(f.dialog,/00:00–01:00/);assert.match(f.dialog,/data-resource-kind="badminton"/);
+  assert.equal(f.calls.filter(call=>call.body).length,0);
 });

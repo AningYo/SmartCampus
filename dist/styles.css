@@ -13,6 +13,8 @@
 @import url("./avatar.css");
 @import url("./assessment.css");
 @import url("./transactions.css");
+@import url("./page-scenery.css");
+@import url("./weekday.css");
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{scroll-behavior:smooth;scrollbar-gutter:stable} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
 html[data-motion="off"]{scroll-behavior:auto}html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}

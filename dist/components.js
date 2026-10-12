@@ -1,6 +1,8 @@
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 // Compact 16-unit silhouettes keep small controls legible at 12–18 CSS pixels.
 const compactPaths = {
+  badminton:'M4 1h6v2h2v6h-2v2H4V9H2V3h2Zm1 2v1H4v4h1v1h4V8h1V4H9V3Zm3 8h2v4H8ZM13 1h2v4h-2Zm-1 4h4v2h-4Z',
+  discussion:'M2 2h12v6h-4v2H8V8H2Zm2 2v2h8V4ZM1 11h14v2H1Zm2 2h2v3H3Zm8 0h2v3h-2Z',
   'close-small':'M2 2h2v2H2Zm8 0h2v2h-2ZM4 4h2v2H4Zm4 0h2v2H8ZM6 6h2v2H6ZM4 8h2v2H4Zm4 0h2v2H8ZM2 10h2v2H2Zm8 0h2v2h-2Z',
   'refresh-small':'M4 2h6v2H4ZM2 4h2v4H2Zm8 0h2V2h2v6H8V6h2ZM2 10h2v2h6v2H2Zm8-2h2v4h-2Z',
   male:'M8 2h6v6h-2V6l-2 2H8l4-4H8ZM2 8h2V6h4v2H4v4h4V8h2v4H8v2H4v-2H2Z',

@@ -1,0 +1,3 @@
+.weekday-signature{display:inline-flex;align-items:center;gap:6px;line-height:1.25;min-width:0;font-variant-numeric:tabular-nums}
+.weekday-icon{display:block;flex:none;width:24px;height:24px;fill:currentColor;color:var(--weekday-color,currentColor)}
+.weekday-copy{display:grid;gap:3px;min-width:0}.weekday-date{font-size:12px;color:var(--ds-text-secondary)}.weekday-name{font-size:12px;color:var(--ds-text);font-weight:550}
