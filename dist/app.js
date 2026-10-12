@@ -442,6 +442,7 @@ function openDialog(content) {
     if(!inline.children.length)dialogOpener=document.activeElement;
     inline.innerHTML=content;
     const heading=inline.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
+    inline.scrollIntoView({block:'start',behavior:'instant'});
     return;
   }
   const dialog = $('#dialog');

@@ -36,7 +36,7 @@ class RegistrationBody(BaseModel):
     password: SecretStr = Field(min_length=12, max_length=128, repr=False)
     password_confirm: SecretStr = Field(min_length=12, max_length=128, repr=False)
     name: str = Field(min_length=1, max_length=40)
-    gender: Literal["male", "female", "undisclosed"]
+    gender: Literal["male", "female"]
     class_id: str = Field(min_length=1, max_length=100)
     request_id: str = Field(min_length=16, max_length=100, pattern=r"^[A-Za-z0-9_-]+$")
     phone: str | None = Field(default=None, max_length=11, repr=False)
@@ -66,3 +66,8 @@ class RegistrationBody(BaseModel):
         if self.password.get_secret_value() != self.password_confirm.get_secret_value():
             raise ValueError("两次密码不一致")
         return self
+
+
+class HistoricalRegistrationReplay(RegistrationBody):
+    """Read an exact completed legacy request; never create a new legacy profile."""
+    gender: Literal["undisclosed"]

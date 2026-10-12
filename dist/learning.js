@@ -183,14 +183,15 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
     homePlan=plan||null;homeQuery=plan?.query_result||null;
     const requested=mode==='assignment'||plan?.action==='submit'?'assignment':plan?.query_result?.kind==='next'?'next':/未交|未提交|待交|截止|作业/.test(text)?'pending':/下一节|下节/.test(text)?'next':/本周|这周|一周/.test(text)?'week':/今天|今日/.test(text)?'today':'overview';
     homeMode=requested;period=requested==='week'?'week':'today';
+    if(requested!=='assignment'&&!pending.size){active=null;detail=null;detailError='';}
     const token=epoch;await start();if(token!==epoch||!home||version!==homeVersion)return;
     if(requested==='assignment') {
       // Resume an unresolved write before considering a new demand. A title or
       // course name is only matched against the authenticated server's list.
       const held=[...pending.keys()][0]||(active&&drafts.get(active)?.trim()?active:null);
       const matching=assignments.filter(a=>text.includes(a.title)||text.includes(a.course_name));
-      const target=held||plan?.fields?.assignment_id||id||(matching.length===1?matching[0].id:null);
-      if(target){if(plan?.fields?.answer&&!pending.has(target)&&!drafts.get(target)&&!(answerEdits.get(target)>editVersion))drafts.set(target,plan.fields.answer);await openAssignment(target);}
+      const target=[...pending.keys()][0]||plan?.fields?.assignment_id||id||(matching.length===1?matching[0].id:null)||held;
+      if(target){if(plan?.fields?.answer&&!pending.has(target)&&!(answerEdits.get(target)>editVersion))drafts.set(target,plan.fields.answer);await openAssignment(target);}
     } else if(id)await openAssignment(id);
   }
   function heading(title,caption='作业详情') {
@@ -280,6 +281,7 @@ export function createLearningUI({root=globalThis.document,request=pilotRequest,
   view?.addEventListener('pagehide',()=>{suspended=true;stopAuto();});
   view?.addEventListener('pageshow',()=>{suspended=false;return autoRefresh();});
   return {pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,start,setIdentity,hasPending:()=>pending.size>0,isBusy:()=>busy,openAssignment,openRecord:openAssignment,confirm,
+    homeStatus:()=>homeMode==='assignment'&&active?(receipts.has(active)||detail?.submission?'已提交 · 本人只读内容':detail?.overdue?'作业已截止，原草稿保留。':drafts.get(active)?.trim()?'请核对作业要求和当前内容后确认提交。':''):'',
     hasDraft:()=>!!active&&!!drafts.get(active)&&!receipts.has(active),editVersion:()=>fieldRevision,
     semanticContext:()=>({intent:'learning',action:'submit',fields:{assignment_id:active,answer:drafts.get(active)||''},request_version:fieldRevision}),
     resetForNew(){if(!busy&&!pending.size){active=null;detail=null;homePlan=null;homeQuery=null;}},

@@ -33,6 +33,18 @@ function fixture(kind,override=()=>undefined){
 const tickUntil=async predicate=>{for(let n=0;n<50&&!predicate();n++)await Promise.resolve();assert.ok(predicate());};
 const writes=f=>f.calls.filter(c=>c.body&&['/api/repairs','/api/administration/applications'].includes(c.path)||c.path.endsWith('/resubmissions'));
 
+test('leaving a slow repair read unlocks switching; its late finally cannot unlock a later write',async()=>{
+  const read=deferred(),write=deferred();let slowRead=false;
+  const f=fixture('repair',(path,options)=>path==='/api/repairs'?(options.body?write.promise:slowRead?read.promise:undefined):undefined);
+  await f.ui.openHome({text:'南4-203空调震动噪声大'});slowRead=true;
+  const reading=f.click('pilot-refresh');await tickUntil(()=>f.ui.isBusy());assert.equal(f.ui.isWriting(),false);
+  f.ui.leaveHome();assert.equal(f.ui.isBusy(),false);slowRead=false;await f.ui.openHome({});
+  const saving=f.submit('pilot-repair-form',repairFields);await tickUntil(()=>f.ui.isWriting());
+  read.resolve([]);await reading;assert.equal(f.ui.isWriting(),true);assert.equal(f.ui.hasPending(),true);
+  write.resolve({id:'RP-saved',...repairFields,status:'pending',created_at:'2026-10-12T03:00:00Z',history:[]});await saving;
+  assert.equal(f.ui.isWriting(),false);assert.equal(writes(f).length,1);
+});
+
 test('home repair automatically parses once, shares editable fields and writes only on confirmation',async()=>{
   const f=fixture('repair');await f.ui.openHome({text:'南4-203空调震动噪声大'});
   assert.equal(f.ui.homeActive(),true);assert.match(f.ui.homeHTML(),/核对报修信息/);assert.equal(writes(f).length,0);

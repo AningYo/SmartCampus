@@ -262,9 +262,25 @@ def test_phone_only_correction_remains_a_valid_unsubmitted_repair_change():
 
 def test_unsupported_relative_date_cannot_be_guessed_and_next_week_is_precise():
     fields,bad,_=time_fields('大后天下午三点',NOW.date())
-    assert 'date' not in fields and 'date' in bad
+    assert fields['date']=='2026-10-14' and bad==[]
     fields,bad,_=time_fields('下周三下午三点',NOW.date())
     assert fields['date']=='2026-10-14' and bad==[]
+
+
+@pytest.mark.parametrize('text,resource',[('三天后想打羽毛球','badminton-1'),('大后天想预约会议室','discussion-1'),('3天以后预约讨论室','discussion-1')])
+def test_relative_days_resolve_date_but_never_invent_a_time(text,resource):
+    result,_=run(text,raw('booking',{}))
+    plan=result['plans'][0]
+    assert plan['fields']['date']=='2026-10-14' and plan['fields']['resource_id']==resource
+    assert 'start_at' not in plan['fields'] and 'start_at' in plan['missing_fields']
+    assert plan['query_result']['date']=='2026-10-14' and plan['candidates']
+
+
+def test_relative_date_conflicts_and_window_remain_guarded():
+    result,_=run('三天后也就是明天下午三点预约羽毛球',raw('booking',{}))
+    assert 'date' in result['plans'][0]['uncertain_fields']
+    result,_=run('七天后下午三点预约会议室',raw('booking',{}))
+    assert 'date' in result['plans'][0]['uncertain_fields'] and not result['plans'][0].get('query_result')
 
 
 @pytest.mark.parametrize('text', ['不要用资料里的电话，空调不制冷','我不知道寝室，空调不制冷','室友的4栋411空调不制冷'])

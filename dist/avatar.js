@@ -1,6 +1,6 @@
 import { escapeHTML as esc } from './components.js';
 
-export const genderLabels = Object.freeze({male:'男',female:'女',undisclosed:'不愿透露'});
+export const genderLabels = Object.freeze({male:'男',female:'女'});
 export function avatarImage(avatar, name='', size=48) {
   const raw=avatar?.url||'', allowed=/^\/(?:assets\/avatars\/[a-z0-9-]+\.png|api\/profile\/avatar\/[a-zA-Z0-9-]+)$/.test(raw);
   // A fixed presentation version reloads original presets after the approved

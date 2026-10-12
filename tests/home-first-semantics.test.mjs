@@ -51,14 +51,14 @@ test('explicit booking plan checks real slot, shows compact review and changes o
   await ui.applyPlan({fields:{requested_start_at:slot(15).start_at},uncertain_fields:['start_at'],messages:['指定时段已被预约，没有自动更换时间。'],status:'needs_review'});
   assert.match(ui.homeHTML(),/没有自动更换时间/);assert.equal(ui.semanticContext().fields.start_at,'');
 });
-test('home correction keeps mounted controller and supplies safe context; unrelated demand requires explicit choice',async()=>{
+test('home correction keeps mounted controller and new business opens immediately without a discard gate or write',async()=>{
   const f=rootFixture(),output={innerHTML:''},status={textContent:'',innerHTML:''},opened=[],applied=[];
   f.nodes.set('intent-result',output);f.nodes.set('home-card-status',status);
   const c={homeHTML:()=>'<form>draft</form>',openHome:async value=>opened.push(value),leaveHome:()=>{},hasDraft:()=>opened.length>0,hasPending:()=>false,isBusy:()=>false,editVersion:()=>5,semanticContext:()=>({intent:'material',action:'create',fields:{language:'中文'},request_version:5}),applyPlan:async(...v)=>applied.push(v)};
   const ui=createUnifiedUI({root:f.root,controllers:{material:c,booking:c},notify:()=>{},request:async(path,options)=>({intents:[options.body.text.includes('四点')?'booking':'material'],request_version:options.body.request_version,plans:[{intent:options.body.text.includes('四点')?'booking':'material',action:options.body.text==='要英文版'?'correct':'create',fields:{language:'英文'},status:'ready'}]})});ui.setIdentity(actor);
   await ui.runQuery('申请在读证明');const original=output.innerHTML;
   await ui.runQuery('要英文版');assert.equal(applied.length,1);assert.equal(opened.length,1);assert.equal(output.innerHTML,original);
-  await ui.runQuery('预约四点讨论室');assert.equal(opened.length,1);assert.match(status.innerHTML,/当前草稿保留/);assert.match(status.innerHTML,/放下当前草稿/);
+  await ui.runQuery('预约四点讨论室');assert.equal(opened.length,2);assert.equal(ui.detailOwner(),'booking');assert.doesNotMatch(output.innerHTML,/放下当前草稿|unify-replace/);
 });
 test('two plans for the same business require selecting one and never auto-open or write',async()=>{
   const f=rootFixture(),output={innerHTML:''},opened=[];f.nodes.set('intent-result',output);
@@ -67,4 +67,14 @@ test('two plans for the same business require selecting one and never auto-open 
   await ui.runQuery('明天三点和四点分别预约讨论室');assert.equal(opened.length,0);assert.match(output.innerHTML,/这次先处理哪一件/);assert.match(output.innerHTML,/data-index="1"/);
   await f.events.click({target:{closest:()=>({dataset:{action:'unify-plan',index:'1'}})}});
   assert.equal(opened.length,1);assert.equal(opened[0].plan,plans[1]);
+});
+
+test('leaving an assignment for a query or another assignment opens the actual new object, never updates the old answer',async()=>{
+  const f=rootFixture(),output={innerHTML:''},opened=[],applied=[];f.nodes.set('intent-result',output);
+  const c={homeHTML:()=>'<form>old answer</form>',openHome:async data=>opened.push(data),leaveHome(){},hasDraft:()=>true,hasPending:()=>false,isBusy:()=>false,semanticContext:()=>({intent:'learning',action:'submit',fields:{assignment_id:'old',answer:'old draft'}}),applyPlan:plan=>applied.push(plan)};
+  let plan={intent:'learning',action:'query',fields:{},query_result:{kind:'schedule',sessions:[]},status:'ready'};
+  const ui=createUnifiedUI({root:f.root,controllers:{learning:c},notify(){},request:async(_path,options)=>({intents:['learning'],plans:[plan],request_version:options.body.request_version})});ui.setIdentity(actor);
+  await ui.openCard('assignment');await ui.runQuery('查明天课表');assert.equal(applied.length,0);assert.equal(opened.at(-1).plan.action,'query');
+  plan={intent:'learning',action:'submit',fields:{assignment_id:'new',answer:'new answer'},status:'ready'};
+  await ui.runQuery('交另一份作业');assert.equal(applied.length,0);assert.equal(opened.at(-1).mode,'assignment');assert.equal(opened.at(-1).plan.fields.assignment_id,'new');
 });

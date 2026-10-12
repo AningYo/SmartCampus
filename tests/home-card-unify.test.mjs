@@ -59,6 +59,20 @@ test('unknown write snapshots block replacement/new queries and remain on the or
   assert.equal(f.calls.length,reads);assert.equal(f.output.innerHTML,html);assert.equal(f.opened.length,1);assert.match(f.notices.join(''),/核对当前提交结果/);
 });
 
+test('a user can switch cards during recognition; the late former read cannot replace the chosen card',async()=>{
+  let release;const f=fixture({match:options=>new Promise(resolve=>release=()=>resolve({intents:['repair'],request_version:options.body.request_version}))});
+  const reading=f.ui.runQuery('旧报修需求');
+  await f.listeners.click({target:{closest:()=>({dataset:{action:'unify-guide',kind:'material',query:''}})}});
+  assert.equal(f.ui.isBusy(),false);assert.equal(f.ui.detailOwner(),'material');const chosen=f.output.innerHTML;
+  release();await reading;assert.equal(f.output.innerHTML,chosen);assert.equal(f.ui.detailOwner(),'material');
+});
+
+test('direct card entry also invalidates a late parser instead of restoring the former domain',async()=>{
+  let release;const f=fixture({match:options=>new Promise(resolve=>release=()=>resolve({intents:['booking'],request_version:options.body.request_version}))});
+  const reading=f.ui.runQuery('预约需求');await f.ui.openCard('material');const chosen=f.output.innerHTML;
+  release();await reading;assert.equal(f.output.innerHTML,chosen);assert.equal(f.ui.detailOwner(),'material');assert.equal(f.ui.isBusy(),false);
+});
+
 test('record detail hosts do not expose an unrelated new repair or material form underneath the read',async()=>{
   for(const kind of ['repair','material']){
     const f=fixture();await f.ui.openCard(kind,{id:'owned-record',mode:'detail',text:''});

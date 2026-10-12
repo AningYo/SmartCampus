@@ -32,7 +32,7 @@ export function homeGuidance(summary,round=0){
 export const repairHandoffHTML=(text,canUse)=>`<section class="surface unify-repair-handoff" aria-label="首页新报修描述"><h2>已有报修信息待核对</h2><p>当前信息已保留。首页的新描述：</p><p class="unify-original">${esc(text)}</p><div class="result-options">${canUse?'<button class="btn secondary" data-action="unify-use-repair-text">返回描述，使用新原文</button>':'<p>请先核实当前提交结果，再开始新的报修。</p>'}<button class="btn ghost" data-action="unify-keep-repair-draft">继续当前报修</button></div></section>`;
 export const beijingTime=value=>new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(value));
 const openLink=kind=>`<button class="text-link" data-action="unify-open" data-kind="${kind}">${labels[kind]} ${icon('arrow')}</button>`;
-const closeButton=()=>`<button type="button" class="icon-button home-card-close" data-action="unify-close" aria-label="关闭办理卡片" title="关闭">${icon('close')}</button>`;
+const closeButton=()=>`<button type="button" class="icon-button home-card-close" data-action="unify-close" aria-label="关闭办理卡片" title="关闭">${icon('close-small')}</button>`;
 const cardHeading=(title,link='')=>`<div class="home-card-heading"><h2 id="home-card-title" tabindex="-1">${title}</h2><div class="home-card-actions">${link}${closeButton()}</div></div>`;
 const activityRows=records=>records.map(r=>`<button class="activity-row" data-action="unify-record" data-kind="${esc(r.kind)}" data-id="${esc(r.id)}"><span class="service-icon">${icon(r.kind==='repair'?'tool':r.kind==='booking'?'users':'file')}</span><span class="row-copy"><span class="row-title">${esc(r.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(r.updated_at))} · 北京时间</span></span>${statusBadge(r.status,statuses)}</button>`).join('');
 
@@ -41,7 +41,7 @@ const activityRows=records=>records.map(r=>`<button class="activity-row" data-ac
 export function createUnifiedUI({root=globalThis.document,request=pilotRequest,onUnauthorized,openModule,openRecord,notify,controllers={},transitionGuidance=async(_node,apply)=>apply()}) {
   let identity=null,epoch=0,version=0,summary=null,loading=false,readError='',query='',result=null,queryBusy=false,readVersion=0;
   let card=null,cardVersion=0,recordFilter='all',cardText='',mounted=false,cardClosed=false,guidanceRound=0,guidanceBusy=false,guidanceVersion=0;
-  let proposed=null,planRecords=null;
+  let planRecords=null;
   const semanticDisabled=new Map();
   function lockConfirmation(lock){
     if(!lock){for(const [node,disabled] of semanticDisabled)if(node.isConnected)node.disabled=disabled;semanticDisabled.clear();return;}
@@ -50,11 +50,17 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   root.addEventListener('submit',event=>{if(queryBusy&&event.target.closest?.('#home-card')){event.preventDefault();event.stopImmediatePropagation();notify('正在整理修改，请等待新信息后再确认。',true);}},true);
   root.addEventListener('click',event=>{if(queryBusy&&event.target.closest?.('#home-card [data-action="booking-confirm"], #home-card [data-action="booking-cancel-confirm"]')){event.preventDefault();event.stopImmediatePropagation();}},true);
   const controller=kind=>controllers[kind==='assignment'?'learning':kind];
-  const pending=()=>Object.values(controllers).some(c=>c?.hasPending?.()||c?.isBusy?.());
+  const pending=()=>Object.values(controllers).some(c=>c?.hasPending?.()||(c?.isWriting?.()??c?.isBusy?.()));
+  function cancelEntryRead(){
+    if(!queryBusy)return;
+    version++;cardVersion++;queryBusy=false;lockConfirmation(false);
+    for(const c of Object.values(controllers))c?.cancelHomeParsing?.();
+    const submit=root.querySelector('#intent-form button[type="submit"]');if(submit)submit.disabled=false;
+  }
   function leaveHome(){cardVersion++;version++;guidanceVersion++;guidanceBusy=false;root.getElementById('home-guidance-refresh')?.removeAttribute('aria-busy');queryBusy=false;lockConfirmation(false);mounted=false;for(const c of Object.values(controllers))c?.leaveHome?.();}
   function setIdentity(next) {
     if(identity?.account_id===next?.account_id&&identity?.role===next?.role){identity=next;return;}
-    leaveHome();identity=next;epoch++;version++;readVersion++;summary=null;readError='';loading=false;query='';result=null;queryBusy=false;card=null;cardText='';recordFilter='all';cardClosed=false;guidanceRound=0;proposed=null;planRecords=null;
+    leaveHome();identity=next;epoch++;version++;readVersion++;summary=null;readError='';loading=false;query='';result=null;queryBusy=false;card=null;cardText='';recordFilter='all';cardClosed=false;guidanceRound=0;planRecords=null;
   }
   function listHTML(filter='all'){
     const notice=readError?`<p class="info-note" role="status">${esc(readError)} <button class="text-link" data-action="unify-refresh">重试读取</button></p>`:'';
@@ -86,7 +92,7 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   function homeHTML(){
     const date=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'}).format(summary?new Date(summary.now):new Date());
     mounted=false;
-return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>你好，${esc(identity?.name||'同学')}</span><span>·</span><span>${esc(date)}</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section><section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">${aiIdentity()}</div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>${esc(query)}</textarea><div class="command-bottom"><div class="command-scope">${icon('shield')}<span>学习 · 预约 · 报修 · 材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit" ${queryBusy?'disabled':''}>开始办理 <span class="home-entry-arrow" aria-hidden="true">${icon('arrow')}</span></button></div></form><div class="suggestions home-guidance" id="home-guidance"><div id="home-guidance-items" class="home-guidance-items">${guidanceHTML()}</div><button type="button" class="icon-button home-guidance-refresh" id="home-guidance-refresh" data-action="unify-guidance-refresh" aria-label="换一组推荐" title="换一组推荐">${icon('refresh')}</button></div><p class="intent-footnote">整理信息和查询进度，提交仍由你确认</p><div id="intent-result" class="result">${resultHTML()}</div></section><div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ${icon('chevron')}</a></div><div class="surface attention-list" id="unify-attention">${attentionHTML()}</div></section><section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ${icon('chevron')}</a></div><div class="surface activity-list" id="unify-activity">${activeHTML()}</div></section></div>`;
+return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>你好，${esc(identity?.name||'同学')}</span><span>·</span><span>${esc(date)}</span></div><h1>今天有什么需要处理的？</h1><p>告诉 SmartCampus 你的需求，让校园事务更简单。</p></section><section class="intent-area" aria-label="智能校园入口"><form class="command" id="intent-form"><div class="command-top">${aiIdentity()}</div><textarea id="intent-input" name="query" maxlength="500" rows="2" aria-label="描述你的校园需求" placeholder="例如：我们寝室空调不制冷了…" required>${esc(query)}</textarea><div class="command-bottom"><div class="command-scope">${icon('shield')}<span>学习 · 预约 · 报修 · 材料</span><kbd class="kbd">Ctrl K</kbd></div><button class="btn primary" type="submit" ${queryBusy?'disabled':''}>开始办理 <span class="home-entry-arrow" aria-hidden="true">${icon('arrow')}</span></button></div></form><div class="suggestions home-guidance" id="home-guidance"><div id="home-guidance-items" class="home-guidance-items">${guidanceHTML()}</div><button type="button" class="icon-button home-guidance-refresh" id="home-guidance-refresh" data-action="unify-guidance-refresh" aria-label="换一组推荐" title="换一组推荐">${icon('refresh-small')}</button></div><p class="intent-footnote">整理信息和查询进度，提交仍由你确认</p><div id="intent-result" class="result">${resultHTML()}</div></section><div class="home-bottom"><section><div class="section-head"><h2>需要留意</h2><a class="text-link" href="#learning">全部任务 ${icon('chevron')}</a></div><div class="surface attention-list" id="unify-attention">${attentionHTML()}</div></section><section><div class="section-head"><h2>正在办理</h2><a class="text-link" href="#progress">我的事务 ${icon('chevron')}</a></div><div class="surface activity-list" id="unify-activity">${activeHTML()}</div></section></div>`;
   }
   function activeHTML(){
     if(!summary)return `<p role="status">${esc(readError||'正在读取本人事务…')}</p>`;
@@ -139,8 +145,9 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     if(shell&&root.createElement){const next=root.createElement('div');next.innerHTML=html;const replacement=next.querySelector('#home-card');if(replacement){shell.replaceChildren(...replacement.childNodes);return;}}
     output.innerHTML=html;
   }
-  async function openCard(kind,data={}){
+  async function openCard(kind,data={},fromRecognition=false){
     if(identity?.role!=='student'||!cardLabels[kind])return;
+    if(!fromRecognition)cancelEntryRead();
     const sameOwner=card&&(card.kind===kind||['learning','assignment'].includes(card.kind)&&['learning','assignment'].includes(kind));
     if(pending()&&!sameOwner){notify('请先核对当前提交结果，或重试原提交。',true);return;}
     if(pending()&&card)kind=card.kind;
@@ -174,6 +181,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     text=String(text).trim();if(!text){notify('请先描述你的需求。',true);return;}
     if(pending()){notify('请先核对当前提交结果，或重试原提交。',true);return;}
     const previous=card,current=controller(previous?.kind);
+    const domainVersions=Object.fromEntries(Object.entries(controllers).map(([kind,c])=>[kind,c?.editVersion?.()]));
     const context=current?.hasDraft?.()?current.semanticContext?.():null,editVersion=current?.editVersion?.();
     const keep=!!context&&!cardClosed&&mounted;
     if(!keep){for(const c of Object.values(controllers))c?.leaveHome?.();card=null;mounted=false;cardClosed=false;cardVersion++;}
@@ -182,14 +190,13 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     if(keep)cardStatus('正在整理补充信息；已有内容保留。');else if(output)output.innerHTML=resultHTML();if(button)button.disabled=true;
     try {const data=await request('/api/unify/matches',{body:{text,request_version:ticket,...(context?{context}:{})}});if(owner!==epoch||ticket!==version||data.request_version!==ticket)return;result=data;
       const plan=data.plans?.length===1?data.plans[0]:null;
-      if(context&&plan?.action==='correct'&&plan.intent===context.intent&&current?.applyPlan){
+      if(context&&plan?.action==='correct'&&plan.intent===context.intent&&current?.applyPlan&&!(plan.intent==='learning'&&plan.fields?.assignment_id&&plan.fields.assignment_id!==context.fields?.assignment_id)){
         if(keep){await current.applyPlan(plan,editVersion);cardStatus((plan.messages||[]).join(' ')||'已更新点名字段，请核对。');}
-        else await openCard(previous.kind,{text:'',plan,editVersion});
-      }else if(context&&data.intents.length){
-        proposed={data,text,editVersion};if(!keep)await openCard(previous.kind,{text:''});
-        const status=root.getElementById('home-card-status');
-        if(status){status.innerHTML=`新需求已整理，当前草稿保留。<span class="home-draft-choice"><button class="text-link" data-action="unify-keep">继续当前办理</button><button class="text-link" data-action="unify-replace">放下当前草稿，办理新需求</button></span>`;}
-      }else if((!data.plans||data.plans.length===1)&&data.intents.length===1&&(controller(data.intents[0])?.openHome||data.intents[0]==='progress'&&Object.keys(controllers).length))await acceptPlan(plan,data,text,editVersion);
+        else await openCard(previous.kind,{text:'',plan,editVersion},true);
+      }else if(context&&plan&&plan.intent!=='learning'&&plan.intent===context.intent&&current?.applyPlan&&!['invalid_input','out_of_scope'].includes(plan.status)){
+        if(keep){await current.applyPlan(plan,editVersion);cardStatus((plan.messages||[]).join(' ')||'已更新需求，未提及的填写内容保留，请核对。');}
+        else await openCard(previous.kind,{text:'',plan,editVersion},true);
+      }else if((!data.plans||data.plans.length===1)&&data.intents.length===1&&(controller(data.intents[0])?.openHome||data.intents[0]==='progress'&&Object.keys(controllers).length))await acceptPlan(plan,data,text,domainVersions[plan?.intent||data.intents[0]]);
       else{displayResult(resultHTML());if(data.intents.some(k=>['learning','progress'].includes(k)))await start();}}
     catch(e){if(owner!==epoch||ticket!==version)return;if(e.status===401){onUnauthorized();return;}result={error:'在线服务暂不可用，请重试或直接选择事项。'};if(keep)cardStatus('整理失败，当前内容和原文保留，请重试。');else displayResult(resultHTML());}
     finally{if(owner===epoch&&ticket===version){queryBusy=false;lockConfirmation(false);if(button?.isConnected)button.disabled=false;}}
@@ -200,10 +207,10 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     if(kind==='progress'){
       planRecords=plan?.query_result?.records||null;
       if(plan?.fields?.record_id&&plan.fields.record_kind){
-        await openCard(plan.fields.record_kind,{id:plan.fields.record_id,mode:'detail',text:'',plan});return;
+        await openCard(plan.fields.record_kind,{id:plan.fields.record_id,mode:'detail',text:'',plan},true);return;
       }
     }else planRecords=null;
-    await openCard(kind==='learning'&&(plan?.action==='submit'||!plan&&isAssignmentRequest(text))?'assignment':kind,{text,plan,booking:data.booking,editVersion});
+    await openCard(kind==='learning'&&(plan?.action==='submit'||!plan&&isAssignmentRequest(text))?'assignment':kind,{text,plan,booking:data.booking,editVersion},true);
     if(card&&plan)cardStatus(controller(card.kind)?.homeStatus?.()||(plan.messages||[]).join(' ')||((plan.missing_fields?.length||plan.uncertain_fields?.length)?'请补充必要信息，再核对确认。':plan.action==='query'?'查询结果 · 北京时间':'已整理，请核对后确认。'));
   }
   function progressHTML(){return `<div class="unify-progress-shell"><div class="page-heading"><div><h1>每一件事，都有进展。</h1><p>本人预约、报修和材料申请，统一查看。</p></div><button class="btn secondary" data-action="unify-refresh">刷新进度</button></div><div class="surface records" id="unify-progress">${listHTML()}</div></div>`;}
@@ -214,12 +221,10 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     else if(node.dataset.action==='unify-guidance-refresh')await refreshGuidance();
     else if(node.dataset.action==='unify-close')closeCard();
     else if(node.dataset.action==='unify-recover'&&cardClosed&&controller(card?.kind)?.hasPending?.())await openCard(card.kind,{text:''});
-    else if(node.dataset.action==='unify-keep'){proposed=null;cardStatus('当前草稿已保留。');}
-    else if(node.dataset.action==='unify-replace'&&proposed&&!pending()){const next=proposed;proposed=null;controller(card?.kind)?.resetForNew?.();card=null;result=next.data;if(next.data.plans?.length>1)displayResult(resultHTML());else await acceptPlan(next.data.plans?.[0],next.data,next.text,next.editVersion);}
     else if(node.dataset.action==='unify-plan'){const plan=result?.plans?.[Number(node.dataset.index)];if(plan&&!pending())await acceptPlan(plan,{...result,intents:[plan.intent]},query);}
-    else if(node.dataset.action==='unify-guide'){if(node.dataset.query)await runQuery(node.dataset.query);else await openCard(node.dataset.kind,{text:''});}
-    else if(node.dataset.action==='unify-open'){const plan=result?.plans?.find(p=>p.intent===node.dataset.kind);await acceptPlan(plan,{...result,intents:[node.dataset.kind]},query);}
-    else if(node.dataset.action==='unify-record')await recordInCard(node.dataset.kind,node.dataset.id);
+    else if(node.dataset.action==='unify-guide'){cancelEntryRead();if(node.dataset.query)await runQuery(node.dataset.query);else await openCard(node.dataset.kind,{text:''});}
+    else if(node.dataset.action==='unify-open'){cancelEntryRead();const plan=result?.plans?.find(p=>p.intent===node.dataset.kind);await acceptPlan(plan,{...result,intents:[node.dataset.kind]},query);}
+    else if(node.dataset.action==='unify-record'){cancelEntryRead();await recordInCard(node.dataset.kind,node.dataset.id);}
     else if(node.dataset.action==='unify-filter'){recordFilter=node.dataset.value;const host=root.getElementById('home-card-body');const tabs=host?.querySelector('.tabs');if(tabs)tabs.outerHTML=filtersHTML();updateSummary();root.querySelector(`[data-action="unify-filter"][data-value="${recordFilter}"]`)?.focus({preventScroll:true});}
   });
   root.defaultView?.addEventListener('focus',()=>{if(root.getElementById('unify-activity')||root.getElementById('unify-progress'))start();});

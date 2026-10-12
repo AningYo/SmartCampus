@@ -27,7 +27,7 @@ from .home_intent import HomeRequest, build_home_plan
 from .home_fields import contact_fields
 from .academic import AcademicStore
 from .profile import ProfileStore, ProfilePatch
-from .registration import RegistrationBody
+from .registration import RegistrationBody, HistoricalRegistrationReplay
 from .avatar import AvatarUpload, avatar_catalog
 
 COOKIE = "smartcampus_pilot_session"
@@ -197,7 +197,7 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
             return avatar_catalog()
 
         @app.post('/api/auth/register')
-        def register_account(data: RegistrationBody, request: Request, response: Response):
+        def register_account(data: RegistrationBody | HistoricalRegistrationReplay, request: Request, response: Response):
             now, client = time.monotonic(), 'register:' + (request.client.host if request.client else 'local')
             with lock:
                 for key in [key for key, value in attempts.items() if now-value[1]>60]:

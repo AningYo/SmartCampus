@@ -14,7 +14,7 @@ def registration(client, username="apistudent", request_id="api-registration-fir
     password=secrets.token_urlsafe(20)
     classes=client.get("/api/registration/classes").json()["classes"]
     body={"username":username,"password":password,"password_confirm":password,"name":"接口学生",
-          "gender":"undisclosed","class_id":classes[0]["id"],"request_id":request_id}
+          "gender":"male","class_id":classes[0]["id"],"request_id":request_id}
     return body
 
 
@@ -23,6 +23,41 @@ def login(client, body):
     assert response.status_code==200
     client.headers["X-CSRF-Token"]=response.json()["csrf_token"]
     return response.json()
+
+
+def test_gender_writes_and_exact_legacy_registration_replay(tmp_path):
+    import hashlib
+    import json
+    import sqlite3
+    path=tmp_path/'gender.sqlite3'
+    client=TestClient(create_app(path,testing=True,auth_settings=AuthSettings()))
+    body=registration(client)
+    headers={'X-SmartCampus-Client':'web'}
+    for value in ('undisclosed','other','',None):
+        assert client.post('/api/auth/register',json={**body,'gender':value},headers=headers).status_code==422
+    created=client.post('/api/auth/register',json=body,headers=headers).json()
+    login(client,body)
+    for value in ('undisclosed','other',''):
+        assert client.patch('/api/profile',json={'expected_version':1,'gender':value}).status_code==422
+    assert client.get('/api/profile').json()['version']==1
+    # Simulate a completed request from the previous version, without migrating
+    # or assigning the sex of an actual user's legacy profile.
+    legacy={**body,'gender':'undisclosed'}
+    payload={k:v for k,v in legacy.items() if k not in ('password','password_confirm','request_id')}
+    digest=hashlib.sha256(json.dumps(payload,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+    with sqlite3.connect(path) as db:
+        db.execute('UPDATE account_profiles SET gender=? WHERE account_id=?',('undisclosed',created['account_id']))
+        db.execute('UPDATE registration_requests SET payload_digest=? WHERE request_id=?',(digest,body['request_id']))
+    replay=client.post('/api/auth/register',json=legacy,headers=headers)
+    assert replay.status_code==200 and replay.json()['account_id']==created['account_id']
+    assert client.post('/api/auth/register',json={**legacy,'request_id':'brand-new-legacy-key'},headers=headers).status_code==422
+    assert client.post('/api/auth/register',json={**legacy,'name':'changed'},headers=headers).status_code==409
+    assert client.get('/api/profile').json()['gender']=='undisclosed'
+    assert client.patch('/api/profile',json={'expected_version':1,'name':'旧资料保留'}).json()['gender']=='undisclosed'
+    updated=client.patch('/api/profile',json={'expected_version':2,'gender':'female'})
+    assert updated.status_code==200 and updated.json()['gender']=='female'
+    with sqlite3.connect(path) as db:
+        assert db.execute('SELECT COUNT(*) FROM auth_accounts').fetchone()[0]==1
 
 
 def test_registration_precise_anonymous_boundary_no_secrets(tmp_path):

@@ -83,8 +83,8 @@ class ReplayJSONProvider:
         if re.search(r'课|作业|日程', text):
             scope = 'pending' if '未交' in text else 'next' if '下一节' in text else 'week' if '本周' in text else 'today'
             return semantic_raw('learning', action='query', scope=scope)
-        if re.search(r'预约|羽毛球|讨论室', text):
-            fields = {'resource_name': '讨论室' if '讨论室' in text else '羽毛球场'}
+        if re.search(r'预约|羽毛球|讨论室|会议室', text):
+            fields = {'resource_name': '会议室' if '会议室' in text else '讨论室' if '讨论室' in text else '羽毛球场'}
             return semantic_raw('booking', fields)
         if re.search(r'报修|空调|灯|水管|寝室.*故障', text):
             device = '空调' if '空调' in text else '照明' if '灯' in text else '水电' if '水管' in text else None

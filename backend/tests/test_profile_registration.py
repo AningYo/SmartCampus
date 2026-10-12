@@ -30,7 +30,7 @@ def domain(tmp_path):
 def request(**changes):
     password = secrets.token_urlsafe(20)
     return RegistrationBody.model_validate(dict(username="studentone",password=password,password_confirm=password,
-         name=" 新同学 ",gender="undisclosed",class_id="class-one",request_id="registration-request-001",**changes))
+         name=" 新同学 ",gender="male",class_id="class-one",request_id="registration-request-001",**changes))
 
 
 def actor(profile):

@@ -19,7 +19,7 @@ class ProfilePatch(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, hide_input_in_errors=True)
     expected_version: int = Field(ge=1)
     name: str | None = Field(default=None, min_length=1, max_length=40)
-    gender: Literal["male", "female", "undisclosed"] | None = None
+    gender: Literal["male", "female"] | None = None
     avatar_preset: str | None = None
     phone: str | None = Field(default=None, max_length=11, repr=False)
     email: str | None = Field(default=None, max_length=254, repr=False)
@@ -143,6 +143,8 @@ class ProfileStore:
                     if previous["payload_digest"] != digest or not password_matches(data.password.get_secret_value(), previous["password_hash"]):
                         raise HTTPException(409, "原注册请求与当前内容不同，请核对原请求或重新开始注册")
                     return self.detail(db, previous["account_id"]), False
+                if data.gender not in ("male", "female"):
+                    raise HTTPException(422, "请选择男或女；旧注册请求仅可核对已创建的账户")
                 selected = db.execute("SELECT id FROM academic_classes WHERE id=? AND active=1", (data.class_id,)).fetchone()
                 if not selected:
                     raise HTTPException(422, "所选班级不可用，请重新选择")

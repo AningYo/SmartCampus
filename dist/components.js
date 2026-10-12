@@ -1,6 +1,10 @@
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 // Compact 16-unit silhouettes keep small controls legible at 12–18 CSS pixels.
 const compactPaths = {
+  'close-small':'M2 2h2v2H2Zm8 0h2v2h-2ZM4 4h2v2H4Zm4 0h2v2H8ZM6 6h2v2H6ZM4 8h2v2H4Zm4 0h2v2H8ZM2 10h2v2H2Zm8 0h2v2h-2Z',
+  'refresh-small':'M4 2h6v2H4ZM2 4h2v4H2Zm8 0h2V2h2v6H8V6h2ZM2 10h2v2h6v2H2Zm8-2h2v4h-2Z',
+  male:'M8 2h6v6h-2V6l-2 2H8l4-4H8ZM2 8h2V6h4v2H4v4h4V8h2v4H8v2H4v-2H2Z',
+  female:'M4 1h6v2H4ZM2 3h2v4h6V3h2v4h-2v2H8v2h3v2H8v3H6v-3H3v-2h3V9H4V7H2Z',
   arrow:'M5 2h2v2h2v2h2v2h2v2h-2v2H9v2H7v2H5Z',
   chevron:'M5 2h2v2h2v2h2v2h2v2h-2v2H9v2H7v2H5Z',
   back:'M11 2H9v2H7v2H5v2H3v2h2v2h2v2h2v2h2Z',

@@ -41,10 +41,14 @@ def contact_fields(text):
 
 def local_dates(text, today):
     values, invalid = [], False
-    for word, offset in [('今天', 0), ('明天', 1), ('后天', 2)]:
+    for word, offset in [('今天', 0), ('明天', 1), ('后天', 2), ('大后天', 3)]:
         if re.search(('(?<!大)' if word == '后天' else '') + word, text):
             values.append(today + timedelta(days=offset))
-    if re.search(r'大后天|下下周', text): invalid = True
+    for match in re.finditer(r'(?<![\d零一二两三四五六七八九十])(\d{1,3}|[零一二两三四五六七八九十]+)(?:天|日)(?:之|以)?后', text):
+        count = int(match[1]) if match[1].isdigit() else chinese_hour(match[1])
+        if count is None: invalid = True
+        else: values.append(today + timedelta(days=count))
+    if re.search(r'下下周', text): invalid = True
     for match in re.finditer(r'(?<!\d)(?:(20\d{2})[-/年])?(\d{1,2})[-/月](\d{1,2})(?:日)?(?!\d)', text):
         try:
             values.append(date(int(match[1] or today.year), int(match[2]), int(match[3])))

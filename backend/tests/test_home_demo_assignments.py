@@ -39,7 +39,7 @@ def domain(tmp_path):
 def register(profile, username, class_id):
     password = secrets.token_urlsafe(24)
     account, _ = profile.register(RegistrationBody(username=username, password=password,
-        password_confirm=password, name="合成学生", gender="undisclosed", class_id=class_id,
+        password_confirm=password, name="合成学生", gender="male", class_id=class_id,
         request_id="home-demo-registration-" + username))
     return account["account_id"]
 

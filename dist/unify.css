@@ -12,9 +12,13 @@
 .home-card-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .home-card-actions{display:flex;align-items:center;gap:14px;flex:none}
 .home-card-actions .text-link{font-size:13px;white-space:nowrap}
-.home-card-actions .home-card-close{width:32px;height:32px;min-width:32px;min-height:32px;padding:6px;position:relative;flex:none;border:1px solid var(--border);background:transparent}
-.home-card-close::after,.home-guidance-refresh::after{content:'';position:absolute;inset:-6px}
-.home-card-close .icon,.home-guidance-refresh .icon{width:16px;height:16px}
+.home-card-actions .home-card-close{width:28px;height:28px;min-width:28px;min-height:28px;padding:6px;position:relative;flex:none;border:1px solid var(--border);background:transparent}
+.home-card-close::after,.home-guidance-refresh::after{content:'';position:absolute;inset:-8px}
+.home-card-close .icon,.home-guidance-refresh .icon{width:14px;height:14px}
+.home-card-actions .home-card-close,#home-guidance .home-guidance-refresh{color:var(--ds-text-secondary);border-radius:8px;transition:background-color 160ms,border-color 160ms,color 160ms,box-shadow 160ms}
+.home-card-actions .home-card-close:hover,#home-guidance .home-guidance-refresh:hover{background:var(--ds-brand-soft);border-color:var(--ds-brand-primary);color:var(--ds-brand-primary);box-shadow:inset 0 0 0 1px var(--ds-brand-soft)}
+.home-card-actions .home-card-close:focus-visible,#home-guidance .home-guidance-refresh:focus-visible{outline:2px solid var(--ds-brand-primary);outline-offset:3px}
+.home-card-actions .home-card-close:active,#home-guidance .home-guidance-refresh:active{background:var(--ds-brand-soft);box-shadow:inset 0 0 0 1px var(--ds-brand-primary)}
 .query-result>.home-card-heading{margin-bottom:12px}
 .home-entry-arrow{display:inline-flex;align-items:center;justify-content:center;width:16px;flex:none}
 #home-guidance{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
@@ -22,7 +26,7 @@
 #home-guidance .suggestion{min-height:44px;justify-content:center;min-width:0}
 #home-guidance .suggestion .icon{flex:none}
 #home-guidance .suggestion span{white-space:nowrap}
-#home-guidance .home-guidance-refresh{width:32px;height:32px;min-width:32px;min-height:32px;padding:6px;position:relative;justify-self:center;grid-column:3;border:1px solid var(--border);background:#ffffff7a}
+#home-guidance .home-guidance-refresh{width:28px;height:28px;min-width:28px;min-height:28px;padding:6px;position:relative;justify-self:center;grid-column:3;border:1px solid var(--border);background:#ffffff7a}
 .home-guidance-refresh[aria-busy="true"]{color:var(--primary)}
 @media(max-width:540px){
   #home-guidance{grid-template-columns:minmax(0,1fr) 44px;gap:8px}
@@ -46,6 +50,7 @@
 .home-card .learn-home-section+.learn-home-section{margin-top:20px}
 .home-card .learn-home-section .tabs{margin:0}
 .home-card #home-card-detail:not(:empty){margin-top:20px;border-top:1px solid var(--border);padding-top:12px}
+.home-card #home-card-detail{scroll-margin-top:128px}
 .home-card #home-card-detail .dialog-heading{padding:12px 0 0}
 .home-card #home-card-detail .dialog-content{padding:20px 0}
 .home-card #home-card-detail .dialog-actions{padding:16px 0 0;background:none}

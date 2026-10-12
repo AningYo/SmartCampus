@@ -11,6 +11,7 @@ const act = (label, action, kind = 'secondary', attrs = '') => button(label, act
 export function createRepairPilot({ render, notify, openDialog, closeDialog, student, navigate = () => {}, request = pilotRequest, root = globalThis.document, currentView = () => globalThis.location?.hash || '#repair', onIdentity = () => {}, onHomeUpdate = () => render(false), onHomeChange = () => {}, makeRequestId = () => crypto.randomUUID() }) {
   let identity = null, records = [], phase = 'describe', description = '', confirmed = null, requestId = null;
   let busy = false, loading = true, error = '', listError = '', draftOwner = null, created = null;
+  let writing = false, operationVersion = 0;
   let refreshVersion = 0, statusFilter = 'all', search = '', fieldErrors = [];
   let fieldRevision = 0, fieldEdits = {}, fieldSources = {}, homePlan = null;
   const normalDraft = () => ({device:'',description:'',...validProfileContact(identity?.profile)});
@@ -99,7 +100,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     if (plan) { applyPlan(plan, editVersion); return; }
     await parseOnline();
   }
-  function leaveHome() { atHome = false; ++homeVersion; ++refreshVersion; loading = false; cancelParse(); cancelDetail(); incomingText = ''; }
+  function leaveHome() { atHome = false; ++homeVersion; ++refreshVersion; loading = false; cancelParse(); cancelDetail(); incomingText = ''; if(busy&&!writing){++operationVersion;busy=false;} }
   function cancelHomeParsing() {
     if (!atHome) return;
     // A home session read may still be pending before the parser starts.
@@ -229,15 +230,16 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       if (ticket === parseTicket) { parsePending = false; update(phase === 'form' ? (draft.device ? 'pilot-form-title' : 'pilot-device') : undefined); }
     }
   }
-  async function perform(work, {renderBusy = true} = {}) {
+  async function perform(work, {renderBusy = true, write = true} = {}) {
     if (busy) return;
-    busy = true; error = ''; if (renderBusy) update();
+    const ticket=++operationVersion;busy = true; writing=write; error = ''; if (renderBusy) update();
     try { await work(); }
     catch (e) {
+      if(ticket!==operationVersion)return;
       if (e.status === 401) { invalidateParse(); identity = null; records = []; onIdentity(null); }
       error = e.message;
       notify(e.message,true);
-    } finally { busy = false; update(); }
+    } finally { if(ticket===operationVersion){busy = false;writing=false;update();} }
   }
   function fieldError(form, message, names = []) {
     error = message;
@@ -342,12 +344,12 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     else if (action === 'pilot-form') { cancelParse(); phase = 'form'; error = ''; update('pilot-form-title'); }
     else if (action === 'pilot-describe-mode') { cancelParse(); if (formDescriptionEdited) description = draft.description; phase = 'describe'; error = ''; update('pilot-description'); }
     else if (action === 'pilot-new') { resetDraft(); homeText = ''; incomingText = ''; update('pilot-description'); }
-    else if (action === 'pilot-refresh') await perform(refresh);
-    else if (action === 'pilot-detail') await perform(() => detail(control.dataset.id),{renderBusy:false});
+    else if (action === 'pilot-refresh') await perform(refresh,{write:false});
+    else if (action === 'pilot-detail') await perform(() => detail(control.dataset.id),{renderBusy:false,write:false});
     else if (action === 'pilot-detail-refresh') await perform(async () => {
       const note = root.getElementById('pilot-note')?.value || '';
       await detail(control.dataset.id,{note});
-    },{renderBusy:false});
+    },{renderBusy:false,write:false});
   });
   return {
     start: refresh, formHTML, pageHTML, progressHTML, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, cancelDetail, invalidateDetail: cancelDetail, homeActive: () => atHome,
@@ -364,6 +366,6 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
       draft = {...draft,...Object.fromEntries(Object.entries(data).filter(([k,v]) => ['device','location','description'].includes(k) && v !== undefined))};
       description = draft.description; originalText = description; originalContext = false; formDescriptionEdited = false; hints = {}; phase = 'form'; error = '';
     },
-    isBusy: () => busy, hasPending: () => !!confirmed
+    isBusy: () => busy, isWriting: () => busy&&writing, hasPending: () => !!confirmed
   };
 }

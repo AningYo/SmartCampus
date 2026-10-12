@@ -26,6 +26,16 @@ function fixture(){
 }
 const plan={action:'query',scope:{kind:'today',start_date:'2026-10-11',end_date:'2026-10-11',day_part:'afternoon'},fields:{course_id:'course-a'},query_result:{kind:'schedule',start_date:'2026-10-11',end_date:'2026-10-11',day_part:'afternoon',sessions:[session('识别时的旧课程')]}};
 
+test('a new explicit assignment is opened instead of the parked old draft; schedule queries and return preserve both answers',async()=>{
+  const f=fixture();f.state.assignments.push({...assignment,id:'work-b',title:'另一项合成作业'});
+  await f.ui.openHome({plan:{action:'submit',fields:{assignment_id:'work-a',answer:'A的原草稿'}}});
+  await f.ui.openHome({plan:{action:'submit',fields:{assignment_id:'work-b',answer:'B的独立答案'}}});
+  assert.match(f.dialog,/另一项合成作业/);assert.match(f.dialog,/B的独立答案/);assert.doesNotMatch(f.dialog,/A的原草稿/);
+  await f.ui.openHome({plan});assert.equal(f.ui.hasDraft(),false);assert.match(f.ui.homeHTML(),/本人下午课程/);
+  await f.ui.openHome({plan:{action:'submit',fields:{assignment_id:'work-a'}}});assert.match(f.dialog,/A的原草稿/);
+  assert.ok(f.calls.every(c=>!c.body));
+});
+
 test('home scoped course queries refresh actual rows and relative range without another AI call or write',async()=>{
   const f=fixture();await f.ui.openHome({plan});
   const query=f.calls.find(c=>c.path.includes('/schedule?'));assert.match(query.path,/scope=today/);assert.match(query.path,/day_part=afternoon/);assert.match(query.path,/course_id=course-a/);assert.doesNotMatch(query.path,/start_date=/);

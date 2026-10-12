@@ -30,7 +30,7 @@ def test_registration_permissions_profile_and_shared_schedule(tmp_path):
         classes=client.get('/api/registration/classes').json()['classes']
         assert len(classes)==8
         body={'username':'NewLearner','password':'new-test-password-2026','password_confirm':'new-test-password-2026',
-              'name':'新学生','gender':'undisclosed','class_id':'DEMO-2026-CS-1','request_id':'register-original-key'}
+              'name':'新学生','gender':'male','class_id':'DEMO-2026-CS-1','request_id':'register-original-key'}
         assert client.post('/api/auth/register',json=body).status_code==403
         headers={'X-SmartCampus-Client':'web'}
         assert client.post('/api/auth/register',json=body,headers={**headers,'Origin':'https://evil.example'}).status_code==403
