@@ -35,7 +35,9 @@ test('cold transaction detail hydrates the owned record for the original confirm
   assert.equal(f.calls.filter(c=>c.body).length,0,'detail and cancel review must remain read-only');
   await f.click('booking-cancel-confirm',{id:'BK-demo'});
   assert.equal(f.calls.filter(c=>c.path==='/api/bookings/BK-demo/cancel'&&c.body).length,1);
-  assert.match(f.ui.pageHTML(),/这笔预约已取消/);
+  assert.equal(f.dialog,'','the original modal flow closes after confirmed cancellation');
+  assert.equal(f.ui.hasPending(),false);
+  assert.match(f.notices.flat().join(''),/已取消/);
 });
 
 test('first slow records read shows loading, never an unconfirmed empty state',async()=>{
