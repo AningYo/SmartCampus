@@ -1,6 +1,6 @@
 # LEARN-QUIZ-UX-01 候选任务卡 v1.0
 
-日期2026-10-12。状态：PO已整体下发并批准v1.0候选默认规则，独立开发进行中；未批准推送、合并或发布。产品输入 `docs/reviews/2026-10-12/PM-LEARN-QUIZ-UX-01.md` v1.0。
+日期2026-10-12。状态：整批实现、自验及精确源码独立QA工程PASS，等待PO整体验收；未批准或执行推送、合并或发布。产品输入 `docs/reviews/2026-10-12/PM-LEARN-QUIZ-UX-01.md` v1.0。
 
 ## 输入、范围与负责人
 
@@ -59,3 +59,7 @@
 - 契约：`GET /api/assessments`及本人详情、`POST /{id}/attempts`显式开考；本人attempt读取、草稿保存(POST/PUT同handler)、最终submissions POST。管理员`/api/academic/assessments`草稿/发布/关闭/新版本，`/api/academic/assessment-attempts`参考评分/复核/公布。POST别名复用现有CSRF/API适配器，不改Auth核心或扩Staff权限。
 - 时间/状态/卡片与全路由动效清单见 `docs/design/LEARN-QUIZ-UX-01.md`。超时不自动交卷，发布题目版本冻结；答案键和私密rubric不向Student发出。首次演示时间持久化只补缺失。
 - 真供应商预算尚未批准，默认新评分供应商关闭；免费回放可注入于隔离测试环境。新测验识别先采用本人真实对象的只读服务端规则，未运行在线质量验证。HF-08原冻结集及未达标结论保留独立待办。
+
+## 工程交付登记
+
+源码 `18a6528ade35bef0e1097f04b0b4d5929e6a9327`；统一隔离预览4238，QA独立4240。完整Python694、JS341、语法/差异/13PNG与原文件哈希通过；独立QA工程PASS，无开放P1/P2。真实在线评卷与Windows系统偏好手动检查未运行，HF-08在线仍未通过，CI未运行。本人操作与QA操作/证据审阅分别归档于 `docs/handoffs/LEARN-QUIZ-UX-01.md` 与 `docs/reviews/2026-10-12/QA-LEARN-QUIZ-UX-01.md`。仅增量建表，main、用户库/配置/上传/全部旧Worktree保留；等待PO验收后另按明确授权整理统一候选。
