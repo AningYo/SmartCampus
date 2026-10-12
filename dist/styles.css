@@ -11,8 +11,11 @@
 @import url("./profile.css");
 @import url("./academic-admin.css");
 @import url("./avatar.css");
+@import url("./assessment.css");
+@import url("./transactions.css");
 *{box-sizing:border-box} [hidden]{display:none!important}
 html{scroll-behavior:smooth;scrollbar-gutter:stable} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+html[data-motion="off"]{scroll-behavior:auto}html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff);}
 /* Homepage exploration only: opaque business pages retain their existing palette. */
 body[data-page="home"],body[data-page="learning"]{--text:var(--ds-text);--muted:var(--ds-text-secondary);--border:var(--ds-border);--bg:var(--ds-background);--primary-soft:var(--ds-brand-soft)}

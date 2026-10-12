@@ -352,7 +352,7 @@ export function createRepairPilot({ render, notify, openDialog, closeDialog, stu
     },{renderBusy:false,write:false});
   });
   return {
-    start: refresh, formHTML, pageHTML, progressHTML, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, cancelDetail, invalidateDetail: cancelDetail, homeActive: () => atHome,
+    start: refresh, formHTML, pageHTML, progressHTML, openRecord:detail, openSettings, homeHTML, openHome, leaveHome, cancelHomeParsing, cancelDetail, invalidateDetail: cancelDetail, homeActive: () => atHome,
     applyPlan, hasDraft: () => phase === 'form' || !!description && phase !== 'success',
     homeStatus: () => phase === 'form' && ['device','description','location','phone'].every(name=>!!draft[name]) ? '已整理，请核对本人资料与本次信息后确认。' : '',
     resetForNew() { if (!busy && !confirmed) { resetDraft(); homeText = ''; } },

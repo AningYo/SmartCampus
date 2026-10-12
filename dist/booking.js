@@ -270,7 +270,7 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     else if(action==='booking-again'){success=null;selected=null;if(home){homeMode='booking';closeDetail();}update();}
   });
   root.getElementById?.('dialog')?.addEventListener('close',invalidateDetail);
-  return {setIdentity,start,pageHTML,homeHTML,openHome,homeActive:()=>home,leaveHome,invalidateDetail,openRecord:id=>openHome({mode:'records',id}),hasPending:()=>!!snapshot||!!cancelSnapshot,isBusy:()=>busy,
+  return {setIdentity,start,pageHTML,homeHTML,openHome,openDetail:openRecordDetail,homeActive:()=>home,leaveHome,invalidateDetail,openRecord:id=>openHome({mode:'records',id}),hasPending:()=>!!snapshot||!!cancelSnapshot,isBusy:()=>busy,
     applyPlan,editVersion:()=>choiceVersion,hasDraft:()=>!success&&(!!selected||!!homePlan),
     semanticContext:()=>({intent:'booking',action:'create',fields:{resource_id:resourceId,date,start_at:selected?.start_at||'',day_part:homePlan?.fields?.day_part||''},request_version:choiceVersion}),
     resetForNew(){if(!busy&&!snapshot&&!cancelSnapshot){selected=null;homePlan=null;expanded=true;success=null;fieldEdits={};}}

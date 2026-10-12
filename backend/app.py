@@ -29,13 +29,17 @@ from .academic import AcademicStore
 from .profile import ProfileStore, ProfilePatch
 from .registration import RegistrationBody, HistoricalRegistrationReplay
 from .avatar import AvatarUpload, avatar_catalog
+from .assessment import AssessmentStore
+from .assessment_api import register_assessment_routes
+from .assessment_home import assessment_plan
 
 COOKIE = "smartcampus_pilot_session"
 
 
 def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing: bool = False,
                repair_parser: RepairParser | None = None, auth_settings: AuthSettings | None = None,
-               booking_clock=None, learning_clock=None, entry_provider=None) -> FastAPI:
+               booking_clock=None, learning_clock=None, entry_provider=None,
+               assessment_clock=None, grading_provider=None) -> FastAPI:
     """Legacy grant injection is restricted to independent test harnesses."""
     if grants is not None and not testing:
         raise ValueError("Demo grants are only allowed in explicit testing mode")
@@ -50,10 +54,12 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     if auth is not None:
         initialize_home_demo_assignments(learning, auth.settings)
         auth.grant_academic_permissions()
+    assessments = AssessmentStore(store, settings=auth.settings, clock=assessment_clock or learning_clock,
+                                  grading_provider=grading_provider) if auth is not None else None
     parser = repair_parser if repair_parser is not None else RepairParser(CompatibleProvider.from_env())
     administration = AdministrationStore(store) if auth is not None else None
     read_ai = ReadAI(parser, provider=entry_provider)
-    unified = UnifiedQueries(store, bookings, learning, administration) if auth is not None else None
+    unified = UnifiedQueries(store, bookings, learning, administration, assessments=assessments) if auth is not None else None
     sessions: dict[str, tuple[dict, float]] = {}
     attempts: dict[str, tuple[int, float]] = {}
     lock = threading.Lock()
@@ -387,11 +393,16 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
         @app.post('/api/unify/matches')
         async def unify_match(data: HomeRequest, identity: dict = Depends(learning_student)):
+            quiz_plan = assessment_plan(data, assessments, identity)
+            if quiz_plan is not None:
+                return quiz_plan
             return await build_home_plan(data, read_ai, identity, unified)
 
         @app.get('/api/unify/summary')
         def unify_summary(identity: dict = Depends(learning_student)):
             return unified.summary(identity)
+
+        register_assessment_routes(app, assessments, learning_student, actor_dep=actor)
 
     @app.get("/api/{unknown:path}")
     def unknown_api(unknown: str):

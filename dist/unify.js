@@ -1,8 +1,8 @@
 import {pilotRequest} from './repair-api.js';
 import {escapeHTML as esc, icon, aiIdentity, statusBadge, emptyState} from './components.js';
 
-const labels={learning:'学习日程与作业',booking:'场地预约',repair:'寝室报修',material:'材料与证明',progress:'我的事务'};
-const routes={learning:'learning',assignment:'learning',booking:'booking',repair:'repair',material:'materials',progress:'progress'};
+const labels={learning:'学习日程与作业',assessment:'课堂测验',booking:'场地预约',repair:'寝室报修',material:'材料与证明',progress:'我的事务'};
+const routes={learning:'learning',assignment:'learning',assessment:'assessment',booking:'booking',repair:'repair',material:'materials',progress:'progress'};
 const cardLabels={...labels,assignment:'提交作业'};
 export const isAssignmentRequest=text=>!/(未交|没交|未提交|没提交|还有什么)/.test(text)&&/(提交.*作业|交.{0,12}作业|作业.*提交)/.test(text);
 const statuses={pending:'待受理',working:'维修中',done:'已完成',confirmed:'已预约',cancelled:'已取消',review:'待审核',returned:'已退回',approved:'已批准'};
@@ -71,7 +71,10 @@ export function createUnifiedUI({root=globalThis.document,request=pilotRequest,o
   function attentionHTML(){
     if(!summary)return `<p role="status">${esc(readError||'正在读取学习信息…')}</p>`;
     const rows=summary.assignments.filter(a=>a.status!=='submitted').slice(0,2);
-    return rows.length?rows.map(a=>`<a class="attention-row" href="#learning"><span class="date-tile amber">${icon('book')}</span><span class="row-copy"><span class="row-title">${esc(a.course_name)} · ${esc(a.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(a.due_at))} 截止 · ${a.overdue?'已截止':a.urgent?'即将到期':'尚未提交'}</span></span>${icon('chevron')}</a>`).join(''):emptyState('check',summary.assignments.length?'近期作业已完成':'暂无作业安排','前往学习页查看课表与课程。');
+    const now=Date.parse(summary.now),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date(now));
+    const quizzes=(summary.assessments||[]).filter(q=>q.attempt?.status==='active'||q.status==='published'&&!q.attempt&&Date.parse(q.close_at)>now&&(Date.parse(q.close_at)-now<=48*3600000||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date(q.open_at))===today)).sort((a,b)=>Date.parse(a.attempt?.effective_deadline||a.close_at)-Date.parse(b.attempt?.effective_deadline||b.close_at));
+    const quizHTML=quizzes.slice(0,2).map(q=>`<button type="button" class="attention-row" data-action="unify-record" data-kind="assessment" data-id="${esc(q.id)}"><span class="date-tile amber">${icon('book')}</span><span class="row-copy"><span class="row-title">${esc(q.course_name)} · ${esc(q.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(q.attempt?.effective_deadline||q.close_at))} 截止 · ${q.attempt?'作答中':'未开考'} · 合成演示测验</span></span>${icon('chevron')}</button>`).join('');
+    return quizHTML+(rows.length?rows.map(a=>`<a class="attention-row" href="#learning"><span class="date-tile amber">${icon('book')}</span><span class="row-copy"><span class="row-title">${esc(a.course_name)} · ${esc(a.title)}</span><span class="row-subtitle" style="display:block">${esc(beijingTime(a.due_at))} 截止 · ${a.overdue?'已截止':a.urgent?'即将到期':'尚未提交'}</span></span>${icon('chevron')}</a>`).join(''):quizzes.length?'':emptyState('check',summary.assignments.length?'近期作业已完成':'暂无作业安排','前往学习页查看课表与课程。'));
   }
   function guidanceHTML(){return homeGuidance(summary,guidanceRound).map(g=>`<button type="button" class="suggestion" data-action="unify-guide" data-kind="${g.kind}" data-query="${esc(g.text)}">${icon(g.icon)}<span>${esc(g.label)}</span></button>`).join('');}
   function updateGuidance(){
@@ -129,7 +132,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
   function filtersHTML(){return `<div class="tabs" aria-label="事务分类">${[['all','全部'],['booking','预约'],['repair','报修'],['material','材料']].map(([id,label])=>`<button class="tab ${recordFilter===id?'active':''}" data-action="unify-filter" data-value="${id}" aria-pressed="${recordFilter===id}">${label}</button>`).join('')}</div>`;}
   function cardHTML(){
     const c=controller(card?.kind);
-    return `<section class="surface home-card" id="home-card" aria-labelledby="home-card-title">${cardHeading(cardLabels[card.kind],`<a class="text-link" href="#${routes[card.kind]}">完整${card.kind==='progress'?'事务':'页面'} ${icon('chevron')}</a>`)}<p class="home-card-status" id="home-card-status" role="status">${esc(card.status||'')}</p><div id="home-card-body"${card.detailOnly?' hidden':''}>${card.kind==='progress'?filtersHTML()+`<div id="home-progress-records">${listHTML(recordFilter)}</div>`:c?.homeHTML?.()||'<p>正在读取…</p>'}</div><div id="home-card-detail"></div></section>`;
+    return `<section class="surface home-card" id="home-card" aria-labelledby="home-card-title">${cardHeading(cardLabels[card.kind],`<a class="text-link" href="#${routes[card.kind]}">完整${card.kind==='progress'?'事务':'页面'} ${icon('chevron')}</a>`)}<p class="home-card-status" id="home-card-status" role="status">${esc(card.status||'')}</p><div id="home-card-body"${card.detailOnly?' hidden':''}>${card.kind==='progress'&&!c?.homeHTML?filtersHTML()+`<div id="home-progress-records">${listHTML(recordFilter)}</div>`:c?.homeHTML?.()||'<p>正在读取…</p>'}</div><div id="home-card-detail"></div></section>`;
   }
   function closeCard(){
     // Presentation cancellation must never reset drafts or immutable write keys.
@@ -159,7 +162,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     recordFilter=/预约/.test(cardText)?'booking':/报修|维修/.test(cardText)?'repair':/材料|证明|成绩单/.test(cardText)?'material':'all';
     const output=root.getElementById('intent-result');if(!output)return;
     displayResult(cardHTML());mounted=true;
-    if(kind==='progress'){await start();if(ticket===cardVersion&&owner===epoch)cardStatus('');return;}
+    if(kind==='progress'){if(c?.openHome)await c.openHome({...data,text:cardText});await start();if(ticket===cardVersion&&owner===epoch)cardStatus('');return;}
     await c.openHome({...data,text:cardText,mode:kind==='assignment'?'assignment':data.mode||''});
     if(ticket===cardVersion&&owner===epoch&&mounted)cardStatus('');
   }
@@ -172,7 +175,7 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
     if(identity?.role!=='student')return;
     if(card&&!cardClosed&&!mounted&&root.getElementById('intent-result'))await openCard(card.kind,{text:'',mode:card.kind==='assignment'?'assignment':''});
     const ticket=++readVersion,owner=epoch;loading=true;updateSummary();
-    try {const data=await request('/api/unify/summary');if(owner!==epoch||ticket!==readVersion)return;summary=data;readError='';}
+    try {const data=await request('/api/unify/summary');if(owner!==epoch||ticket!==readVersion)return;summary=data;readError='';if(controllers.progress&&!controllers.progress.homeActive?.())controllers.progress.start();}
     catch(e){if(owner!==epoch||ticket!==readVersion)return;if(e.status===401){onUnauthorized();return;}readError=summary?'更新失败，显示上次读取的信息，可能不是最新。':'暂时无法读取，请恢复连接后重试。';}
     finally{if(owner===epoch&&ticket===readVersion){loading=false;const c=controller(card?.kind);if(!queryBusy&&!pending()&&c?.hasDraft&&!c.hasDraft())cardStatus('');if(cardClosed){const output=root.getElementById('intent-result');if(output&&!output.contains?.(root.activeElement))output.innerHTML=resultHTML();}updateSummary();}}
   }
@@ -211,9 +214,9 @@ return `<section class="home-intro"><div class="greeting">${icon('sun')}<span>�
       }
     }else planRecords=null;
     await openCard(kind==='learning'&&(plan?.action==='submit'||!plan&&isAssignmentRequest(text))?'assignment':kind,{text,plan,booking:data.booking,editVersion},true);
-    if(card&&plan)cardStatus(controller(card.kind)?.homeStatus?.()||(plan.messages||[]).join(' ')||((plan.missing_fields?.length||plan.uncertain_fields?.length)?'请补充必要信息，再核对确认。':plan.action==='query'?'查询结果 · 北京时间':'已整理，请核对后确认。'));
+    if(card&&plan){const state=controller(card.kind)?.homeStatus?.();cardStatus((typeof state==='string'?state:state?.message)||(plan.messages||[]).join(' ')||((plan.missing_fields?.length||plan.uncertain_fields?.length)?'请补充必要信息，再核对确认。':plan.action==='query'?'查询结果 · 北京时间':'已整理，请核对后确认。'));}
   }
-  function progressHTML(){return `<div class="unify-progress-shell"><div class="page-heading"><div><h1>每一件事，都有进展。</h1><p>本人预约、报修和材料申请，统一查看。</p></div><button class="btn secondary" data-action="unify-refresh">刷新进度</button></div><div class="surface records" id="unify-progress">${listHTML()}</div></div>`;}
+  function progressHTML(){if(controllers.progress?.pageHTML)return controllers.progress.pageHTML();return `<div class="unify-progress-shell"><div class="page-heading"><div><h1>每一件事，都有进展。</h1><p>本人预约、报修和材料申请，统一查看。</p></div><button class="btn secondary" data-action="unify-refresh">刷新进度</button></div><div class="surface records" id="unify-progress">${listHTML()}</div></div>`;}
   root.addEventListener('input',event=>{if(event.target.id==='intent-input'){query=event.target.value;version++;queryBusy=false;lockConfirmation(false);const button=root.querySelector('#intent-form button[type="submit"]');if(button)button.disabled=false;if(card){controller(card.kind)?.cancelHomeParsing?.();cardStatus('');}else{result=null;const node=root.getElementById('intent-result');if(node)node.innerHTML='';}}});
   root.addEventListener('click',async event=>{
     const node=event.target.closest('[data-action^="unify-"]');if(!node)return;

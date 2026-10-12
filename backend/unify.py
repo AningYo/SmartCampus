@@ -71,8 +71,9 @@ async def match_entry(data: MatchRequest, ai, actor_id, today=None):
 
 
 class UnifiedQueries:
-    def __init__(self, repairs, bookings, learning, administration):
+    def __init__(self, repairs, bookings, learning, administration, assessments=None):
         self.repairs, self.bookings, self.learning, self.administration = repairs, bookings, learning, administration
+        self.assessments = assessments
 
     def summary(self, actor):
         if actor['role'] != 'student': raise HTTPException(403, '仅学生账户可查询本人校园事务')
@@ -92,6 +93,7 @@ class UnifiedQueries:
         records.sort(key=lambda row: row['updated_at'], reverse=True)
         tasks = [{'id': a['id'], 'title': a['title'], 'course_name': a['course_name'], 'due_at': a['due_at'],
                   'status': a['status'], 'overdue': a['overdue'], 'urgent': a['urgent']} for a in assignments]
+        quizzes = self.assessments.list_for(actor)['assessments'] if self.assessments is not None else []
         return {'now': schedule['now'], 'timezone': schedule['timezone'], 'today': schedule['today'],
                 'today_sessions': schedule['today_sessions'], 'next_session': schedule['next_session'],
-                'courses': courses, 'assignments': tasks, 'records': records}
+                'courses': courses, 'assignments': tasks, 'records': records, 'assessments': quizzes}

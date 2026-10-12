@@ -2,7 +2,7 @@ import { student, services, courses, states, loadState, persist, initialState, c
 import { recognize, devices } from './intent.js';
 import { createHomepageMotion } from './homepage-motion.js';
 import { createHomeEntryMotion } from './home-entry-motion.js';
-import { MOTION } from './motion-tokens.js';
+import { MOTION, createMotionLifecycle } from './motion-tokens.js';
 import { escapeHTML as escape, icon, ai, button, statusBadge, aiIdentity, filterTabs, taskRow, emptyState as empty } from './components.js';
 import { createRepairPilot } from './repair-pilot.js?visual=m03-static-art';
 import { createAccountUI } from './auth.js';
@@ -15,6 +15,9 @@ import { createRegistrationUI } from './registration.js';
 import { createProfileUI } from './profile.js';
 import { createAcademicAdminUI } from './academic-admin.js';
 import { avatarImage } from './avatar.js';
+import { createAssessmentUI } from './assessment.js';
+import { createAssessmentAdminUI } from './assessment-admin.js';
+import { createTransactionsUI } from './transactions.js';
 
 const $ = (q, node = document) => node.querySelector(q);
 const badge = status => statusBadge(status, states);
@@ -35,13 +38,16 @@ function accountChanged(next, forget = false) {
   unifiedUI?.setIdentity(account);
   profileUI?.setIdentity(account);
   academicAdminUI?.setIdentity(account);
+  assessmentUI?.setIdentity(account);
+  assessmentAdminUI?.setIdentity(account);
+  transactionsUI?.setIdentity(account);
   registrationUI?.setIdentity(account);
   accountReady = true;
   if (!account) { repairPilot?.signOut(forget); route = location.hash === '#register' ? 'register' : 'login'; }
   else if (restoring) {
     const requested = location.hash.slice(1);
-    route = ['profile','academic-admin'].includes(requested) ? requested : account.role === 'staff' ? (requested === 'staff-admin' ? requested : 'staff-repair') : ['home','learning','repair','admin','materials','progress','booking'].includes(requested) ? requested : 'home';
-  } else if (['login','register'].includes(route) || (!['profile','academic-admin'].includes(route) && (account.role === 'staff') !== route.startsWith('staff'))) {
+    route = ['profile','academic-admin','assessment-admin'].includes(requested) ? requested : account.role === 'staff' ? (requested === 'staff-admin' ? requested : 'staff-repair') : ['home','learning','repair','admin','materials','progress','booking','assessment'].includes(requested) ? requested : 'home';
+  } else if (['login','register'].includes(route) || (!['profile','academic-admin','assessment-admin'].includes(route) && (account.role === 'staff') !== route.startsWith('staff'))) {
     route = account.role === 'staff' ? 'staff-repair' : 'home';
     if (location.hash !== '#' + route) location.hash = route;
   }
@@ -49,6 +55,7 @@ function accountChanged(next, forget = false) {
   if (account && ['repair','staff-repair'].includes(route)) repairPilot.start();
   if (account && route === 'booking') bookingUI.start();
   if (account && route === 'learning') learningUI.start();
+  if (account && route === 'assessment') assessmentUI.mount();
   if (account && ['materials','staff-admin'].includes(route)) administrationUI.start();
   if (account && ['home','progress'].includes(route)) unifiedUI.start();
   mountAccountPages();
@@ -60,19 +67,27 @@ const repairPilot = backendPilot ? createRepairPilot({ render, onHomeUpdate:patc
   if (typeof learningUI !== 'undefined') learningUI?.setIdentity(account);
   if (typeof administrationUI !== 'undefined') administrationUI?.setIdentity(account);
   if (typeof unifiedUI !== 'undefined') unifiedUI?.setIdentity(account);
+  if (typeof assessmentUI !== 'undefined') assessmentUI?.setIdentity(account);
+  if (typeof transactionsUI !== 'undefined') transactionsUI?.setIdentity(account);
+  if (typeof assessmentAdminUI !== 'undefined') assessmentAdminUI?.setIdentity(account);
 } }) : null;
 const bookingUI = backendPilot ? createBookingUI({render,onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('booking',content),closeDialog,onUnauthorized:()=>accountChanged(null)}) : null;
 const learningUI = backendPilot ? createLearningUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content => openDomainDialog('learning',content),onUnauthorized:()=>accountChanged(null)}) : null;
 const administrationUI = backendPilot ? createAdministrationUI({onHomeChange:refreshHomeSummary,notify:toast,openDialog:content=>openDomainDialog('material',content),closeDialog,navigate,onUnauthorized:()=>accountChanged(null)}) : null;
-const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI},transitionGuidance:(node,apply)=>homeEntryMotion.swap(node,apply),notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
+const assessmentUI = backendPilot ? createAssessmentUI({notify:toast,onUnauthorized:()=>accountChanged(null),onHomeChange:refreshHomeSummary}) : null;
+const transactionsUI = backendPilot ? createTransactionsUI({notify:toast,onUnauthorized:()=>accountChanged(null),openRecord:openTransactionRecord}) : null;
+const unifiedUI = backendPilot ? createUnifiedUI({controllers:{learning:learningUI,booking:bookingUI,repair:repairPilot,material:administrationUI,assessment:assessmentUI,progress:transactionsUI},transitionGuidance:(node,apply)=>homeEntryMotion.swap(node,apply),notify:toast,onUnauthorized:()=>accountChanged(null),openModule:openUnifiedModule,openRecord:openUnifiedRecord}) : null;
 const registrationUI = backendPilot ? createRegistrationUI({navigate,notify:toast}) : null;
 const profileUI = backendPilot ? createProfileUI({notify:toast,onUpdated:profile=>{account={...account,name:profile.name,profile};repairPilot?.updateProfile(profile);header();unifiedUI?.setIdentity(account);}}) : null;
 const academicAdminUI = backendPilot ? createAcademicAdminUI({notify:toast}) : null;
-const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() || administrationUI.isBusy() || unifiedUI.isBusy() || profileUI.hasPending() || academicAdminUI.hasPending() || registrationUI.hasPending() }) : null;
+const assessmentAdminUI = backendPilot ? createAssessmentAdminUI({notify:toast,onUnauthorized:()=>accountChanged(null)}) : null;
+const accountUI = backendPilot ? createAccountUI({ onIdentity:accountChanged, navigate, notify:toast, isBusy:() => repairPilot.isBusy() || bookingUI.isBusy() || learningUI.isBusy() || administrationUI.isBusy() || assessmentUI.hasPending() || assessmentAdminUI.hasPending() || unifiedUI.isBusy() || profileUI.hasPending() || academicAdminUI.hasPending() || registrationUI.hasPending() }) : null;
 function mountAccountPages(){
   if(route==='register')registrationUI?.mount();
   if(route==='profile')profileUI?.mount();
   if(route==='academic-admin')academicAdminUI?.mount();
+  if(route==='assessment-admin')assessmentAdminUI?.mount();
+  if(route==='progress')transactionsUI?.mount();
 }
 let route = 'home';
 let queryText = '', intentResult = null, repairDraft = null, adminDraft = null;
@@ -83,6 +98,9 @@ const homeMotion = createHomepageMotion(window.gsap);
 const homeEntryMotion = createHomeEntryMotion(window.gsap);
 const homeLook = 'b'; // Approved visual direction; legacy ?look=a links also render B.
 const homeStatic = new URLSearchParams(location.search).get('motion') === 'off';
+document.documentElement.dataset.motion=homeStatic?'off':'normal';
+const motionScope=createMotionLifecycle(window.gsap,{disabled:()=>reduced.matches||homeStatic});
+let dialogCloseVersion=0;
 let lastPixelDetail = -Infinity;
 let pageContext;
 let routeFocusVersion=0;
@@ -122,29 +140,20 @@ function save() {
   if (!persist(state, storage)) toast('浏览器无法保存数据；当前演示仍可继续，刷新后可能丢失。', true);
 }
 function motionEnter(element, success = false) {
-  if (!element || reduced.matches || homeStatic || !window.gsap) return;
-  gsap.killTweensOf(element);
-  gsap.fromTo(element, { autoAlpha:0, y:success ? MOTION.successY : MOTION.enterY, scale:success ? MOTION.successScale : 1 }, { autoAlpha:1, y:0, scale:1, duration:success ? MOTION.success : MOTION.panel, ease:success ? MOTION.successEase : MOTION.enterEase, clearProps:'transform,opacity,visibility' });
+  motionScope.enter(element,success);
 }
 function animatePage() {
-  pageContext?.revert();
-  if (reduced.matches || homeStatic || !window.gsap) return;
-  pageContext = gsap.context(() => {
-    const timeline = gsap.timeline({ defaults:{ duration:MOTION.page, ease:MOTION.enterEase } });
-    timeline.fromTo($('#main'), { autoAlpha:0, y:MOTION.pageY }, { autoAlpha:1, y:0, clearProps:'transform,opacity,visibility' }, 0);
-    const target = $('.command') || $('.panel-pad') || $('.records');
-    if (target) timeline.fromTo(target, { y:4 }, { y:0, clearProps:'transform' }, .04);
-  }, $('#main'));
+  motionScope.page($('#main'));
 }
-reduced.addEventListener('change', () => { pageContext?.revert(); if (reduced.matches && window.gsap) gsap.globalTimeline.getChildren().forEach(t => t.progress(1)); });
+reduced.addEventListener('change', () => {motionScope.cleanup();clearPixelEffects();homeMotion.stop();homeEntryMotion.stop();if(route==='home'&&!reduced.matches){homeMotion.start(homeLook,homeStatic);homeEntryMotion.start(homeStatic);}});
 function toast(message, error = false) {
   const el = document.createElement('div');
   el.className = 'toast' + (error ? ' error' : '');
   el.innerHTML = icon(error ? 'alert' : 'check') + '<span>' + escape(message) + '</span>';
   $('#toast-region').append(el); motionEnter(el);
   setTimeout(() => {
-    if (reduced.matches || !window.gsap) el.remove();
-    else gsap.to(el, { autoAlpha:0, y:5, duration:MOTION.toastExit, onComplete:() => el.remove() });
+    if(!el.isConnected)return;
+    motionScope.exit(el,()=>el.remove(),{y:5,duration:MOTION.toastExit});
   }, 3600);
 }
 function pageTitle(eyebrow, title, subtitle, actions = '') {
@@ -154,7 +163,7 @@ function header() {
   const menuArrow=$('#profile-button > svg');if(menuArrow)menuArrow.outerHTML=icon('down');
   const staff = backendPilot ? account?.role === 'staff' : route.startsWith('staff');
   const nav = staff ? [['staff-repair','维修工单'],['staff-admin','行政申请']] : [['home','首页'],['learning','学习'],['admin','校园服务'],['progress','我的事务']];
-  const activeRoute=['booking','materials','repair'].includes(route)?'admin':route;
+  const activeRoute=['booking','materials','repair'].includes(route)?'admin':route==='assessment'?'learning':route;
   $('#navigation').innerHTML = nav.map(([id, label]) => '<a class="nav-link ' + (activeRoute === id ? 'active' : '') + '" href="#' + id + '"' + (activeRoute === id ? ' aria-current="page"' : '') + '>' + label + '</a>').join('');
   $('#avatar').textContent = staff ? '工' : '林';
   $('#user-label').textContent = staff ? '工作人员' : '林同学';
@@ -170,6 +179,7 @@ function header() {
     $('#user-label').textContent = account?.name || '未登录';
     $('#profile-menu').innerHTML = account ? '<div class="menu-person"><strong>' + escape(account.name) + '</strong><p>' + (staff ? '工作人员' : '学生') + '</p></div><a class="menu-item" href="#profile">'+icon('users')+'个人资料</a>'+(account.permissions?.includes('academic_admin')?'<a class="menu-item" href="#academic-admin">'+icon('book')+'班级与课程管理</a>':'')+'<button class="menu-item" data-action="account-switch">' + icon('arrow') + '切换账号</button><button class="menu-item" data-action="account-logout">' + icon('arrow') + '退出登录</button>' : '<a class="menu-item" href="#login">登录 SmartCampus</a>';
     if (!account) $('#navigation').innerHTML = '';
+    if(account?.permissions?.includes('academic_admin'))$('#profile-menu a[href="#academic-admin"]')?.insertAdjacentHTML('afterend','<a class="menu-item" href="#assessment-admin">'+icon('book')+'课堂测验管理</a>');
   }
 }
 function navigate(next) { if (location.hash.slice(1) === next) render(); else location.hash = next; }
@@ -179,12 +189,10 @@ function taskRows(tasks, compact = false, variant = 'default') {
 }
 function reveal(element) {
   motionEnter(element);
-  if (element) element.scrollIntoView({ block:'start', behavior:reduced.matches ? 'auto' : 'smooth' });
+  if (element) element.scrollIntoView({ block:'start', behavior:reduced.matches||homeStatic ? 'instant' : 'smooth' });
 }
 function dismiss(element, complete) {
-  if (!element || reduced.matches || !window.gsap) { complete(); return; }
-  gsap.killTweensOf(element);
-  gsap.to(element,{autoAlpha:0,y:-4,duration:MOTION.panelExit,ease:'power2.in',onComplete:complete});
+  motionScope.exit(element,complete);
 }
 function home() {
   if (backendPilot) return unifiedUI.homeHTML();
@@ -295,29 +303,31 @@ function render(animate = true) {
   if(backendPilot&&route==='home'&&unifiedUI?.cardActive()&&$('#home-card')){patchRepairCard();return;}
   if (backendPilot && !account && route !== 'register') route = 'login';
   clearPixelEffects();
+  motionScope.cleanup();dialogCloseVersion++;
   homeMotion.stop();
   homeEntryMotion.stop();
   document.body.dataset.page = route;
   document.body.dataset.homeLook = homeLook;
   $('#homepage-sky').hidden = route !== 'home';
   header();
-  $('#main').innerHTML = route === 'register' && backendPilot ? registrationUI.html() : route === 'profile' && backendPilot ? profileUI.html() : route === 'academic-admin' && backendPilot ? academicAdminUI.html() : route === 'login' && backendPilot ? accountUI.loginHTML() : route === 'booking' && backendPilot ? bookingUI.pageHTML() : route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? (backendPilot?serviceBreadcrumb('寝室报修'):'')+repairPage() : route === 'admin' ? adminPage() : route === 'materials' && backendPilot ? materialsPage() : route === 'progress' ? progressPage() : staffPage();
-  document.title = 'SmartCampus · ' + ({register:'注册',profile:'个人资料','academic-admin':'班级与课程管理',login:'登录',home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',materials:'材料与证明',progress:'我的事务',booking:'场地预约','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
+  $('#main').innerHTML = backendPilot&&route==='assessment' ? assessmentUI.pageHTML() : backendPilot&&route==='assessment-admin' ? assessmentAdminUI.html() : route === 'register' && backendPilot ? registrationUI.html() : route === 'profile' && backendPilot ? profileUI.html() : route === 'academic-admin' && backendPilot ? academicAdminUI.html() : route === 'login' && backendPilot ? accountUI.loginHTML() : route === 'booking' && backendPilot ? bookingUI.pageHTML() : route === 'home' ? home() : route === 'learning' ? learning() : route === 'repair' ? (backendPilot?serviceBreadcrumb('寝室报修'):'')+repairPage() : route === 'admin' ? adminPage() : route === 'materials' && backendPilot ? materialsPage() : route === 'progress' ? progressPage() : staffPage();
+  document.title = 'SmartCampus · ' + ({register:'注册',profile:'个人资料','academic-admin':'班级与课程管理','assessment-admin':'课堂测验管理',assessment:'课堂测验',login:'登录',home:'校园事务，一句话开始',learning:'学习',repair:'寝室报修',admin:'校园服务',materials:'材料与证明',progress:'我的事务',booking:'场地预约','staff-repair':'维修处理','staff-admin':'申请审核'}[route]);
   if (animate) animatePage();
   if (route === 'home') { homeMotion.start(homeLook, homeStatic); homeEntryMotion.start(homeStatic); }
 }
 function readRoute() {
   const focusVersion=++routeFocusVersion;
+  if(backendPilot&&route==='progress')transactionsUI.leave();
   if(backendPilot)unifiedUI.leaveHome();
   const next = location.hash.slice(1);
-  route = ['login','register','profile','academic-admin','home','learning','repair','admin','materials','progress','booking','staff-repair','staff-admin'].includes(next) ? next : 'home';
-  if (!backendPilot && ['booking','materials'].includes(route)) route = 'home';
+  route = ['login','register','profile','academic-admin','assessment','assessment-admin','home','learning','repair','admin','materials','progress','booking','staff-repair','staff-admin'].includes(next) ? next : 'home';
+  if (!backendPilot && ['booking','materials','assessment','assessment-admin'].includes(route)) route = 'home';
   if (!backendPilot && route === 'login') route = 'home';
   if (backendPilot && accountReady) {
     if (!account) route = route === 'register' ? route : 'login';
     else if (account.role === 'student' && route.startsWith('staff')) route = 'repair';
-    else if (account.role === 'staff' && !route.startsWith('staff') && !['profile','academic-admin'].includes(route)) route = 'staff-repair';
-    else if (route === 'academic-admin' && !account.permissions?.includes('academic_admin')) route = account.role==='staff'?'staff-repair':'home';
+    else if (account.role === 'staff' && !route.startsWith('staff') && !['profile','academic-admin','assessment-admin'].includes(route)) route = 'staff-repair';
+    else if (['academic-admin','assessment-admin'].includes(route) && !account.permissions?.includes('academic_admin')) route = account.role==='staff'?'staff-repair':'home';
     else if (route === 'login') route = 'home';
   }
   closeMenu();
@@ -327,6 +337,7 @@ function readRoute() {
   if (backendPilot && account && ['repair','staff-repair'].includes(route) && !repairPilot.isBusy() && unifiedNavigation !== route) repairPilot.start();
   if (backendPilot && account && route === 'booking' && unifiedNavigation !== route) bookingUI.start();
   if (backendPilot && account && route === 'learning') learningUI.start();
+  if (backendPilot && account && route === 'assessment') assessmentUI.mount();
   if (backendPilot && account && ['materials','staff-admin'].includes(route)) administrationUI.start();
   if (backendPilot && account && ['home','progress'].includes(route)) unifiedUI.start();
   mountAccountPages();
@@ -386,7 +397,7 @@ async function runQuery(text, target = 'home') {
 async function openUnifiedModule(kind, data={}) {
   const owner=account?.account_id;
   if (!owner || account.role !== 'student') return;
-  const target={learning:'learning',booking:'booking',repair:'repair',material:'materials',progress:'progress'}[kind];
+  const target={learning:'learning',assessment:'assessment',booking:'booking',repair:'repair',material:'materials',progress:'progress'}[kind];
   if (!target) return;
   // Await the real route event: a zero-delay timer can run before hashchange.
   // The entry adapter owns the initial module read during this navigation.
@@ -395,7 +406,9 @@ async function openUnifiedModule(kind, data={}) {
   navigate(target); await mounted;
   unifiedNavigation=null;
   if(account?.account_id!==owner||route!==target)return;
-  if(kind==='material') {
+  if(kind==='assessment') {
+    if(data.id)await assessmentUI.openAssessment(data.id);
+  } else if(kind==='material') {
     const input=$('#admin-query input');if(input)input.value=data.text||'';
     if(data.text)await administrationUI.match(data.text);
   } else if(kind==='repair') {
@@ -431,12 +444,23 @@ async function openUnifiedRecord(kind,id) {
     [...document.querySelectorAll('[data-action="pilot-detail"]')].find(c=>c.dataset.id===id)?.click();
   }
 }
+function openTransactionRecord(kind,id){
+  if(route==='home')return unifiedUI.openCard(kind==='assignment'?'assignment':kind,{id,mode:'detail',text:''});
+  if(kind==='booking')return bookingUI.openDetail(id);
+  if(kind==='repair')return repairPilot.openRecord(id);
+  if(kind==='material')return administrationUI.openDetail(id);
+  if(kind==='assignment')return learningUI.openAssignment(id);
+  if(kind==='assessment')return openUnifiedModule('assessment',{id});
+}
 function openDomainDialog(kind,content) {
-  const pages={learning:['learning'],booking:['booking'],repair:['repair','staff-repair'],material:['materials','staff-admin']};
+  const pages={learning:['learning','progress'],booking:['booking','progress'],repair:['repair','staff-repair','progress'],material:['materials','staff-admin','progress']};
   if(route==='home' ? unifiedUI?.detailOwner()!==kind : !pages[kind]?.includes(route))return;
   closeMenu();openDialog(content);
 }
 function openDialog(content) {
+  dialogCloseVersion++;
+  window.gsap?.killTweensOf($('#dialog'));
+  window.gsap?.set($('#dialog'),{clearProps:'transform,opacity,visibility'});
   const inline=route==='home'&&unifiedUI?.cardActive()?$('#home-card-detail'):null;
   if(inline){
     if(!inline.children.length)dialogOpener=document.activeElement;
@@ -470,10 +494,10 @@ function closeDialog() {
     target?.focus({preventScroll:true});target?.scrollIntoView({block:'nearest',behavior:'instant'});return;
   }
   const dialog = $('#dialog');
-  if (reduced.matches || !window.gsap) dialog.close();
-  else gsap.to(dialog, { autoAlpha:0, y:5, duration:MOTION.panelExit, onComplete:() => { dialog.close(); gsap.set(dialog,{clearProps:'all'}); } });
+  const ticket=++dialogCloseVersion;
+  motionScope.exit(dialog,()=>{if(ticket!==dialogCloseVersion)return;dialog.close();window.gsap?.set(dialog,{clearProps:'transform,opacity,visibility'});},{y:5});
 }
-function refreshHomeSummary(){if(account&&route==='home')unifiedUI.start();}
+function refreshHomeSummary(){if(account&&route==='home')unifiedUI.start();if(account&&route==='progress')transactionsUI.start();}
 function patchRepairCard(){
   const host=$('#home-card-body');if(!host||!repairPilot?.homeActive())return;
   const fragment=document.createElement('div');fragment.innerHTML=repairPilot.homeHTML();
