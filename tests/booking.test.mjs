@@ -27,6 +27,17 @@ async function waitForRecordsRequest(f, minimum=1) {
   assert.ok(f.calls.filter(c=>c.path==='/api/bookings'&&!c.body).length>=minimum,'the actual records read has started');
 }
 
+test('cold transaction detail hydrates the owned record for the original confirmed cancel flow',async()=>{
+  const f=fixture(path=>path==='/api/bookings/BK-demo'?record:undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});
+  await f.ui.openDetail('BK-demo');assert.match(f.dialog,/预约详情/);
+  await f.click('booking-cancel',{id:'BK-demo'});assert.match(f.dialog,/释放这个时段/);
+  assert.equal(f.calls.filter(c=>c.body).length,0,'detail and cancel review must remain read-only');
+  await f.click('booking-cancel-confirm',{id:'BK-demo'});
+  assert.equal(f.calls.filter(c=>c.path==='/api/bookings/BK-demo/cancel'&&c.body).length,1);
+  assert.match(f.ui.pageHTML(),/这笔预约已取消/);
+});
+
 test('first slow records read shows loading, never an unconfirmed empty state',async()=>{
   let release;const pending=new Promise(resolve=>release=resolve);
   const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?pending:undefined);

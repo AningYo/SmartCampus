@@ -207,6 +207,10 @@ export function createBookingUI({root=globalThis.document,request=pilotRequest,r
     try {
       const record=await request('/api/bookings/'+encodeURIComponent(id));
       if(token!==epoch||version!==detailVersion)return;
+      // The transactions page can open a detail before this controller's own
+      // list has mounted. Hydrate the owned read so the original cancel flow
+      // can find the same authoritative record without a separate page visit.
+      records=records.some(item=>item.id===record.id)?records.map(item=>item.id===record.id?record:item):[record,...records];
       const stamp=value=>`${bookingDate(value)} ${bookingTime(value)}`;
       openDialog(`<div class="booking-dialog">${heading}<div class="dialog-content"><h3>${esc(record.resource_name)}</h3>${statusBadge(record.status,labels)}<p>${esc(bookingDate(record.start_at))} ${esc(range(record))}（北京时间）</p><h3>预约历史</h3><ol class="booking-history">${record.created_at?`<li>确认预约 · ${esc(stamp(record.created_at))}</li>`:''}${record.cancelled_at?`<li>取消预约 · ${esc(stamp(record.cancelled_at))}</li>`:''}</ol></div><div class="dialog-actions">${record.status==='confirmed'&&Date.parse(record.start_at)>now()?button('取消预约','booking-cancel','secondary',`data-id="${esc(id)}"`):''}</div></div>`);
     } catch(e){if(token===epoch&&version===detailVersion){openDialog(`<div class="booking-dialog">${heading}<div class="dialog-content"><p role="alert">预约详情暂时无法加载，已有记录已保留。</p>${button('重试读取','booking-detail','secondary',`data-id="${esc(id)}"`)}</div></div>`);failure(e,token,'预约详情暂时无法加载，请重试。');}}
