@@ -5,6 +5,9 @@ auth:
   environment: local
   bootstrap_development_accounts: false
   session_hours: 8
+  # Independent academic permission, ONLY with explicit local account bootstrap.
+  # Names must refer to accounts below; Staff is not an administrator by default.
+  academic_admin_usernames: []
   # Enable bootstrap explicitly ONLY locally; choose your own 12–128 character passwords.
   # Restart never resets passwords or changes existing accounts.
   accounts:

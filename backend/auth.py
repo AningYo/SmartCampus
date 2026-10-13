@@ -120,6 +120,19 @@ class AuthStore:
             raise HTTPException(401, "登录已失效，请重新登录")
         return self.identity(row)
 
+    def grant_academic_permissions(self):
+        # Permission is independent from Staff. No implicit or production grants.
+        settings = AuthSettings.model_validate(self.settings.model_dump())
+        if not settings.academic_admin_usernames:
+            return
+        with self.store.transaction() as db:
+            for name in settings.academic_admin_usernames:
+                row = db.execute("SELECT id FROM auth_accounts WHERE username=?", (name,)).fetchone()
+                if row is None:
+                    raise LocalConfigError("auth_admin_missing", "管理账户尚未初始化；未授予管理权限。")
+                db.execute("INSERT OR IGNORE INTO account_permissions(account_id,permission) VALUES (?,?)",
+                           (row["id"], "academic_admin"))
+
     def logout(self, token: str):
         with self.store.transaction() as db:
             db.execute("DELETE FROM auth_sessions WHERE token_digest=?", (token_digest(token),))

@@ -5,8 +5,19 @@
 @import url("./campus-services.css");
 @import url("./service-illustrations.css");
 @import url("./learning.css");
+@import url("./administration.css");
+@import url("./unify.css");
+@import url("./registration.css");
+@import url("./profile.css");
+@import url("./academic-admin.css");
+@import url("./avatar.css");
+@import url("./assessment.css");
+@import url("./transactions.css");
+@import url("./page-scenery.css");
+@import url("./weekday.css");
 *{box-sizing:border-box} [hidden]{display:none!important}
-html{scroll-behavior:smooth} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;scrollbar-gutter:stable} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+html[data-motion="off"]{scroll-behavior:auto}html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff);}
 /* Homepage exploration only: opaque business pages retain their existing palette. */
 body[data-page="home"],body[data-page="learning"]{--text:var(--ds-text);--muted:var(--ds-text-secondary);--border:var(--ds-border);--bg:var(--ds-background);--primary-soft:var(--ds-brand-soft)}
@@ -17,7 +28,8 @@ body[data-home-look="b"] .sky-cloud{opacity:var(--ds-sky-b-opacity)}
 .sky-grain i:nth-child(1){left:16%;top:38%}.sky-grain i:nth-child(2){left:78%;top:25%;width:4px;height:4px}.sky-grain i:nth-child(3){left:87%;top:61%}.sky-grain i:nth-child(4){left:26%;top:53%;width:3px;height:3px}
 button,input,select,textarea{font:inherit;color:inherit}button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
 button{cursor:pointer}a{color:inherit;text-decoration:none}button{border:0;background:none}img,svg{display:block}svg.icon{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
-svg.icon.pixel-spark{fill:currentColor;stroke:none;shape-rendering:crispEdges}
+svg.icon.pixel-spark,svg.icon.pixel-icon{fill:currentColor;stroke:none;shape-rendering:crispEdges}
+.profile-button svg.icon{width:12px;height:12px}
 .ai-badge svg.pixel-spark{width:14px;height:14px}
 .ai-badge,.success-mark{position:relative}
 .pixel-feedback{position:absolute;left:13px;top:50%;pointer-events:none;width:0;height:0;z-index:1}
@@ -106,7 +118,7 @@ dialog{width:min(620px,calc(100% - 32px));max-height:calc(100dvh - 64px);border:
 /* First migration sample only. Home and all other routes keep their layouts. */
 /* S1-UI-01: only the API repair shell and its dialog use these rules. */
 /* PO annotation: shared native selects only; preserve existing values and events. */
-select.input{appearance:none;border-color:var(--ds-border);border-radius:var(--ds-radius-control);background-color:var(--ds-surface);color:var(--ds-text);padding-inline:12px 40px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2366746e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
+select.input{--pixel-select-arrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 5h12v2h-2v2h-2v2H6V9H4V7H2Z'/%3E%3C/svg%3E");--pixel-select-check:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 7h2v2h2v2h2V9h2V7h2V5h2V3h2v4h-2v2h-2v2H9v2H7v2H5v-2H3v-2H1Z'/%3E%3C/svg%3E");appearance:none;border-color:var(--ds-border);border-radius:var(--ds-radius-control);background-color:var(--ds-surface);color:var(--ds-text);padding-inline:12px 40px;cursor:pointer;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 5h12v2h-2v2h-2v2H6V9H4V7H2Z' fill='%2366746e'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:16px}
 select.input:not(:disabled):not([aria-invalid="true"]):hover{border-color:var(--ds-brand-primary)}
 select.input:focus-visible{outline:3px solid var(--ds-brand-primary);outline-offset:3px}
 select.input:required:invalid:not([aria-invalid="true"]){color:var(--ds-text-secondary)}
@@ -114,14 +126,14 @@ select.input:disabled{background-color:var(--ds-background);cursor:not-allowed;o
 @supports (appearance:base-select) and selector(::picker(select)) {
   select.input,select.input::picker(select){appearance:base-select}
   select.input{display:flex;align-items:center;gap:var(--ds-space-3);background-image:none;padding-inline:12px}
-  select.input::picker-icon{content:"";width:7px;height:7px;border-right:1.5px solid var(--ds-text-secondary);border-bottom:1.5px solid var(--ds-text-secondary);transform:rotate(45deg);margin-inline-start:auto;transition:transform var(--ds-duration-hover)}
-  select.input:open::picker-icon{transform:rotate(225deg)}
+  select.input::picker-icon{content:"";width:16px;height:16px;background:currentColor;mask:var(--pixel-select-arrow) center/contain no-repeat;margin-inline-start:auto}
+  select.input:open::picker-icon{transform:rotate(180deg)}
   select.input::picker(select){padding:6px;margin-block:8px;border:1px solid var(--ds-border);border-radius:var(--ds-radius-surface);background:var(--ds-surface);box-shadow:var(--ds-shadow-floating);max-height:min(320px,50dvh);overflow-y:auto}
   select.input option{display:flex;align-items:center;gap:var(--ds-space-3);min-height:44px;padding:10px 12px;border-radius:8px;font:inherit;color:var(--ds-text);cursor:pointer}
   select.input option:not(:disabled):hover,select.input option:focus-visible{background:var(--ds-background)}
   select.input option:checked{background:var(--ds-brand-soft);color:var(--ds-brand-primary);font-weight:550}
   select.input option[value=""]:checked{background:var(--ds-background);color:var(--ds-text-secondary);font-weight:400}
-  select.input option::checkmark{content:"✓";order:1;margin-inline-start:auto;color:var(--ds-brand-primary)}
+  select.input option::checkmark{content:"";width:16px;height:16px;order:1;margin-inline-start:auto;background:currentColor;mask:var(--pixel-select-check) center/contain no-repeat;color:var(--ds-brand-primary)}
   select.input option:disabled{color:var(--ds-text-secondary);cursor:not-allowed}
   @media(prefers-reduced-motion:reduce){select.input::picker-icon{transition:none}}
 }
@@ -182,6 +194,10 @@ body[data-page="learning"] .intent-name strong span{background:var(--ds-brand-so
 body[data-page="learning"] .toast{position:relative}body[data-page="learning"] .toast .pixel-feedback.success{left:24px}
 @media(max-width:800px){.learning-shell .two-col{grid-template-columns:1fr;gap:var(--ds-space-6)}.learning-ai-entry{gap:var(--ds-space-4);padding:18px 20px}.learning-ai-identity{min-width:156px}}
 @media(max-width:540px){.learning-shell .page-heading h1{font-size:26px}.learning-ai-entry{padding:16px;gap:12px;flex-wrap:wrap;border-radius:20px;margin-bottom:var(--ds-space-6)}.learning-ai-identity{min-width:0;flex:1}.learning-ai-copy{order:3;flex-basis:100%;padding-top:10px;border-top:1px solid #e1eae480}.learning-ai-copy strong{font-size:13px}.learning-shell .panel-pad{padding:20px 16px}.learning-shell .tabs{max-width:100%}.learning-shell .tab{min-height:44px;padding:7px 12px}.learning-shell .task-row{gap:10px}.learning-shell .task-meta{max-width:83px}.learning-shell .task-meta time{font-size:10px}.learning-shell .course-toggle{gap:10px}.learning-shell .course-score{font-size:19px}.learning-shell .course-detail{padding-left:0}.learning-shell .course-chevron .icon{width:10px}.learning-shell .task-symbol{width:32px;height:32px}}
+/* Compact read-refresh affordance; original actions and accessible labels remain. */
+.quiet-refresh{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:none;width:30px;height:30px;min-width:30px;min-height:30px;padding:6px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ds-text-secondary);font:inherit;line-height:1;cursor:pointer;opacity:.8;transition:background-color 160ms ease,border-color 160ms ease,color 160ms ease,opacity 160ms ease}
+.quiet-refresh::before{content:"";position:absolute;inset:-7px}.quiet-refresh .icon{width:16px;height:16px;flex:none}.quiet-refresh:not(:disabled):hover{background:var(--ds-brand-soft);border-color:var(--ds-border);color:var(--ds-brand-primary);opacity:1}.quiet-refresh:focus-visible{outline:2px solid var(--ds-brand-primary);outline-offset:3px}.quiet-refresh:disabled{opacity:.4;cursor:default}
+@media(prefers-reduced-motion:reduce){.quiet-refresh{transition:none}}
 /* M04 extraction provenance; intentionally confined to the approved repair UI. */
 .m04-shell .m04-parse-status { color: var(--muted); font-size: var(--ds-type-caption); }
 .m04-shell .m04-fields { border:0; padding:0; margin:0; min-width:0; }

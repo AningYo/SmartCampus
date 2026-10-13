@@ -1,0 +1,1543 @@
+{
+  "schema_version": 1,
+  "status": "planning draft; not imported into application database",
+  "source": {
+    "filename": "JI Courses Timetable for 2026-2027-1.xlsx",
+    "sha256": "c0f483377d7cb17d2f074537f39ca9200ec6131632b89f764f52774daf4dd3bc"
+  },
+  "po_authorization": "2026-10-11: default demo classes/courses may enter Git; missing dates/period clocks may be generated",
+  "calendar": {
+    "timezone": "Asia/Shanghai",
+    "first_monday": "2026-09-07",
+    "teaching_weeks": 18,
+    "origin": "synthetic demo default, not official school calendar",
+    "admin_editable": true,
+    "periods": [
+      {
+        "period": 1,
+        "start": "08:00",
+        "end": "08:45"
+      },
+      {
+        "period": 2,
+        "start": "08:55",
+        "end": "09:40"
+      },
+      {
+        "period": 3,
+        "start": "10:00",
+        "end": "10:45"
+      },
+      {
+        "period": 4,
+        "start": "10:55",
+        "end": "11:40"
+      },
+      {
+        "period": 5,
+        "start": "14:00",
+        "end": "14:45"
+      },
+      {
+        "period": 6,
+        "start": "14:55",
+        "end": "15:40"
+      },
+      {
+        "period": 7,
+        "start": "16:00",
+        "end": "16:45"
+      },
+      {
+        "period": 8,
+        "start": "16:55",
+        "end": "17:40"
+      },
+      {
+        "period": 9,
+        "start": "18:30",
+        "end": "19:15"
+      },
+      {
+        "period": 10,
+        "start": "19:25",
+        "end": "20:10"
+      },
+      {
+        "period": 11,
+        "start": "20:20",
+        "end": "21:05"
+      },
+      {
+        "period": 12,
+        "start": "21:15",
+        "end": "22:00"
+      }
+    ]
+  },
+  "courses": [
+    {
+      "id": "CSCI944",
+      "official_code": "CSCI944",
+      "title": "Perception and Planning",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B4"
+        }
+      ]
+    },
+    {
+      "id": "CSIT884",
+      "official_code": "CSIT884",
+      "title": "Web Development",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B5"
+        }
+      ]
+    },
+    {
+      "id": "CSCI946",
+      "official_code": "CSCI946",
+      "title": "Big Data Analytics",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B6"
+        }
+      ]
+    },
+    {
+      "id": "CSIT985",
+      "official_code": "CSIT985",
+      "title": "Strategic Network Design",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B7"
+        },
+        {
+          "sheet": "Faculty ",
+          "cell": "B14"
+        }
+      ]
+    },
+    {
+      "id": "CSIT998",
+      "official_code": "CSIT998",
+      "title": "Professional Capstone Project",
+      "credits": 12,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B8"
+        }
+      ]
+    },
+    {
+      "id": "CSIT999",
+      "official_code": "CSIT999",
+      "title": "Project",
+      "credits": 12,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B8"
+        }
+      ]
+    },
+    {
+      "id": "CSIT881",
+      "official_code": "CSIT881",
+      "title": "Programming and Data Structures",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B11"
+        }
+      ]
+    },
+    {
+      "id": "CSIT882",
+      "official_code": "CSIT882",
+      "title": "Data Management Systems",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B12"
+        }
+      ]
+    },
+    {
+      "id": "CSIT883",
+      "official_code": "CSIT883",
+      "title": "System Analysis and Project Management",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B13"
+        }
+      ]
+    },
+    {
+      "id": "ENGG982",
+      "official_code": "ENGG982",
+      "title": "Professional Communications and Engineering Workplace Practice 2",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B16"
+        }
+      ]
+    },
+    {
+      "id": "ECTE962",
+      "official_code": "ECTE962",
+      "title": "Telecommunications System Modelling",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B17"
+        }
+      ]
+    },
+    {
+      "id": "ECTE992",
+      "official_code": "ECTE992",
+      "title": "The Future Internet: Architectures and Communication",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B18"
+        }
+      ]
+    },
+    {
+      "id": "ECTE908",
+      "official_code": "ECTE908",
+      "title": "Image Processing for Autonomous Systems",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B19"
+        }
+      ]
+    },
+    {
+      "id": "ECTE940",
+      "official_code": "ECTE940",
+      "title": "Advanced Project",
+      "credits": 12,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B20"
+        }
+      ]
+    },
+    {
+      "id": "ECTE955",
+      "official_code": "ECTE955",
+      "title": "Advanced Laboratory",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B22"
+        }
+      ]
+    },
+    {
+      "id": "ENGG951",
+      "official_code": "ENGG951",
+      "title": "Engineering Project Management",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B23"
+        }
+      ]
+    },
+    {
+      "id": "ENGG955",
+      "official_code": "ENGG955",
+      "title": "Engineering  Research Methods",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B24"
+        }
+      ]
+    },
+    {
+      "id": "ENGG950",
+      "official_code": "ENGG950",
+      "title": "Innovation and Design",
+      "credits": 6,
+      "sources": [
+        {
+          "sheet": "Faculty ",
+          "cell": "B25"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-ETHICS-1",
+      "official_code": null,
+      "title": "Ethics 1",
+      "credits": null,
+      "sources": [
+        {
+          "sheet": "CS、AI、SE",
+          "cell": "E16"
+        },
+        {
+          "sheet": "TE",
+          "cell": "E16"
+        }
+      ]
+    },
+    {
+      "id": "DEMO-POLITICS",
+      "official_code": null,
+      "title": "Politics",
+      "credits": null,
+      "sources": [
+        {
+          "sheet": "CS、AI、SE",
+          "cell": "G16"
+        },
+        {
+          "sheet": "TE",
+          "cell": "G16"
+        }
+      ]
+    }
+  ],
+  "classes": [
+    {
+      "id": "DEMO-2025-CS-1",
+      "name": "2025 CS 1班",
+      "source_cohort": "2025\nCS",
+      "tutorial_group": 1,
+      "course_ids": [
+        "CSCI944",
+        "CSIT884",
+        "CSCI946",
+        "CSIT985",
+        "CSIT998",
+        "CSIT999"
+      ],
+      "session_pattern_ids": [
+        "CS、AI、SE:D4",
+        "CS、AI、SE:F4",
+        "CS、AI、SE:D5",
+        "CS、AI、SE:E5",
+        "CS、AI、SE:H5",
+        "CS、AI、SE:E7",
+        "CS、AI、SE:F7",
+        "CS、AI、SE:H7"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": [
+        "CSIT998",
+        "CSIT999"
+      ]
+    },
+    {
+      "id": "DEMO-2025-CS-2",
+      "name": "2025 CS 2班",
+      "source_cohort": "2025\nCS",
+      "tutorial_group": 2,
+      "course_ids": [
+        "CSCI944",
+        "CSIT884",
+        "CSCI946",
+        "CSIT985",
+        "CSIT998",
+        "CSIT999"
+      ],
+      "session_pattern_ids": [
+        "CS、AI、SE:D4",
+        "CS、AI、SE:F4",
+        "CS、AI、SE:D5",
+        "CS、AI、SE:H5",
+        "CS、AI、SE:E6",
+        "CS、AI、SE:H7",
+        "CS、AI、SE:E8",
+        "CS、AI、SE:F8"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": [
+        "CSIT998",
+        "CSIT999"
+      ]
+    },
+    {
+      "id": "DEMO-2026-CS-1",
+      "name": "2026 CS 1班",
+      "source_cohort": "2026\nCS\\AI\\SE",
+      "tutorial_group": 1,
+      "course_ids": [
+        "CSIT881",
+        "CSIT882",
+        "CSIT883",
+        "CSIT985",
+        "DEMO-ETHICS-1",
+        "DEMO-POLITICS"
+      ],
+      "session_pattern_ids": [
+        "CS、AI、SE:E10",
+        "CS、AI、SE:F11",
+        "CS、AI、SE:H11",
+        "CS、AI、SE:G12",
+        "CS、AI、SE:H12",
+        "CS、AI、SE:F13",
+        "CS、AI、SE:F14",
+        "CS、AI、SE:D16",
+        "CS、AI、SE:E16",
+        "CS、AI、SE:G16",
+        "CS、AI、SE:D17",
+        "CS、AI、SE:D18"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": []
+    },
+    {
+      "id": "DEMO-2026-CS-2",
+      "name": "2026 CS 2班",
+      "source_cohort": "2026\nCS\\AI\\SE",
+      "tutorial_group": 2,
+      "course_ids": [
+        "CSIT881",
+        "CSIT882",
+        "CSIT883",
+        "CSIT985",
+        "DEMO-ETHICS-1",
+        "DEMO-POLITICS"
+      ],
+      "session_pattern_ids": [
+        "CS、AI、SE:E11",
+        "CS、AI、SE:F11",
+        "CS、AI、SE:H11",
+        "CS、AI、SE:F13",
+        "CS、AI、SE:H13",
+        "CS、AI、SE:F14",
+        "CS、AI、SE:G14",
+        "CS、AI、SE:D16",
+        "CS、AI、SE:E16",
+        "CS、AI、SE:G16",
+        "CS、AI、SE:D17",
+        "CS、AI、SE:D18"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": []
+    },
+    {
+      "id": "DEMO-2026-AI",
+      "name": "2026 AI",
+      "source_cohort": "2026\nCS\\AI\\SE",
+      "tutorial_group": 1,
+      "course_ids": [
+        "CSIT881",
+        "CSIT882",
+        "CSIT883",
+        "CSIT985",
+        "DEMO-ETHICS-1",
+        "DEMO-POLITICS"
+      ],
+      "session_pattern_ids": [
+        "CS、AI、SE:E10",
+        "CS、AI、SE:F11",
+        "CS、AI、SE:H11",
+        "CS、AI、SE:G12",
+        "CS、AI、SE:H12",
+        "CS、AI、SE:F13",
+        "CS、AI、SE:F14",
+        "CS、AI、SE:D16",
+        "CS、AI、SE:E16",
+        "CS、AI、SE:G16",
+        "CS、AI、SE:D17",
+        "CS、AI、SE:D18"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": []
+    },
+    {
+      "id": "DEMO-2026-SE",
+      "name": "2026 SE",
+      "source_cohort": "2026\nCS\\AI\\SE",
+      "tutorial_group": 2,
+      "course_ids": [
+        "CSIT881",
+        "CSIT882",
+        "CSIT883",
+        "CSIT985",
+        "DEMO-ETHICS-1",
+        "DEMO-POLITICS"
+      ],
+      "session_pattern_ids": [
+        "CS、AI、SE:E11",
+        "CS、AI、SE:F11",
+        "CS、AI、SE:H11",
+        "CS、AI、SE:F13",
+        "CS、AI、SE:H13",
+        "CS、AI、SE:F14",
+        "CS、AI、SE:G14",
+        "CS、AI、SE:D16",
+        "CS、AI、SE:E16",
+        "CS、AI、SE:G16",
+        "CS、AI、SE:D17",
+        "CS、AI、SE:D18"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": []
+    },
+    {
+      "id": "DEMO-2025-TE",
+      "name": "2025 TE",
+      "source_cohort": "2025\nTE",
+      "tutorial_group": null,
+      "course_ids": [
+        "ENGG982",
+        "ECTE962",
+        "ECTE992",
+        "ECTE908",
+        "ECTE940"
+      ],
+      "session_pattern_ids": [
+        "TE:D6",
+        "TE:E6",
+        "TE:F6",
+        "TE:D7",
+        "TE:E7",
+        "TE:F7",
+        "TE:G7",
+        "TE:H7",
+        "TE:G9",
+        "TE:H9"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": []
+    },
+    {
+      "id": "DEMO-2026-TE",
+      "name": "2026 TE",
+      "source_cohort": "2026\nTE",
+      "tutorial_group": null,
+      "course_ids": [
+        "ECTE955",
+        "ENGG951",
+        "ENGG955",
+        "ENGG950",
+        "DEMO-ETHICS-1",
+        "DEMO-POLITICS"
+      ],
+      "session_pattern_ids": [
+        "TE:D12",
+        "TE:F12",
+        "TE:D13",
+        "TE:E13",
+        "TE:F13",
+        "TE:F14",
+        "TE:G15",
+        "TE:D16",
+        "TE:E16",
+        "TE:G16"
+      ],
+      "provenance": "demo classes derived from source cohorts; AI→group1 and SE→group2 are synthetic assignments",
+      "optional_course_choices": []
+    }
+  ],
+  "session_patterns": [
+    {
+      "id": "CS、AI、SE:D4",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "D4",
+        "text": "CSIT985 Strategic Network Design lec \nShengbing Tang  8510\n Week(6-18)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSIT985",
+      "weekday": 1,
+      "period_start": 1,
+      "period_end": 2,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:F4",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "F4",
+        "text": "CSIT884  Web Development lec \nJinhua  Zhao N207\nWeek(6-18)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSIT884",
+      "weekday": 3,
+      "period_start": 1,
+      "period_end": 2,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:D5",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "D5",
+        "text": "CSIT985 Strategic Network Design tut/workshop \nShengbing Tang  8510\nWeek(7-17)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSIT985",
+      "weekday": 1,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:E5",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E5",
+        "text": "CSCI946 Big Data Analytics  \ntut1\nChao Sun   N514"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSCI946",
+      "weekday": 2,
+      "period_start": 3,
+      "period_end": 3,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "synthetic demo fallback",
+      "odd_weeks_only": false,
+      "tutorial_group": 1
+    },
+    {
+      "id": "CS、AI、SE:H5",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "H5",
+        "text": "CSCI944  Perception and Planning  lec \nXinguo Yu/Zhengquan Shen  9203\nWeek(6-18)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSCI944",
+      "weekday": 5,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:E6",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E6",
+        "text": "CSCI946 Big Data Analytics \ntut2 \nChao Sun  N514"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSCI946",
+      "weekday": 2,
+      "period_start": 4,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "synthetic demo fallback",
+      "odd_weeks_only": false,
+      "tutorial_group": 2
+    },
+    {
+      "id": "CS、AI、SE:E7",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E7",
+        "text": "CSIT884  Web Development \ntut1/lab1 \nJinhua  Zhao   N501\nWeek(7-17)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSIT884",
+      "weekday": 2,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 1
+    },
+    {
+      "id": "CS、AI、SE:F7",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "F7",
+        "text": "CSCI944  Perception and Planning tut1/lab1\nXinguo Yu/Zhenquan Shen N501    \nWeek(7-17)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSCI944",
+      "weekday": 3,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 1
+    },
+    {
+      "id": "CS、AI、SE:H7",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "H7",
+        "text": "CSCI946  Big Data Analytics \nlec \nChao Sun 8301\nWeek(6-18)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSCI946",
+      "weekday": 5,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:E8",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E8",
+        "text": "CSIT884  Web Development tut2/lab2  \nJinhua  Zhao   N506 \nWeek(7-17)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSIT884",
+      "weekday": 2,
+      "period_start": 7,
+      "period_end": 8,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 2
+    },
+    {
+      "id": "CS、AI、SE:F8",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "F8",
+        "text": "CSCI944  Perception and Planning tut2/lab2  \nXinguo Yu/Zhenquan Shen N501\nWeek(7-17)"
+      },
+      "cohort": "2025 CS\nCCNU",
+      "course_id": "CSCI944",
+      "weekday": 3,
+      "period_start": 7,
+      "period_end": 8,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 2
+    },
+    {
+      "id": "CS、AI、SE:E10",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E10",
+        "text": "CSIT882 Data Management Systems tut1/lab1 \nBin Liu   N510\nWeek(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT882",
+      "weekday": 2,
+      "period_start": 1,
+      "period_end": 2,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 1
+    },
+    {
+      "id": "CS、AI、SE:E11",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E11",
+        "text": "CSIT882 Data Management Systems  tut2/lab2 \nBin Liu  N510\nWeek(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT882",
+      "weekday": 2,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 2
+    },
+    {
+      "id": "CS、AI、SE:F11",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "F11",
+        "text": "CSIT883 System Analysis and Project Management \nlec\nLei Niu   N223   \nWeek(3-15)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT883",
+      "weekday": 3,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:H11",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "H11",
+        "text": "CSIT881 Programming and Data Structures \nlec \nTing Zhang  9-12\nWeek(3-15)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT881",
+      "weekday": 5,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:G12",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "G12",
+        "text": "CSIT883 System Analysis and Project Management  \ntut1/lab1\nLei Niu  N514\nWeek(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT883",
+      "weekday": 4,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 1
+    },
+    {
+      "id": "CS、AI、SE:H12",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "H12",
+        "text": "CSIT881 Programming and Data Structures  \ntut1/lab1 \nTing Zhang  N510\nWeek(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT881",
+      "weekday": 5,
+      "period_start": 5,
+      "period_end": 5,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 1
+    },
+    {
+      "id": "CS、AI、SE:F13",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "F13",
+        "text": "CSIT882 Data Management Systems lec \nBin Liu  8109    \nWeek(3-15)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT882",
+      "weekday": 3,
+      "period_start": 6,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:H13",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "H13",
+        "text": "CSIT881 Programming and Data Structures  \ntut2 /lab2 \nTing Zhang  N510\nWeek(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT881",
+      "weekday": 5,
+      "period_start": 6,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 2
+    },
+    {
+      "id": "CS、AI、SE:F14",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "F14",
+        "text": "CSIT882 Data Management Systems lec \nBin Liu  8109    \nWeek(3-15)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT882",
+      "weekday": 3,
+      "period_start": 7,
+      "period_end": 7,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:G14",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "G14",
+        "text": "CSIT883 System Analysis and Project Management  \ntut2/lab2\nLei Niu  N514\nWeek(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT883",
+      "weekday": 4,
+      "period_start": 7,
+      "period_end": 8,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": 2
+    },
+    {
+      "id": "CS、AI、SE:D16",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "D16",
+        "text": "CSIT985 Strategic Network Design\nlec  Shengbing Tang\n  8314   Week(3-15)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT985",
+      "weekday": 1,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:E16",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "E16",
+        "text": "Ethics 1   N319      \nWeek(1-18)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "DEMO-ETHICS-1",
+      "weekday": 2,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        1,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:G16",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "G16",
+        "text": "Politics N327\nWeek(1-18)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "DEMO-POLITICS",
+      "weekday": 4,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        1,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:D17",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "D17",
+        "text": "CSIT985 Strategic Network Design\nlec Shengbing Tang\n  8314   Week(3-15)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT985",
+      "weekday": 1,
+      "period_start": 11,
+      "period_end": 11,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "CS、AI、SE:D18",
+      "source": {
+        "sheet": "CS、AI、SE",
+        "cell": "D18",
+        "text": "CSIT985 Strategic Network \ntut Shengbing Tang\n 8314  Week(4-14)"
+      },
+      "cohort": "2026 CS\\AI\\SE\nCCNU",
+      "course_id": "CSIT985",
+      "weekday": 1,
+      "period_start": 12,
+      "period_end": 12,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:D6",
+      "source": {
+        "sheet": "TE",
+        "cell": "D6",
+        "text": "ECTE908 Image Processing for Autonomous Systems\nlab/tut \nHuayong Liu  8704\nWeek(7-17)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE908",
+      "weekday": 1,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:E6",
+      "source": {
+        "sheet": "TE",
+        "cell": "E6",
+        "text": "ECTE962 Telecommunications System Modelling \npra  \nLongji Zhang N512\nWeek(7-17  odd)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE962",
+      "weekday": 2,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": true,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:F6",
+      "source": {
+        "sheet": "TE",
+        "cell": "F6",
+        "text": "ECTE962 Telecommunications System Modelling   \nlec\nLongji Zhang  N105\nWeek(6-18)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE962",
+      "weekday": 3,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:D7",
+      "source": {
+        "sheet": "TE",
+        "cell": "D7",
+        "text": "ECTE908 Image Processing for Autonomous Systems\nlab/tut \nHuayong Liu  8704\nWeek(7-17)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE908",
+      "weekday": 1,
+      "period_start": 7,
+      "period_end": 7,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:E7",
+      "source": {
+        "sheet": "TE",
+        "cell": "E7",
+        "text": "ECTE962 Telecommunications System Modelling \npra  \nLongji Zhang N512\nWeek(7-17  odd)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE962",
+      "weekday": 2,
+      "period_start": 7,
+      "period_end": 7,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": true,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:F7",
+      "source": {
+        "sheet": "TE",
+        "cell": "F7",
+        "text": "ECTE962 Telecommunications System Modelling \ntut \nLongji Zhang  N105\nWeek(7-17)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE962",
+      "weekday": 3,
+      "period_start": 7,
+      "period_end": 7,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:G7",
+      "source": {
+        "sheet": "TE",
+        "cell": "G7",
+        "text": "ECTE992  The Future Internet: Architectures and Communication Protocols  lec\nYuling Wang   N313\nWeek(6-18)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE992",
+      "weekday": 4,
+      "period_start": 7,
+      "period_end": 8,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:H7",
+      "source": {
+        "sheet": "TE",
+        "cell": "H7",
+        "text": "ENGG982 Professional Communications and Engineering Workplace Practice 2\ntut \nWei Hu  N214\nWeek(7-17)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ENGG982",
+      "weekday": 5,
+      "period_start": 7,
+      "period_end": 8,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:G9",
+      "source": {
+        "sheet": "TE",
+        "cell": "G9",
+        "text": "ECTE992  The Future Internet: Architectures and Communication Protocols   tut \nYuling Wang  N514\nWeek(7-17)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ECTE992",
+      "weekday": 4,
+      "period_start": 9,
+      "period_end": 9,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        7,
+        17
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:H9",
+      "source": {
+        "sheet": "TE",
+        "cell": "H9",
+        "text": "ENGG982 Professional Communications and Engineering Workplace Practice 2\nlec \nWei Hu N214\nWeek(6-18)"
+      },
+      "cohort": "2025 TE\nCCNU",
+      "course_id": "ENGG982",
+      "weekday": 5,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        6,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:D12",
+      "source": {
+        "sheet": "TE",
+        "cell": "D12",
+        "text": "ECTE955  Advanced Laboratory \nlec \nZhongnian Li  N208\nWeek(3-15)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ECTE955",
+      "weekday": 1,
+      "period_start": 1,
+      "period_end": 2,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:F12",
+      "source": {
+        "sheet": "TE",
+        "cell": "F12",
+        "text": "ENGG951 Engineering Project Management  lec  \nXu Du  N106\nWeek(3-15)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ENGG951",
+      "weekday": 3,
+      "period_start": 1,
+      "period_end": 2,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:D13",
+      "source": {
+        "sheet": "TE",
+        "cell": "D13",
+        "text": "ECTE955  Advanced Laboratory \nlab \nZhongnian Li  N501\nWeek(4-14)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ECTE955",
+      "weekday": 1,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:E13",
+      "source": {
+        "sheet": "TE",
+        "cell": "E13",
+        "text": "ENGG950 Innovation and Design tut/lab\nXinchen Zhang N501\nWeek(4-14)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ENGG950",
+      "weekday": 2,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:F13",
+      "source": {
+        "sheet": "TE",
+        "cell": "F13",
+        "text": "ENGG951 Engineering Project Management  workshop \nXu Du     N501\nWeek(4-14)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ENGG951",
+      "weekday": 3,
+      "period_start": 3,
+      "period_end": 4,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:F14",
+      "source": {
+        "sheet": "TE",
+        "cell": "F14",
+        "text": "ENGG955 Engineering  Research  Methods\ntut  \nXinguo Yu  N312\nWeek(4-14)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ENGG955",
+      "weekday": 3,
+      "period_start": 5,
+      "period_end": 6,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        4,
+        14
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:G15",
+      "source": {
+        "sheet": "TE",
+        "cell": "G15",
+        "text": "ENGG955 Engineering  Research Methods\nlec\nXinguo Yu  N210\nWeek(3-15)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ENGG955",
+      "weekday": 4,
+      "period_start": 7,
+      "period_end": 8,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:D16",
+      "source": {
+        "sheet": "TE",
+        "cell": "D16",
+        "text": "ENGG950 Innovation and Design\n lec  \nXinchen Zhang  N210\nWeek(3-15)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "ENGG950",
+      "weekday": 1,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        3,
+        15
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:E16",
+      "source": {
+        "sheet": "TE",
+        "cell": "E16",
+        "text": "Ethics 1   N319      \nWeek(1-18)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "DEMO-ETHICS-1",
+      "weekday": 2,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        1,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    },
+    {
+      "id": "TE:G16",
+      "source": {
+        "sheet": "TE",
+        "cell": "G16",
+        "text": "Politics N327\nWeek(1-18)"
+      },
+      "cohort": "2026 TE\nCCNU",
+      "course_id": "DEMO-POLITICS",
+      "weekday": 4,
+      "period_start": 9,
+      "period_end": 10,
+      "period_mapping": "merged-grid row interpretation; clock times are synthetic",
+      "weeks": [
+        1,
+        18
+      ],
+      "weeks_origin": "source",
+      "odd_weeks_only": false,
+      "tutorial_group": null
+    }
+  ],
+  "implementation_rules": [
+    "Use stable seed IDs and additive idempotent initialization; preserve administrator edits.",
+    "CSIT998 and CSIT999 are alternatives, not two compulsory auto-enrolments.",
+    "Preserve source coordinates; adjacent matching sessions may be consolidated while retaining every source reference.",
+    "CSCI946 missing weeks use demo weeks 7–17; AI/SE tutorial groups are explicit demo assignments.",
+    "Do not infer students, student numbers or real school authentication from this workbook.",
+    "Perform concrete class/date overlap validation before importing; do not overwrite existing student submissions."
+  ]
+}

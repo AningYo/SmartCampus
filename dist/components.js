@@ -1,28 +1,39 @@
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
-const paths = {
-  arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>',
-  chevron: '<path d="m9 5 7 7-7 7"/>',
-  check: '<path d="m5 12 4 4L19 6"/>',
-  close: '<path d="m6 6 12 12M6 18 18 6"/>',
-  book: '<path d="M12 5c-4-3-8-2-9-1v15c3-2 6-2 9 0 3-2 6-2 9 0V4c-1-1-5-2-9 1Zm0 0v14"/>',
-  tool: '<path d="M14.5 6.5a5 5 0 0 0-6.9 6.9L3 18l3 3 4.6-4.6a5 5 0 0 0 6.9-6.9l-3.2 3.2-3-3Z"/>',
-  file: '<path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8M8 16h6"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-  shield: '<path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6Z"/><path d="m8 12 3 3 5-6"/>',
-  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1"/>',
-  alert: '<path d="M12 3 2 21h20Z"/><path d="M12 9v5m0 3v.1"/>',
-  refresh: '<path d="M20 7v5h-5M4 17v-5h5"/><path d="M5 7a8 8 0 0 1 14-1l1 6M4 12l1 6a8 8 0 0 0 14-1"/>',
-  users: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-3a6 6 0 0 1 12 0v3m1-16a3 3 0 0 1 0 6m2 4a5 5 0 0 1 3 4v2"/>',
-  search: '<circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/>',
-  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.1"/>',
-  inbox: '<path d="m5 4-3 12v4h20v-4L19 4Zm-3 12h6l2 3h4l2-3h6"/>',
-  download: '<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>'
+// Compact 16-unit silhouettes keep small controls legible at 12–18 CSS pixels.
+const compactPaths = {
+  badminton:'M4 1h6v2h2v6h-2v2H4V9H2V3h2Zm1 2v1H4v4h1v1h4V8h1V4H9V3Zm3 8h2v4H8ZM13 1h2v4h-2Zm-1 4h4v2h-4Z',
+  discussion:'M2 2h12v6h-4v2H8V8H2Zm2 2v2h8V4ZM1 11h14v2H1Zm2 2h2v3H3Zm8 0h2v3h-2Z',
+  'close-small':'M2 2h2v2H2Zm8 0h2v2h-2ZM4 4h2v2H4Zm4 0h2v2H8ZM6 6h2v2H6ZM4 8h2v2H4Zm4 0h2v2H8ZM2 10h2v2H2Zm8 0h2v2h-2Z',
+  'refresh-small':'M4 2h6v2H4ZM2 4h2v4H2Zm8 0h2V2h2v6H8V6h2ZM2 10h2v2h6v2H2Zm8-2h2v4h-2Z',
+  male:'M8 2h6v6h-2V6l-2 2H8l4-4H8ZM2 8h2V6h4v2H4v4h4V8h2v4H8v2H4v-2H2Z',
+  female:'M4 1h6v2H4ZM2 3h2v4h6V3h2v4h-2v2H8v2h3v2H8v3H6v-3H3v-2h3V9H4V7H2Z',
+  arrow:'M5 2h2v2h2v2h2v2h2v2h-2v2H9v2H7v2H5Z',
+  chevron:'M5 2h2v2h2v2h2v2h2v2h-2v2H9v2H7v2H5Z',
+  back:'M11 2H9v2H7v2H5v2H3v2h2v2h2v2h2v2h2Z',
+  down:'M2 5h12v2h-2v2h-2v2H6V9H4V7H2Z',
+  check:'M1 7h2v2h2v2h2V9h2V7h2V5h2V3h2v4h-2v2h-2v2H9v2H7v2H5v-2H3v-2H1Z',
+  close:'M2 2h2v2h2v2h4V4h2V2h2v2h-2v2h-2v4h2v2h2v2h-2v-2h-2v-2H6v2H4v2H2v-2h2v-2h2V6H4V4H2Z',
+  book:'M1 3h6v1h2V3h6v10H9v1H7v-1H1Zm2 2v6h4V5Zm6 0v6h4V5Z',
+  tool:'M5 2h6v3h4v9H1V5h4Zm2 2v1h2V4ZM3 7v2h4V8h2v1h4V7Zm0 4v1h10v-1H9v1H7v-1Z',
+  file:'M3 1h6v2h2v2h2v10H3Zm2 2v10h6V7H7V3Zm4 2v1h1V5ZM6 8h4v2H6Zm0 3h4v1H6Z',
+  clock:'M4 1h8v2h2v2h1v7h-2v2h-2v1H4v-2H2v-2H1V4h2V2h1Zm0 3v1H3v6h1v2h7v-1h2V5h-1V3H5v1Zm3 1h2v4h3v2H7Z',
+  shield:'M2 2h12v7h-2v3h-2v2H6v-2H4V9H2Zm2 2v5h2v3h4V9h2V4Z',
+  sun:'M7 0h2v3H7Zm0 13h2v3H7ZM0 7h3v2H0Zm13 0h3v2h-3ZM2 2h2v2H2Zm10 0h2v2h-2ZM2 12h2v2H2Zm10 0h2v2h-2ZM5 4h6v1h1v6h-1v1H5v-1H4V5h1Zm1 2v4h4V6Z',
+  alert:'M7 1h2v3h2v3h2v3h2v5H1v-5h2V7h2V4h2Zm0 5v3H5v3H3v1h10v-1h-2V9H9V6Zm0 1h2v3H7Zm0 4h2v2H7Z',
+  refresh:'M4 1h7v2h2V1h2v6H9V5h3V4h-2V3H4v2H2v2H0V4h2V2h2ZM1 9h6v2H4v1h2v1h6v-2h2V9h2v3h-2v2h-2v1H5v-2H3v2H1Z',
+  users:'M4 1h5v2h2v4H9v2H4V7H2V3h2Zm1 2v4h3V3Zm7 0h3v2h1v3h-2V5h-2ZM2 10h9v2h2v4h-2v-4H2v4H0v-4h2Zm12 0h2v6h-2Z',
+  search:'M3 1h6v2h2v6H9v2h2v2h2v2h2v1h-3v-2h-2v-2H8v-1H3V9H1V3h2Zm1 2v1H3v4h1v1h4V8h1V4H8V3Z',
+  info:'M4 1h8v2h2v2h1v7h-2v2h-2v1H4v-2H2v-2H1V4h2V2h1Zm0 3v1H3v6h1v2h7v-1h2V5h-1V3H5v1Zm3 1h2v2H7Zm0 3h2v4H7Z',
+  inbox:'M3 2h10v4h2v8H1V6h2Zm2 2v4H3v1h3v2h4V9h3V8h-2V4Zm-2 7v1h10v-1h-2v1H5v-1Z',
+  download:'M7 1h2v7h2V6h2v3h-2v2H9v2H7v-2H5V9H3V6h2v2h2ZM1 12h2v2h10v-2h2v4H1Z'
 };
 export const icon = name => name === 'spark'
   ? '<svg class="icon pixel-spark" viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path d="M6 2h2v3h2v2h3v2h-3v2H8v3H6v-3H4V9H1V7h3V5h2Z"/><path d="M13 1h1v1h1v1h-1v1h-1V3h-1V2h1Z" opacity=".65"/><rect x="12" y="12" width="1" height="1" opacity=".35"/></svg>'
-  : '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' + (paths[name] || paths.info) + '</svg>';
+  : '<svg class="icon pixel-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path fill-rule="evenodd" d="' + (compactPaths[name] || compactPaths.info) + '"/></svg>';
 export const ai = label => '<span class="ai-badge">' + icon('spark') + 'AI' + (label ? ' · ' + label : '') + '</span>';
-export const button = (label, action, classes = 'secondary', attrs = '') => '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
+export const refreshButton = (label, action, attrs = '') => '<button type="button" class="quiet-refresh" data-action="' + action + '" aria-label="' + escapeHTML(label) + '" title="' + escapeHTML(label) + '" ' + attrs + '>' + icon('refresh-small') + '</button>';
+const readRefreshActions = new Set(['booking-refresh','adm-refresh','adm-detail-refresh']);
+export const button = (label, action, classes = 'secondary', attrs = '') => readRefreshActions.has(action) ? refreshButton(label,action,attrs) : '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
 export const statusBadge = (status, states) => '<span class="badge ' + ({ pending:'amber', working:'blue', done:'green', review:'blue', approved:'green', returned:'amber' }[status] || '') + '">' + (['done','approved'].includes(status) ? icon('check') : '') + states[status] + '</span>';
 
 export const aiIdentity = () => '<span class="intent-signature" aria-hidden="true"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M10 4h3v4h3v3h4v3h-4v3h-3v4h-3v-4H7v-3H3v-3h4V8h3Z" fill="currentColor"/><path class="signature-grain" d="M19 3h2v2h-2Zm2 4h1v1h-1ZM3 19h2v2H3Z" fill="currentColor" opacity=".25"/></svg></span><div class="intent-name"><strong>校园助手 <span>AI</span></strong></div>';

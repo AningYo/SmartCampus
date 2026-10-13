@@ -1,6 +1,6 @@
 """M02 durable text receipts and M01 projections of the same account-owned SQL data."""
 import sqlite3
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Callable
 from uuid import uuid4
 
@@ -134,19 +134,40 @@ class LearningStore:
             raise HTTPException(403, "仅学生账户可访问自己的学习数据")
 
     @staticmethod
+    def academic_ids(db, account_id: str):
+        # Existing unassociated accounts continue to use their original enrollment.
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='account_profiles'").fetchone():
+            return None
+        from .academic import AcademicStore
+        return AcademicStore.active_course_ids(db, account_id)
+
+    @staticmethod
+    def course_condition(db, account_id: str, alias="a"):
+        ids = LearningStore.academic_ids(db, account_id)
+        if ids is None:
+            return f"{alias}.course_id IN (SELECT course_id FROM learning_enrollments WHERE student_id=?)", [account_id]
+        return f"{alias}.course_id IN ({','.join('?' for _ in ids) or 'NULL'})", ids
+
+    @staticmethod
     def course_access(db, course_id: str, account_id: str) -> dict:
-        row = db.execute("""SELECT c.* FROM learning_courses c JOIN learning_enrollments e ON e.course_id=c.id
-                            WHERE c.id=? AND e.student_id=?""", (course_id, account_id)).fetchone()
+        condition, values = LearningStore.course_condition(db, account_id, "c")
+        row = db.execute(f"""SELECT c.* FROM learning_courses c WHERE c.id=? AND
+            (c.id IN (SELECT a.course_id FROM learning_assignments a WHERE a.id IN
+              (SELECT assignment_id FROM learning_submissions WHERE student_id=?)) OR
+             {condition.replace('c.course_id','c.id')})""",
+            [course_id,account_id,*values]).fetchone()
         if row is None:
             raise HTTPException(404, "未找到可访问的课程")
         return dict(row)
 
     @staticmethod
     def assignment_access(db, assignment_id: str, account_id: str) -> dict:
-        row = db.execute("""SELECT a.*,c.name AS course_name FROM learning_assignments a
+        condition, values = LearningStore.course_condition(db, account_id)
+        row = db.execute(f"""SELECT a.*,c.name AS course_name FROM learning_assignments a
                             JOIN learning_courses c ON c.id=a.course_id
-                            JOIN learning_enrollments e ON e.course_id=a.course_id
-                            WHERE a.id=? AND e.student_id=?""", (assignment_id, account_id)).fetchone()
+                            WHERE a.id=? AND ({condition} OR EXISTS
+                            (SELECT 1 FROM learning_submissions s WHERE s.assignment_id=a.id AND s.student_id=?))""",
+                            [assignment_id,*values,account_id]).fetchone()
         if row is None:
             raise HTTPException(404, "未找到可访问的作业")
         return dict(row)
@@ -165,10 +186,12 @@ class LearningStore:
                 "urgent": receipt is None and timedelta(0) < remaining <= timedelta(hours=48)}
 
     def assignments(self, db, account_id: str, now: datetime, course_id: str | None = None) -> list[dict]:
-        sql = """SELECT a.*,c.name AS course_name FROM learning_assignments a
+        condition, values = self.course_condition(db, account_id)
+        sql = f"""SELECT a.*,c.name AS course_name FROM learning_assignments a
                  JOIN learning_courses c ON c.id=a.course_id
-                 JOIN learning_enrollments e ON e.course_id=a.course_id WHERE e.student_id=?"""
-        values = [account_id]
+                 WHERE ({condition} OR EXISTS (SELECT 1 FROM learning_submissions s
+                    WHERE s.assignment_id=a.id AND s.student_id=?))"""
+        values = [*values,account_id]
         if course_id is not None:
             sql += " AND a.course_id=?"
             values.append(course_id)
@@ -177,6 +200,9 @@ class LearningStore:
 
     @staticmethod
     def sessions(db, account_id: str, course_id: str | None = None) -> list[dict]:
+        if LearningStore.academic_ids(db, account_id) is not None:
+            from .academic import AcademicStore
+            return AcademicStore.session_rows(db, account_id, course_id) or []
         sql = """SELECT s.*,c.name AS course_name FROM learning_sessions s
                  JOIN learning_courses c ON c.id=s.course_id
                  JOIN learning_enrollments e ON e.course_id=s.course_id WHERE e.student_id=?"""
@@ -189,8 +215,8 @@ class LearningStore:
     def list_courses(self, account_id: str) -> list[dict]:
         with self.store.connection() as db:
             self.student(db, account_id)
-            return [dict(row) for row in db.execute("""SELECT c.* FROM learning_courses c
-                        JOIN learning_enrollments e ON e.course_id=c.id WHERE e.student_id=? ORDER BY c.code,c.id""", (account_id,))]
+            condition, values = self.course_condition(db, account_id, "a")
+            return [dict(row) for row in db.execute(f"SELECT a.* FROM learning_courses a WHERE {condition.replace('a.course_id','a.id')} ORDER BY a.code,a.id", values)]
 
     def get_course(self, course_id: str, account_id: str) -> dict:
         with self.store.connection() as db:
@@ -219,13 +245,16 @@ class LearningStore:
     def submit(self, assignment_id: str, data: SubmissionCreate, account_id: str) -> tuple[dict, bool]:
         with self.store.transaction() as db:
             self.student(db, account_id)
-            assignment = self.assignment_access(db, assignment_id, account_id)
             old = db.execute("SELECT * FROM learning_submissions WHERE student_id=? AND request_id=?",
                              (account_id, data.request_id)).fetchone()
             if old:
                 if old["assignment_id"] != assignment_id or old["text"] != data.text:
                     raise HTTPException(409, "同一请求标识不能用于不同作业或内容")
                 return dict(old), False
+            assignment = self.assignment_access(db, assignment_id, account_id)
+            condition, values = self.course_condition(db, account_id)
+            if not db.execute(f"SELECT 1 FROM learning_assignments a WHERE a.id=? AND {condition}", [assignment_id,*values]).fetchone():
+                raise HTTPException(403, "该作业不属于当前班级；已有提交仍可查看")
             if self.receipt(db, assignment_id, account_id) is not None:
                 raise HTTPException(409, "该作业已提交，请查看原回执")
             now = self.now()
@@ -256,3 +285,66 @@ class LearningStore:
                     "next_session": future[0] if future else None,
                     "upcoming_assignments": [row for row in assignments if row["urgent"]],
                     "overdue_assignments": [row for row in assignments if row["overdue"]]}
+
+    def schedule_scope(self, account_id: str, scope: str = "today", start_date: str | None = None,
+                       end_date: str | None = None, day_part: str | None = None,
+                       course_id: str | None = None, minute_of_day: int | None = None) -> dict:
+        """Refresh a semantic home query using real account-owned rows only.
+
+        Relative today/week remain relative on every read; explicit date ranges
+        remain fixed. No parser, seed, transaction or business write is invoked.
+        The existing unscoped schedule response stays completely unchanged.
+        """
+        parts = {"morning": (8, 12), "afternoon": (12, 18), "evening": (18, 22)}
+        if scope not in {"today", "week", "date", "next"} or (day_part is not None and day_part not in parts):
+            raise HTTPException(422, "学习查询范围不合法")
+        if minute_of_day is not None and (isinstance(minute_of_day, bool) or not isinstance(minute_of_day, int)
+                                          or not 0 <= minute_of_day < 1440):
+            raise HTTPException(422, "查询时刻不合法")
+        with self.store.connection() as db:
+            self.student(db, account_id)
+            now = self.now()
+            today = now.astimezone(BEIJING).date()
+            if scope == "date":
+                try:
+                    if not start_date or date.fromisoformat(start_date).isoformat() != start_date:
+                        raise ValueError()
+                    first = date.fromisoformat(start_date)
+                    last = date.fromisoformat(end_date or start_date)
+                    if end_date and last.isoformat() != end_date:
+                        raise ValueError()
+                    if last < first or (last - first).days > 366:
+                        raise ValueError()
+                except (TypeError, ValueError):
+                    raise HTTPException(422, "请提供有效的查询日期范围") from None
+            else:
+                first = today - timedelta(days=today.weekday()) if scope == "week" else today
+                last = first + timedelta(days=6) if scope == "week" else first
+            if course_id is not None:
+                self.course_access(db, course_id, account_id)
+            sessions = self.sessions(db, account_id, course_id)
+            metadata = {"timezone": "Asia/Shanghai", "now": utc_text(now),
+                        "start_date": first.isoformat(), "end_date": last.isoformat(),
+                        "day_part": day_part, "minute_of_day": minute_of_day}
+            if scope == "next":
+                future = [row for row in sessions if utc_time(row["start_at"]) > now]
+                return {"kind": "next", "session": future[0] if future else None, **metadata}
+
+            def matches(row):
+                start = utc_time(row["start_at"]).astimezone(BEIJING)
+                end = utc_time(row["end_at"]).astimezone(BEIJING)
+                if not first <= start.date() <= last:
+                    return False
+                if minute_of_day is not None:
+                    point = datetime.combine(start.date(), time(minute_of_day // 60, minute_of_day % 60), BEIJING)
+                    if not start <= point < end:
+                        return False
+                if day_part:
+                    low, high = parts[day_part]
+                    left = datetime.combine(start.date(), time(low), BEIJING)
+                    right = datetime.combine(start.date(), time(high), BEIJING)
+                    if not start < right or not end > left:
+                        return False
+                return True
+
+            return {"kind": "schedule", "sessions": [row for row in sessions if matches(row)], **metadata}

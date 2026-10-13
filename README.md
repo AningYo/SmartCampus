@@ -1,6 +1,33 @@
 # SmartCampus · Calm, Alive & Playful
 意图驱动的智能校园服务平台 · Phase 1 高保真交互原型
 
+## LEARN-QUIZ-UX-01（当前独立工程交付，待 PO 验收）
+
+最新源码087c778：学习、校园服务目录、我的事务及个人资料采用首页同款浅绿色渐变与不同大颗粒像素纹理；新增固定课程合成答题练习、材料选择引导、像素插画、玻璃待处理事务及低强调刷新图标。已修复测验管理模板语法导致全站不能加载的问题，并增加所有浏览器JS模块的语法加载检查。
+
+以已提交依赖731bfd97为基准，新增三题型课堂测验、教学管理员版本发布/关闭、服务器首次开始/有效截止/草稿、一次核对提交、客观评分和人工复核公布；首页与完整测验页共享本人attempt。我的事务按预约、报修、材料、学习分区，原操作和权限保持。沿用本地GSAP的作用域动画清理，保留首页B、原13PNG和已有业务。正式main未更新；下文旧阶段标签为历史。
+
+统一预览 `http://127.0.0.1:4238/#home`，关闭动效加 `?motion=off`。PO冻结6873356功能范围后，完整Python696/696通过；最新独立QA重点范围PASS、无开放P1/P2，独立JS362/362、测验Python30/30、13PNG哈希及三次种子重放数据保护通过。六修改页375/800/1280及两个管理页加载、键盘读取刷新已实际核验；此次只归档文档，不改功能。明确开考后进入独立考试页；课表分七日、当前日框选，预约共用星期及场地图标；资料学生卡与首页业务卡已按专门设计师复核调整。参考评分预览使用免费固定回放，供应商调用0；在线AI评分未验证，HOME-FIRST-02旧在线语义仍未达标，未运行CI/未推送或合并。整轮范围见 [提交准备](docs/handoffs/LEARN-QUIZ-UX-01-SUBMISSION.md)；最新实际操作/审阅/复用/未运行项见 [冻结独立QA](docs/reviews/2026-10-13/QA-LEARN-QUIZ-UX-01-FROZEN.md)，数据兼容、启动和回退见 [本批交付](docs/handoffs/LEARN-QUIZ-UX-01.md)。
+
+## M05 + M06 + 受限统一入口（当前批次，待 PO 整体验收）
+
+基准 main `9bb65415acda234e35039dca582f6f35992bd318`。正式校园服务支持在读证明/成绩单/学籍证明：在线匹配或直接选择→编辑核对→字段预审→明确申请→Staff 备注批准/退回→学生原申请修改重提→只读结果及历史。不签发真实学校证明、不判断学校资格。首页 B 布局保留，学习/事务摘要读取本人真实 API；五类需求只查询/导航/明确预填，多意图先选择，不自动写入。下文旧任务阶段标签为历史记录，以本节及本批任务卡为准。
+
+新增 API：POST `/api/administration/matches`、`/precheck`、`/applications`、`/applications/{id}/resubmissions`、`/applications/{id}/reviews`；GET `/api/administration/applications`、`/applications/{id}`；POST `/api/unify/matches`、GET `/api/unify/summary`。匹配 `{text,request_version}` 最多500字，返回可空字段/候选/缺失/不确定/状态，Pydantic 与白名单校验，不写业务。创建 `{material,language,purpose,request_id}`；语言中文/英文，用途2–100字。重提另带原 `expected_version,expected_status:"returned"`；审核带 `expected_version,expected_status:"review",status,note`，备注1–500字。仅 `review→approved/returned`、`returned→review`，批准只读。Auth/CSRF、UTC/北京时间、事务历史、同 key 同内容重放、重复未结束申请拦截均由服务器保证；新增表保留原数据，API 失败不回退 Mock。
+
+启动（Python3.12，未新增依赖）：
+
+```powershell
+Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\m05-m06-unify-01-campus-services'
+& '..\s2-m04-online-ai\.venv\Scripts\python.exe' -m backend.run --port 4224
+```
+
+正常启动使用本 Worktree 被忽略的 `backend/config.local.yml` 或环境变量，沿用已有模板与 DeepSeek/Auth 配置，不自动复制私密配置或原数据库。交付预览忽略脚本仅通过原 loader 在内存读取已存在配置，使用独立 `.runtime/preview.sqlite3`；账号与既有学习预览一致。检查：`node --check` 本批 JS、`node --test tests/*.test.mjs`、`python -m pytest backend/tests -q`。
+
+`python -m backend.evaluate_administration` 默认离线；`--replay backend/.runtime/administration-live.json` 免费回放。`--live --config <本机私密配置路径>` 须有费用授权，最多28次/2元且无自动重试，只输出被忽略的 `.runtime`。本轮已27次真实调用，不为修复重调；模型原始、校验后及人工复核分别见 `docs/reviews/M05-M06-UNIFY-01-AI-PM.md`。
+
+限制：本地 Auth 非生产认证；模型可能漏用途/需澄清，普通选择始终可用。完全刷新会丢失未提交内存草稿及未知请求快照，应先原请求重试核实；服务器约束仍保留。回退代码/服务版本并保留增量表、配置、用户数据与 Worktree，不删库或自动降级 Mock。未经 PO 授权不推送、合并或发布。
+
 ## M01 + M02 学习子系统（待 PO 验收，未推送）
 
 M01-M02-LEARN-01 基准 `176bbddd225b68d85290cf618025a54429c3f6da`，复用 Auth Lite、原生前端与 SQLite。“学习”页的课程、作业、今日/本周课表、下一节课及未来48小时提醒统一读取 `/api/learning`；旧静态 Mock 模式及 localStorage 数据保留，不导入、不双写、不失败回退。首页仍为已批准原版，首页 Mock 提醒及自然语言统一接入属于暂停的 UNIFY，本次不迁移。
@@ -319,3 +346,23 @@ Set-Location 'C:\Users\77259\Documents\SmartCampus-worktrees\s2-ux-01-repair-flo
 核对阶段的“确认提交”是唯一创建入口。未知提交结果保留快照和request_id，原样重试；编辑后须先核实上次结果，不能悄悄换key重复创建。已成功但列表刷新失败仍显示成功。缺失字段留空、多设备需选一个设备并核对描述；超范围/失败不自动模拟提交。编辑原文、切换普通表单、返回或取消解析均会使旧响应失效。
 
 同hostname不同端口共享浏览器cookie，多个本地演示实例可能互相覆盖会话，需要在目标实例重新登录；可用localhost与127.0.0.1分别隔离两次演示。完全刷新仍会丢失未提交内存草稿。代码54d7e7f的Python153/JS71及独立QA通过；三阶段规定尺寸、故障场景和最终代码完整业务旅程见`docs/handoffs/S2-UX-01.md`。本任务待PO验收，不表示整个Sprint2已获合并授权。
+
+### UX-HOME-SERVICES-01：首页直接办理与服务目录
+
+登录仍复用 Auth Lite 账户与服务端会话。首页输入需求后在同一卡片查询或核对办理：学习日程、作业提交、预约、寝室报修、材料申请、本人进度；查询不要求确认，业务写入必须确认。首页与模块页面共享原控制器及请求幂等机制，未知提交结果先核对或原请求重试，不自动换请求创建。
+
+`#admin` 是服务目录，场地入口进入 `#booking`，材料入口进入 `#materials`；两页均可明确返回目录，Staff 审核仍独立。`?motion=off` 关闭页面入口动效。同账号在当前浏览器会话内往返保留草稿，刷新不会新增跨刷新草稿存储。
+
+在本任务 Worktree 使用已有 Python 3.12 和原锁定依赖启动 `python -m backend.run --port 4226`，使用本人配置的被忽略本地 YAML/环境变量；不复制或提交密钥、账号密码或数据库。配置不足时显示错误且允许普通业务表单，不自动回退 Mock。详见 `docs/tasks/UX-HOME-SERVICES-01.md`、`docs/handoffs/UX-HOME-SERVICES-01.md`。本次整改没有后端/依赖/数据库变更，最终 QA 与 PO 验收分开记录。
+
+### REG-CLASS-PROFILE-01：注册、资料与班级课程
+
+Python 3.12：在本任务 Worktree 执行 `python -m pip install -r backend/requirements.txt`，然后 `python -m backend.run --port 4230`。仅新增 Pillow 12.3.0，用于用户上传安全解码和裁切。已有本地 YAML/环境变量配置仍受 Git 忽略；模板不含口令。注册页只创建 Student，创建后再登录；右上角可进入个人资料。
+
+独立管理权限通过私密 YAML 的 `auth.academic_admin_usernames` 明确授权，仅允许 `environment: local` 且显式启用开发账户初始化，并须引用本地 `auth.accounts` 中账户。普通 Staff 不获得管理权限；不提供公开固定管理员口令。已有账户重启不重置密码、角色或业务归属。
+
+启动增量补齐 academic_*、account_profiles、account_permissions 和 registration_requests，不重建原业务表。教学种子固定2026-09-07首周、18周、12节，8班/20课程/46源模式（44源周次+2显式回退）；重复初始化不覆盖编辑。有班学生读取本人班级及分组；无班旧账户保留原课程，管理员可关联。换班后保留本人历史提交，原请求仍可重放；归档不删除历史。没有作业或成绩时显示空状态。
+
+默认9个人+4班级头像使用批准的1254×1254原PNG，SHA256清单位于 `dist/assets/avatars/manifest.json`，包括 `student-goblin-v2`。不提供加工或重新生成默认素材的启动/构建步骤。展示完整缩小，用户上传仍独立安全裁切：2MiB、4096单边、1600万像素；私有原图与派生图位于数据库相邻 `uploads/avatars/`，不入Git。恢复默认不删除上传。服务目录增加同级寝室报修入口，既有API、状态机及首页六卡保持。
+
+本批父基准01073e6尚未合并；仅本地开发，不代表生产认证。部署前需独立认证/注册滥用保护和存储运维审查。回退用旧SHA独立Worktree或revert，保留数据库和上传；旧代码不读取新增资料/管理表，不能用删表方式回退。详细证据和限制见 `docs/handoffs/REG-CLASS-PROFILE-01.md`。

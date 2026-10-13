@@ -19,4 +19,9 @@ __pycache__/
 *.sqlite3-*
 *.db
 backend/.runtime/
+backend/uploads/
+backend/data/uploads/
 backend/config.local.yml
+# Local copies of approved planning input and browser verification evidence.
+/output/planning/registration-academic-2026-10-11/
+/output/verification/REG-CLASS-PROFILE-01/

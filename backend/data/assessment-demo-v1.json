@@ -1,0 +1,41 @@
+{
+  "id": "assessment-demo-v1",
+  "created_at": "2026-10-12T00:00:00.000000Z",
+  "origin": "Synthetic demonstration only; not original timetable coursework or official school grades",
+  "assessments": [
+    {
+      "id": "QZ-DEMO-DATA-01",
+      "definition": {
+        "title": "数据管理课堂测验（合成演示）",
+        "description": "三题型合成短测验，20分钟；多选全对得分，否则0分。简答须人工复核后公布；并非学校正式成绩。",
+        "course_id": "CSIT881",
+        "class_ids": ["DEMO-2026-CS-1", "DEMO-2026-CS-2"],
+        "tutorial_group": null,
+        "open_at": "2026-10-12T00:00:00Z",
+        "close_at": "2026-10-22T14:00:00Z",
+        "duration_minutes": 20,
+        "questions": [
+          {"id":"data-single","type":"single","prompt":"关系表中用于唯一标识每一行的是？","options":[{"id":"a","text":"主键"},{"id":"b","text":"表名"},{"id":"c","text":"行顺序"}],"points":20,"correct_answers":["a"],"rubric":"","reference_answer":""},
+          {"id":"data-multiple","type":"multiple","prompt":"哪些做法有助于可靠保存业务？（多选，全对得分）","options":[{"id":"a","text":"事务"},{"id":"b","text":"数据库唯一约束"},{"id":"c","text":"仅相信前端按钮禁用"}],"points":30,"correct_answers":["a","b"],"rubric":"","reference_answer":""},
+          {"id":"data-short","type":"short","prompt":"用自己的话说明同一请求重试时，如何避免重复创建预约。","options":[],"points":50,"correct_answers":[],"rubric":"说明稳定的请求标识（20分）；说明服务端事务和唯一约束（20分）；说明重放返回原结果而非新建（10分）。","reference_answer":"保存请求标识与业务结果，在事务中施加唯一约束；相同请求重放返回原记录。"}
+        ]
+      }
+    },
+    {
+      "id": "QZ-DEMO-PROJECT-G1-01",
+      "definition": {
+        "title": "项目管理第1组测验（合成演示）",
+        "description": "第1组专属客观题演示，10分钟；管理员复核并公布后本人查看结果。",
+        "course_id": "CSIT883",
+        "class_ids": ["DEMO-2026-CS-1"],
+        "tutorial_group": 1,
+        "open_at": "2026-10-12T00:00:00Z",
+        "close_at": "2026-10-24T14:00:00Z",
+        "duration_minutes": 10,
+        "questions": [
+          {"id":"project-single","type":"single","prompt":"发现超出已批准范围的新需求时，应先做什么？","options":[{"id":"a","text":"说明范围变化并确认"},{"id":"b","text":"直接增加功能"}],"points":100,"correct_answers":["a"],"rubric":"","reference_answer":""}
+        ]
+      }
+    }
+  ]
+}

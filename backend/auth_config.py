@@ -29,9 +29,15 @@ class AuthSettings(BaseModel):
     bootstrap_development_accounts: bool = False
     session_hours: int = Field(default=8, ge=1, le=72)
     accounts: list[DevelopmentAccount] = Field(default_factory=list, repr=False, max_length=10)
+    academic_admin_usernames: list[str] = Field(default_factory=list, max_length=10)
 
     @model_validator(mode="after")
     def explicit_local_init(self):
+        if self.academic_admin_usernames:
+            if self.environment != "local" or not self.bootstrap_development_accounts:
+                raise ValueError("Academic permissions require explicit local bootstrap")
+            if any(name not in {a.username for a in self.accounts} for name in self.academic_admin_usernames):
+                raise ValueError("Academic administrator must be an explicitly configured account")
         if self.bootstrap_development_accounts:
             if self.environment != "local" or not self.accounts:
                 raise ValueError("Bootstrap requires explicit local mode and accounts")

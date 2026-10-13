@@ -1,0 +1,29 @@
+/* Designer-reviewed shallow colour fields with sparse static 8-bit dissolution. */
+body:not([data-page="home"]){background-color:var(--route-base,#F7F9FA)}
+body[data-page="learning"]{--route-base:#F7F9FC;--route-a:245,231,237;--route-b:228,237,248;--route-pixel:#97ABC4}
+body[data-page="admin"],body[data-page="booking"]{--route-base:#F8FAF7;--route-a:229,239,230;--route-b:244,238,221;--route-pixel:#9AAF9D}
+body[data-page="progress"]{--route-base:#F8F8FB;--route-a:234,231,244;--route-b:230,237,242;--route-pixel:#A8A2BF}
+body[data-page="login"],body[data-page="register"]{--route-base:#F7F9FC;--route-a:229,237,248;--route-b:243,233,239;--route-pixel:#97ABC4}
+body[data-page="profile"]{--route-base:#FAF8F9;--route-a:243,231,236;--route-b:234,233,244;--route-pixel:#AF9BAA}
+body[data-page="assessment"]{--route-base:#F7F9FC;--route-a:229,237,248;--route-b:237,241,245;--route-pixel:#97ABC4}
+body[data-page="academic-admin"],body[data-page="assessment-admin"]{--route-base:#F7F9FA;--route-a:232,238,244;--route-b:238,241,244;--route-pixel:#9AAAB8}
+body[data-page="repair"],body[data-page="staff-repair"]{--route-base:#F7FAF8;--route-a:230,240,233;--route-b:233,239,245;--route-pixel:#9AAF9D}
+body[data-page="materials"],body[data-page="staff-admin"]{--route-base:#FAF9F7;--route-a:243,237,223;--route-b:236,233,243;--route-pixel:#ACA38F}
+body:is([data-page="staff-admin"],[data-page="staff-repair"],[data-page="academic-admin"],[data-page="assessment-admin"]){--route-alpha-a:.62;--route-alpha-b:.52}
+body:not([data-page="home"])::before{opacity:1;background:radial-gradient(ellipse 65% 48% at 5% 8%,rgba(var(--route-a,232,238,244),var(--route-alpha-a,.78)),transparent 72%),radial-gradient(ellipse 60% 55% at 98% 16%,rgba(var(--route-b,238,241,244),var(--route-alpha-b,.65)),transparent 70%),radial-gradient(ellipse 70% 35% at 50% 105%,rgba(var(--route-a,232,238,244),.22),transparent 68%),linear-gradient(155deg,var(--route-base,#F7F9FA),#FBFCFB)}
+body:not([data-page="home"])::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--route-pixel,#9AAAB8);opacity:.14;mask-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2096%22%20shape-rendering%3D%22crispEdges%22%3E%3Cg%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M0%2012h8v8H0Zm14%200h8v8h-8ZM0%2026h8v8H0Zm28%200h6v6h-6ZM14%2040h8v8h-8ZM0%2054h8v8H0Zm28%200h8v8h-8ZM42%2054h6v6h-6Z%22%2F%3E%3Cpath%20d%3D%22M0%2078h24v6H0Zm0%206h16v6H0Zm0%206h8v6H0Z%22%20opacity%3D%22.45%22%2F%3E%3Cpath%20d%3D%22M42%2014h6v6h-6ZM56%2028h4v4h-4Zm14%2028h4v4h-4ZM56%2072h4v4h-4ZM28%2070h6v6h-6Z%22%20opacity%3D%22.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"),url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20128%2096%22%20shape-rendering%3D%22crispEdges%22%3E%3Cg%20fill%3D%22white%22%3E%3Cpath%20d%3D%22M120%2010h8v8h-8Zm-14%2014h8v8h-8Zm14%2028h8v8h-8Zm-28%2014h8v8h-8Zm14%2014h8v8h-8Zm14-14h8v8h-8Zm-42-28h6v6h-6Z%22%2F%3E%3Cpath%20d%3D%22M104%200h24v6h-24Zm8%206h16v6h-16Zm8%206h8v6h-8Z%22%20opacity%3D%22.45%22%2F%3E%3Cpath%20d%3D%22M66%2020h4v4h-4ZM80%2056h4v4h-4ZM52%2044h4v4h-4ZM66%2078h6v6h-6Z%22%20opacity%3D%22.5%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");mask-size:120px 96px,128px 96px;mask-position:18px 190px,right 18px top 340px;mask-repeat:no-repeat}
+body[data-page="home"]::after{content:none}
+/* Withdraw the initial object silhouettes, including in an already-open tab. */
+.route-scenery{display:none}
+@media(max-width:800px){body:not([data-page="home"])::after{mask-size:96px 80px,96px 80px;mask-position:8px 180px,right 8px top 290px;opacity:.12}}
+@media(max-width:540px){body:not([data-page="home"])::after{mask-size:64px 48px,64px 48px;mask-position:4px 480px,right 4px top 160px;opacity:.09}}
+
+/* PO quick visual revision: homepage B construction, palette and large blocks. */
+body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"]){background-color:var(--ds-background)}
+body[data-page="learning"]{--route-bit-sky:url("./bit-learning.svg")}
+body[data-page="admin"]{--route-bit-sky:url("./bit-services.svg")}
+body[data-page="progress"]{--route-bit-sky:url("./bit-transactions.svg")}
+body[data-page="profile"]{--route-bit-sky:url("./bit-profile.svg")}
+body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::before{background:linear-gradient(180deg,#edf5ef80,transparent 456px),radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff)}
+body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::after{position:absolute;inset:0 0 auto;height:480px;mask-image:none;background:var(--route-bit-sky) center top/1600px 420px repeat-x;opacity:var(--ds-sky-b-opacity);pointer-events:none}
+@media(max-width:540px){body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::before{background:linear-gradient(180deg,#edf5ef80,transparent 418px),radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff)}body:is([data-page="learning"],[data-page="admin"],[data-page="progress"],[data-page="profile"])::after{height:440px}}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="420" viewBox="0 0 1600 420" shape-rendering="crispEdges">
+  <desc>Pale sage daylight terraces in the approved large-pixel sky palette.</desc>
+  <path fill="#d9e8de" opacity=".48" d="M0 0h1600v96h-160v32h-128v32h-160v-32H992v32H832v32H672v-32H512v-32H352V96H192v32H64v32H0Z"/>
+  <path fill="#bdd7c6" opacity=".24" d="M0 0h1600v32h-192v32h-160V32h-192v32H864v32H736V64H576V32H384v32H224V32H96v32H0Z"/>
+  <path fill="#edf3ef" opacity=".68" d="M0 160h64v-32h128V96h160v32h160v32h160v32h160v-32h160v-32h160v32h160v-32h128V96h160v128h-192v32h-192v32H992v32H800v-32H608v-32H416v-32H224v32H64v32H0Z"/>
+  <g fill="#cbded1" opacity=".24"><path d="M96 256h32v32H96Zm160 32h16v16h-16Zm224-48h32v32h-32Zm224 64h16v16h-16Zm224-48h32v32h-32Zm256 32h16v16h-16Zm192-48h32v32h-32Zm144 64h16v16h-16Z"/></g>
+  <g fill="#e4ede7" opacity=".35"><path d="M64 336h16v16H64Zm304-16h16v16h-16Zm384 32h16v16h-16Zm352-32h16v16h-16Zm352 16h16v16h-16Z"/></g>
+</svg>
