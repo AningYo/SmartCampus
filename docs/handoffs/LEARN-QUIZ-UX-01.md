@@ -1,12 +1,13 @@
 # LEARN-QUIZ-UX-01 整批交付
 
-更新至2026-10-13。当前源码 `087c77896310f3c6f942ca103ce662a998ee9a92`，最新完整JS362/362、测验相关Python43/43及负责人七路由实际快速检查通过；此前独立QA对应 `26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6`，未覆盖后续快速修改。等待PO一次整体验收；未推送、创建PR、合并或发布。当前整轮提交说明见 [提交准备](LEARN-QUIZ-UX-01-SUBMISSION.md)，下文按版本保留历史证据。
+更新至2026-10-13。功能冻结审查对象 `6873356047cd6bfa6dc693bbf12e74646014df48`（业务代码与087c778一致）；新增完整Python **696/696**，最新独立QA重点范围 **PASS、无开放P1/P2**，独立JS **362/362**、测验Python30/30、13PNG哈希、种子数据保护、管理员加载、刷新及响应式通过。实际操作、截图审阅、复用和未运行项见 [冻结独立QA](../reviews/2026-10-13/QA-LEARN-QUIZ-UX-01-FROZEN.md)。本次只归档证据，等待PO一次整体验收；未推送、创建PR、合并或发布。整轮范围见 [提交准备](LEARN-QUIZ-UX-01-SUBMISSION.md)，下文按版本保留历史证据。
 
 基准 `731bfd97d96abf38454aecc76c86d853f719bd30`；首轮源码精确提交 `18a6528ade35bef0e1097f04b0b4d5929e6a9327`，首轮归档HEAD `67864157a8e8ca1093277e90d5defb391201481a`。页面反馈工程QA源码为 `26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6`；后续视觉、课程演示题、刷新图标及加载修复推进至当前源码087c778，追加登记见文末。不能将下文首轮卡内答题记录当作当前设计：确认开考后进入独立考试页。最终含文档交付HEAD由交付消息给出。分支 `feature/LEARN-QUIZ-UX-01-assessment-transactions-motion`，独立Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/learn-quiz-ux-01-assessment-transactions-motion`。正式main仍 `9bb65415acda234e35039dca582f6f35992bd318`。
 
 ## 可运行预览与启动
 
 - 统一预览 `http://127.0.0.1:4238/#home`；关闭动效 `http://127.0.0.1:4238/?motion=off#home`。学生完整测验 `#assessment`，教学管理员 `#assessment-admin`，事务 `#progress`。
+- 2026-10-13冻结补查收尾时，4238原服务已无监听；负责人用原忽略启动脚本、同一quiz-preview.sqlite3和Cookie在后台重新启动，确认application startup complete及127.0.0.1:4238监听。未换库、复制配置或清空记录；启动日志为backend/.runtime/frozen-preview-4238.stderr.log。QA4244隔离服务已无监听，其他预览不停止。
 - 当前使用独立 `backend/.runtime/quiz-preview.sqlite3`、独立 Cookie；QA 使用另一份 4240 库/Cookie。不复制原用户数据库，不与旧预览混用会话。现有本地 Auth YAML 仅由服务端 loader 在内存读取，未复制或提交；初始化幂等，不重置已有密码、班级或记录。
 - 为本批隔离预览配置了合成 Student、另班 Student、显式 academic_admin；测试凭据仅留在被忽略的本地启动脚本，未写入此文档或前端。旧无班账号须沿用管理员关联班级流程，不默认猜班级。
 - 预览测验参考评分明确为免费固定回放；首页旧业务解析也用免费回放。均未向供应商发请求，不能视为在线模型质量验证。普通真实 API/SQLite、权限/CSRF/幂等/人工操作照常运行。
