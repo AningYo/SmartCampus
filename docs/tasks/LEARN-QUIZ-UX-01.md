@@ -1,6 +1,6 @@
 # LEARN-QUIZ-UX-01 候选任务卡 v1.0
 
-日期2026-10-12。状态：首轮及PO本轮页面反馈整批工程修正完成，源码26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6及精确独立QA通过，等待PO统一验收；未批准或执行推送、合并或发布。产品输入 `docs/reviews/2026-10-12/PM-LEARN-QUIZ-UX-01.md` v1.0及下述追加授权。
+日期2026-10-12，更新至2026-10-13。状态：本批及PO追加修改已本地提交，当前源码087c77896310f3c6f942ca103ce662a998ee9a92，完整JS362/362、测验相关Python43/43及七路由快速操作通过。此前精确独立QA通过对应26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6，不涵盖后续修改；等待PO统一验收，未批准或执行推送、PR、合并或发布。产品输入 `docs/reviews/2026-10-12/PM-LEARN-QUIZ-UX-01.md` v1.0及下述追加授权；整轮清单见 `docs/handoffs/LEARN-QUIZ-UX-01-SUBMISSION.md`。
 
 最新PO快速视觉授权LQ-16：学习、校园服务目录、我的事务背景改为首页B同色浅绿色渐变与大颗粒像素构造，只分别变换宽云带/云岛/错位阶梯纹理。允许page-scenery.css及新增bit-learning.svg、bit-services.svg、bit-transactions.svg；不改首页、内容、动作、数据或其余路由。按PO明确要求不运行新的测试/QA，直接供本人实机查看；26dc8a5的QA仅对应之前交互与背景版本，不冒称覆盖最新背景。
 

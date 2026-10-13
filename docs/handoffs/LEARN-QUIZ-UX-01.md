@@ -1,8 +1,8 @@
 # LEARN-QUIZ-UX-01 整批交付
 
-2026-10-12。工程检查与独立 QA 通过，等待 PO 一次整体验收；未推送、创建 PR、合并或发布。
+更新至2026-10-13。当前源码 `087c77896310f3c6f942ca103ce662a998ee9a92`，最新完整JS362/362、测验相关Python43/43及负责人七路由实际快速检查通过；此前独立QA对应 `26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6`，未覆盖后续快速修改。等待PO一次整体验收；未推送、创建PR、合并或发布。当前整轮提交说明见 [提交准备](LEARN-QUIZ-UX-01-SUBMISSION.md)，下文按版本保留历史证据。
 
-基准 `731bfd97d96abf38454aecc76c86d853f719bd30`；首轮源码精确提交 `18a6528ade35bef0e1097f04b0b4d5929e6a9327`，首轮归档 HEAD `67864157a8e8ca1093277e90d5defb391201481a`。本轮页面反馈源码已推进至 `26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6`，后续追加登记见文末；不能将下文首轮卡内答题记录当作当前设计。最终交付 HEAD 由交付消息给出。分支 `feature/LEARN-QUIZ-UX-01-assessment-transactions-motion`，独立 Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/learn-quiz-ux-01-assessment-transactions-motion`。正式 main 仍 `9bb65415acda234e35039dca582f6f35992bd318`。
+基准 `731bfd97d96abf38454aecc76c86d853f719bd30`；首轮源码精确提交 `18a6528ade35bef0e1097f04b0b4d5929e6a9327`，首轮归档HEAD `67864157a8e8ca1093277e90d5defb391201481a`。页面反馈工程QA源码为 `26dc8a59673bd94e1aa2a1d5aa86ebc809af4cf6`；后续视觉、课程演示题、刷新图标及加载修复推进至当前源码087c778，追加登记见文末。不能将下文首轮卡内答题记录当作当前设计：确认开考后进入独立考试页。最终含文档交付HEAD由交付消息给出。分支 `feature/LEARN-QUIZ-UX-01-assessment-transactions-motion`，独立Worktree `C:/Users/77259/Documents/SmartCampus-worktrees/learn-quiz-ux-01-assessment-transactions-motion`。正式main仍 `9bb65415acda234e35039dca582f6f35992bd318`。
 
 ## 可运行预览与启动
 
