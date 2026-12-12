@@ -64,7 +64,7 @@ test('cancelled parse never overwrites a newer parse or resets its loading state
   const parses=f.calls.filter(c=>c.path==='/api/repair-parses');
   a.resolve(f.result(parses[0]));await first;assert.match(f.ui.formHTML(),/正在整理/);assert.doesNotMatch(f.ui.formHTML(),/pilot-repair-form/);
   b.resolve(f.result(parses[1],{device:'照明',description:'灯不亮了'}));await second;
-  assert.match(f.ui.formHTML(),/<option selected>照明/);assert.match(f.ui.formHTML(),/灯不亮了/);assert.doesNotMatch(f.ui.formHTML(),/internal-model/);
+  assert.match(f.ui.formHTML(),/<option value="照明" selected[^>]*>照明/);assert.match(f.ui.formHTML(),/灯不亮了/);assert.doesNotMatch(f.ui.formHTML(),/internal-model/);
 });
 
 test('missing room remains blank, uncertain device requires explicit choice and original text remains',async() => {

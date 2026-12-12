@@ -62,12 +62,13 @@ class OnlineJSON:
                 response = await client.post(provider.base_url + '/chat/completions',
                     headers={'Authorization': 'Bearer ' + provider.key.get_secret_value()}, json=body)
         except httpx.TimeoutException:
-            raise HTTPException(504, '在线整理超时，原文已保留，请重试或直接选择。') from None
+            raise HTTPException(504,'在线整理超时，原文已保留，请重试或直接选择。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_timeout'}) from None
         except httpx.HTTPError:
-            raise HTTPException(502, '在线整理连接失败，原文已保留，请直接选择。') from None
-        if response.status_code == 429: raise HTTPException(429, '在线整理请求受限，请稍后重试。')
-        if response.status_code in (401, 402, 403): raise HTTPException(503, '在线配置或额度暂不可用，请直接选择服务。')
-        if not response.is_success: raise HTTPException(502, '在线服务暂不可用，请直接选择服务。')
+            raise HTTPException(502,'在线整理连接失败，原文已保留，请直接选择。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_network'}) from None
+        if response.status_code == 429: raise HTTPException(429,'在线整理请求受限，请稍后重试。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_rate_limited'})
+        if response.status_code in (401, 403): raise HTTPException(503,'在线配置暂不可用，请直接选择服务。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_credentials'})
+        if response.status_code == 402: raise HTTPException(503,'在线额度暂不可用，请直接选择服务。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_balance'})
+        if not response.is_success: raise HTTPException(502,'在线服务暂不可用，请直接选择服务。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_provider_error'})
         try:
             if len(response.content) > 65536: raise ValueError()
             data = response.json()
@@ -83,7 +84,7 @@ class OnlineJSON:
             if not isinstance(rid, str) or not re.fullmatch(r'[A-Za-z0-9_-]{0,100}', rid): raise ValueError()
             return ProviderResult(raw, model, rid, usage, round((time.perf_counter()-started)*1000, 2))
         except (ValueError, KeyError, TypeError, AttributeError):
-            raise HTTPException(502, '在线整理结果结构无效，未应用信息，请直接选择。') from None
+            raise HTTPException(502,'在线整理结果结构无效，未应用信息，请直接选择。',headers={'X-AI-Origin':'failure','X-AI-Error':'ai_invalid_output'}) from None
 
 
 class ReadAI:
@@ -104,7 +105,8 @@ class ReadAI:
         except asyncio.TimeoutError:
             raise HTTPException(504, '在线整理超时，原文已保留，请直接选择。') from None
         except ParseFailure as error:
-            raise HTTPException(error.status, '在线配置或服务暂不可用，原文已保留，请直接选择。') from None
+            raise HTTPException(error.status, '在线配置或服务暂不可用，原文已保留，请直接选择。',
+                headers={'X-AI-Origin':'failure','X-AI-Error':error.code}) from None
         except HTTPException: raise
         except Exception:
             raise HTTPException(502, '在线整理暂不可用，原文已保留，请直接选择。') from None

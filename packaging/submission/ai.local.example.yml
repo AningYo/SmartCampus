@@ -1,0 +1,9 @@
+# Copy to ai.local.yml beside Start-Submission.cmd and insert YOUR OWN key.
+# This is a blank template, not a working API credential.
+ai:
+  provider: deepseek
+  base_url: "https://api.deepseek.com"
+  model: deepseek-flash
+  api_key: ""
+  timeout: 25
+  max_tokens: 2048

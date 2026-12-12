@@ -522,9 +522,9 @@ class AssessmentStore:
             self.event(db, assessment_id, identity, target)
             return self.assessment_view(db, self.row(db, assessment_id), admin=True)
 
-    def initialize_demo(self, settings):
+    def initialize_demo(self, settings, *, explicit_bootstrap=False):
         settings = AuthSettings.model_validate(settings.model_dump())
-        if settings.environment != "local" or not settings.bootstrap_development_accounts:
+        if not explicit_bootstrap and (settings.environment != "local" or not settings.bootstrap_development_accounts):
             return
         with self.store.transaction() as db:
             owner = db.execute("SELECT account_id FROM account_permissions WHERE permission='academic_admin' ORDER BY account_id LIMIT 1").fetchone()

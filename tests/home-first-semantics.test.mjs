@@ -48,7 +48,7 @@ test('explicit booking plan checks real slot, shows compact review and changes o
   assert.match(ui.homeHTML(),/核对本次预约/);assert.match(ui.homeHTML(),/booking-selection" hidden/);assert.match(dialog,/15:00–16:00/);
   await ui.applyPlan({action:'correct',fields:{start_at:slot(16).start_at},status:'ready'});
   assert.match(dialog,/16:00–17:00/);assert.equal(ui.semanticContext().fields.date,'2026-10-12');assert.ok(calls.every(c=>!c.options?.body));
-  await ui.applyPlan({fields:{requested_start_at:slot(15).start_at},uncertain_fields:['start_at'],messages:['指定时段已被预约，没有自动更换时间。'],status:'needs_review'});
+  await ui.applyPlan({fields:{requested_start_at:slot(15).start_at},uncertain_fields:['start_at'],messages:['指定时段已被预约，没有自动更换时间。'],message_codes:[{code:'app.plan.slot_unavailable',params:{}}],status:'needs_review'});
   assert.match(ui.homeHTML(),/没有自动更换时间/);assert.equal(ui.semanticContext().fields.start_at,'');
 });
 test('home correction keeps mounted controller and new business opens immediately without a discard gate or write',async()=>{
@@ -64,7 +64,7 @@ test('two plans for the same business require selecting one and never auto-open 
   const f=rootFixture(),output={innerHTML:''},opened=[];f.nodes.set('intent-result',output);
   const plans=[15,16].map(hour=>({intent:'booking',action:'create',status:'ready',fields:{date:'2026-10-12',start_at:`2026-10-12T0${hour-8}:00:00Z`}}));
   const ui=createUnifiedUI({root:f.root,notify:()=>{},controllers:{booking:{homeHTML:()=>'',leaveHome:()=>{},openHome:async data=>opened.push(data)}},request:async(_path,options)=>({intents:['booking'],plans,request_version:options.body.request_version})});ui.setIdentity(actor);
-  await ui.runQuery('明天三点和四点分别预约讨论室');assert.equal(opened.length,0);assert.match(output.innerHTML,/这次先处理哪一件/);assert.match(output.innerHTML,/data-index="1"/);
+  await ui.runQuery('明天三点和四点分别预约讨论室');assert.equal(opened.length,0);assert.match(output.innerHTML,/先办理哪一项/);assert.match(output.innerHTML,/data-index="1"/);
   await f.events.click({target:{closest:()=>({dataset:{action:'unify-plan',index:'1'}})}});
   assert.equal(opened.length,1);assert.equal(opened[0].plan,plans[1]);
 });

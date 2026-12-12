@@ -28,7 +28,7 @@ test('six card presentations auto-open authenticated shared controllers, without
 });
 test('a stable card appears synchronously before recognition; editing invalidates late recognition without mounting a controller',async()=>{
   let release;const f=fixture({match:options=>new Promise(resolve=>release=()=>resolve({intents:['repair'],request_version:options.body.request_version}))});
-  const reading=f.ui.runQuery('原文');assert.match(f.output.innerHTML,/id="home-card".*正在识别需求/s);
+  const reading=f.ui.runQuery('原文');assert.match(f.output.innerHTML,/id="home-card".*正在整理/s);
   f.listeners.input({target:{id:'intent-input',value:'修改原文'}});release();await reading;
   assert.equal(f.opened.length,0);assert.equal(f.ui.isBusy(),false);
 });
@@ -81,7 +81,7 @@ test('record detail hosts do not expose an unrelated new repair or material form
 });
 test('multiple intents require a choice; a single explicit choice mounts only that shared workspace',async()=>{
   const f=fixture({match:options=>({intents:['repair','booking'],request_version:options.body.request_version})});
-  await f.ui.runQuery('报修及预约');assert.equal(f.opened.length,0);assert.match(f.output.innerHTML,/这次先处理哪一件/);
+  await f.ui.runQuery('报修及预约');assert.equal(f.opened.length,0);assert.match(f.output.innerHTML,/先办理哪一项/);
   await f.listeners.click({target:{closest:()=>({dataset:{action:'unify-open',kind:'repair'}})}});
   assert.equal(f.opened.length,1);assert.equal(f.opened[0].text,'报修及预约');
 });

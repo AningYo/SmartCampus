@@ -1,8 +1,11 @@
 export const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 // Compact 16-unit silhouettes keep small controls legible at 12–18 CSS pixels.
 const compactPaths = {
+  'language-zh':'M7 1h2v2h-2ZM1 3h2v2h-2ZM3 3h2v2h-2ZM5 3h2v2h-2ZM7 3h2v2h-2ZM9 3h2v2h-2ZM11 3h2v2h-2ZM13 3h2v2h-2ZM3 5h2v2h-2ZM11 5h2v2h-2ZM5 7h2v2h-2ZM9 7h2v2h-2ZM7 9h2v2h-2ZM5 11h2v2h-2ZM9 11h2v2h-2ZM1 13h2v2h-2ZM3 13h2v2h-2ZM11 13h2v2h-2ZM13 13h2v2h-2Z',
+  'language-en':'M1 3h2v2h-2ZM3 3h2v2h-2ZM5 3h2v2h-2ZM1 5h2v2h-2ZM1 7h2v2h-2ZM3 7h2v2h-2ZM1 9h2v2h-2ZM1 11h2v2h-2ZM3 11h2v2h-2ZM5 11h2v2h-2ZM9 5h2v2h-2ZM11 5h2v2h-2ZM9 7h2v2h-2ZM13 7h2v2h-2ZM9 9h2v2h-2ZM13 9h2v2h-2ZM9 11h2v2h-2ZM13 11h2v2h-2Z',
   badminton:'M4 1h6v2h2v6h-2v2H4V9H2V3h2Zm1 2v1H4v4h1v1h4V8h1V4H9V3Zm3 8h2v4H8ZM13 1h2v4h-2Zm-1 4h4v2h-4Z',
   discussion:'M2 2h12v6h-4v2H8V8H2Zm2 2v2h8V4ZM1 11h14v2H1Zm2 2h2v3H3Zm8 0h2v3h-2Z',
+  classroom:'M1 1h14v8H1Zm2 2v4h10V3ZM7 4h5v1H7ZM3 11h4v2H3Zm6 0h4v2H9ZM2 13h2v3H2Zm4 0h2v3H6Zm2 0h2v3H8Zm4 0h2v3h-2Z',
   'close-small':'M2 2h2v2H2Zm8 0h2v2h-2ZM4 4h2v2H4Zm4 0h2v2H8ZM6 6h2v2H6ZM4 8h2v2H4Zm4 0h2v2H8ZM2 10h2v2H2Zm8 0h2v2h-2Z',
   'refresh-small':'M4 2h6v2H4ZM2 4h2v4H2Zm8 0h2V2h2v6H8V6h2ZM2 10h2v2h6v2H2Zm8-2h2v4h-2Z',
   male:'M8 2h6v6h-2V6l-2 2H8l4-4H8ZM2 8h2V6h4v2H4v4h4V8h2v4H8v2H4v-2H2Z',
@@ -36,7 +39,8 @@ const readRefreshActions = new Set(['booking-refresh','adm-refresh','adm-detail-
 export const button = (label, action, classes = 'secondary', attrs = '') => readRefreshActions.has(action) ? refreshButton(label,action,attrs) : '<button class="btn ' + classes + '" data-action="' + action + '" ' + attrs + '>' + label + '</button>';
 export const statusBadge = (status, states) => '<span class="badge ' + ({ pending:'amber', working:'blue', done:'green', review:'blue', approved:'green', returned:'amber' }[status] || '') + '">' + (['done','approved'].includes(status) ? icon('check') : '') + states[status] + '</span>';
 
-export const aiIdentity = () => '<span class="intent-signature" aria-hidden="true"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M10 4h3v4h3v3h4v3h-4v3h-3v4h-3v-4H7v-3H3v-3h4V8h3Z" fill="currentColor"/><path class="signature-grain" d="M19 3h2v2h-2Zm2 4h1v1h-1ZM3 19h2v2H3Z" fill="currentColor" opacity=".25"/></svg></span><div class="intent-name"><strong>校园助手 <span>AI</span></strong></div>';
+// labelHTML accepts controlled component copy, never request text.
+export const aiIdentity = (labelHTML='校园助手') => '<span class="intent-signature" aria-hidden="true"><svg viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M10 4h3v4h3v3h4v3h-4v3h-3v4h-3v-4H7v-3H3v-3h4V8h3Z" fill="currentColor"/><path class="signature-grain" d="M19 3h2v2h-2Zm2 4h1v1h-1ZM3 19h2v2H3Z" fill="currentColor" opacity=".25"/></svg></span><div class="intent-name"><strong>'+labelHTML+' <span>AI</span></strong></div>';
 
 export const filterTabs = (items, selected, action, label) => '<div class="tabs" aria-label="' + escapeHTML(label) + '">' + items.map(([id, text]) => '<button class="tab ' + (id === selected ? 'active' : '') + '" data-action="' + escapeHTML(action) + '" data-value="' + escapeHTML(id) + '" aria-pressed="' + (id === selected) + '">' + escapeHTML(text) + '</button>').join('') + '</div>';
 

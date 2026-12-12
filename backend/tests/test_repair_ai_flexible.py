@@ -85,4 +85,4 @@ def test_flexible_parse_is_readonly_and_location_normalization_source_is_truthfu
         assert result.status_code==200 and snapshot(path)==before
         data=result.json()
         assert data['description']=='不太好一直震动' and data['location']=='南4栋203'
-        assert data['field_sources']['location']=='server_extraction'
+        assert data['field_sources']['location']=='text'

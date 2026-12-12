@@ -27,7 +27,8 @@ class GeneratedPasswords(dict):
 def seed(tmp_path_factory):
     path = tmp_path_factory.mktemp("auth-seed") / "seed.sqlite3"
     passwords = GeneratedPasswords({name: secrets.token_urlsafe(24) for name in ("studentone", "studenttwo", "staff")})
-    accounts = [{"username": name, "display_name": name, "role": "staff" if name == "staff" else "student", "password": password}
+    accounts = [{"username": name, "display_name": name, "role": "staff" if name == "staff" else "student", "password": password,
+                 "permissions": ["repair_staff", "material_staff"] if name == "staff" else []}
                 for name, password in passwords.items()]
     settings = AuthSettings.model_validate({"bootstrap_development_accounts": True, "accounts": accounts})
     create_app(path, testing=True, auth_settings=settings)

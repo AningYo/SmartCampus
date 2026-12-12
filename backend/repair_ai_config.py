@@ -27,7 +27,7 @@ class AISettings(BaseModel):
     model: str = "deepseek-flash"
     api_key: SecretStr = Field(default_factory=lambda:SecretStr(""), repr=False)
     timeout: float = Field(default=15, ge=1, le=30)
-    max_tokens: int = Field(default=700, ge=128, le=1024)
+    max_tokens: int = Field(default=700, ge=128, le=4096)
 
     @field_validator("api_key")
     @classmethod
@@ -72,8 +72,8 @@ def read_local_config(path: Path) -> tuple[dict, bool]:
 
 
 def load_ai_settings(path: Path | None = None, environ: Mapping[str,str] | None = None) -> AISettings:
-    path = DEFAULT_CONFIG_PATH if path is None else Path(path)
     env = os.environ if environ is None else environ
+    path = (Path(env['SMARTCAMPUS_AI_CONFIG']).expanduser() if env.get('SMARTCAMPUS_AI_CONFIG') else DEFAULT_CONFIG_PATH) if path is None else Path(path)
     document, exists = read_local_config(path)
     local = document.get("ai", {}).copy()
     if "ai" in document:

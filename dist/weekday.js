@@ -1,3 +1,4 @@
+import {copy} from './i18n.js';
 // Shared date signatures follow the campus calendar, independent of host TZ.
 export const weekdayColors=Object.freeze(['#6C8F7B','#748BA4','#9981A0','#A18E67','#AD8581','#759AA0','#B69A76']);
 const names=['周一','周二','周三','周四','周五','周六','周天'];
@@ -16,6 +17,6 @@ export function weekdayIcon(index,className='weekday-icon'){
   return `<svg class="weekday-icon ${className==='weekday-icon'?'':className}" viewBox="0 0 16 16" aria-hidden="true" focusable="false" shape-rendering="crispEdges"><path fill-rule="evenodd" d="M2 3h12v11H2ZM4 7h8v5H4ZM4 1h2v4H4Zm6 0h2v4h-2Z"/>${[...digits[index]].map((bit,i)=>bit==='1'?`<rect x="${6+i%3}" y="${7+Math.floor(i/3)}" width="1" height="1"/>`:'').join('')}</svg>`;
 }
 export function weekdaySignature(value){
-  const day=weekdayMeta(value);if(!day)return '<span class="weekday-signature">日期待核对</span>';
-  return `<span class="weekday-signature" style="--weekday-color:${day.color}">${weekdayIcon(day.index)}<span class="weekday-copy"><span class="weekday-date">${day.dateLabel}</span><span class="weekday-name">${day.name}</span></span></span>`;
+  const day=weekdayMeta(value);if(!day)return `<span class="weekday-signature">${copy('common.date.verify')}</span>`;
+  return `<span class="weekday-signature" style="--weekday-color:${day.color}">${weekdayIcon(day.index)}<span class="weekday-copy"><span class="weekday-date">${day.dateLabel}</span><span class="weekday-name">${copy('common.weekday.'+day.index)}</span></span></span>`;
 }

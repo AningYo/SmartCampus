@@ -3,6 +3,7 @@ import asyncio
 import json
 import secrets
 import shutil
+import sqlite3
 from datetime import date, datetime
 
 import pytest
@@ -137,11 +138,14 @@ def seed(tmp_path_factory):
     passwords = {name: secrets.token_urlsafe(24) for name in ("studentone", "studenttwo", "staff")}
     settings = AuthSettings.model_validate({"bootstrap_development_accounts": True, "accounts": [
         {"username": name, "display_name": "合成" + name, "role": "staff" if name == "staff" else "student",
-         "password": password, **({"legacy_student_id": "legacy-unify-owner"} if name == "studentone" else {})}
+         "password": password, "permissions": ["material_staff"] if name == "staff" else [],
+         **({"legacy_student_id": "legacy-unify-owner"} if name == "studentone" else {})}
         for name, password in passwords.items()
     ]})
     create_app(path, testing=True, auth_settings=settings, repair_parser=RepairParser(ForbiddenRepairProvider()),
                booking_clock=lambda: NOW, learning_clock=lambda: NOW)
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE resources SET verified=1,location='合成已核对地点',version=version+1 WHERE id IN ('badminton-1','discussion-1')")
     return path, passwords
 
 

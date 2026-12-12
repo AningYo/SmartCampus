@@ -326,7 +326,10 @@ def test_first_learning_initialization_preserves_populated_baseline(tmp_path, se
     base.create(RepairCreate(request_id="prior-m04-real-table", device="空调", location="4栋411",
                              description="空调一直震动", phone="13800138000"),
                 {"id": student["repair_owner_id"], "role": "student"})
-    BookingStore(base, clock=Clock()).create(BookingCreate(request_id="prior-m03-real-table", resource_id="badminton-1",
+    previous_bookings = BookingStore(base, clock=Clock())
+    with base.transaction() as db:
+        db.execute("UPDATE resources SET verified=1,location='合成已核对地点',version=version+1 WHERE id='badminton-1'")
+    previous_bookings.create(BookingCreate(request_id="prior-m03-real-table", resource_id="badminton-1",
                                                         start_at="2026-10-12T00:00:00Z"), student["repair_owner_id"])
 
     def original_rows():

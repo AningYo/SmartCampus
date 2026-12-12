@@ -1,0 +1,6 @@
+[
+  {"id":"demo-nanhu-1","code":"NH-01","name":"南湖1号场（合成演示）","name_en":"Nanhu court 1 (synthetic demo)","location":"南湖运动区（合成演示）","kind":"badminton","capacity":4,"active":true,"booking_enabled":true,"verified":true},
+  {"id":"demo-nanhu-2","code":"NH-02","name":"南湖2号场（合成演示）","name_en":"Nanhu court 2 (synthetic demo)","location":"南湖运动区（合成演示）","kind":"badminton","capacity":4,"active":true,"booking_enabled":true,"verified":true},
+  {"id":"demo-n101","code":"N101","name":"N101教室（合成演示）","name_en":"Classroom N101 (synthetic demo)","location":"演示教学楼1层（合成演示）","kind":"classroom","capacity":40,"active":true,"booking_enabled":true,"verified":false},
+  {"id":"demo-n102","code":"N102","name":"N102教室（合成演示）","name_en":"Classroom N102 (synthetic demo)","location":"演示教学楼1层（合成演示）","kind":"classroom","capacity":40,"active":true,"booking_enabled":true,"verified":false}
+]

@@ -9,6 +9,8 @@ const receipt={id:'SUB-saved',assignment_id:assignment.id,student_id:student.acc
 const course={id:'course-a',name:'数据库基础',code:'DB101',description:'合成课程',sessions:[],assignments:[assignment]};
 const schedule={now:'2026-10-11T00:00:00Z',today_sessions:[],week_sessions:[],next_session:null,upcoming_assignments:[assignment]};
 const failure=status=>Object.assign(new Error('private transport detail'),{status});
+// Copy bindings add display-only spans; structural assertions inspect their text.
+const visibleCopyHTML=html=>html.replace(/<span\b[^>]*\bdata-copy-id="[^"]*"[^>]*>([^<]*)<\/span>/g,'$1');
 function fixture(override=()=>undefined,options={}){
   const handlers={},calls=[],notices=[];let dialog='',sequence=0;
   const root={addEventListener:(name,fn)=>handlers[name]=fn,querySelector:()=>null,getElementById:()=>null};
@@ -266,7 +268,7 @@ test('unknown prior submission remains retryable with its original key after the
 test('submitted detail retains original requirements and deadline without edit or receipt identifiers',async()=>{
   const f=fixture(path=>path.includes('/assignments/')?{...assignment,description:'<原始要求>',submission:receipt}:undefined);
   await f.start();await f.click('learn-course',{id:course.id});await f.click('learn-assignment',{id:assignment.id});
-  assert.match(f.dialog,/<details[^>]*><summary>查看作业要求<\/summary>/);assert.match(f.dialog,/截止时间/);assert.match(f.dialog,/&lt;原始要求&gt;/);
+  assert.match(visibleCopyHTML(f.dialog),/<details[^>]*><summary>查看作业要求<\/summary>/);assert.match(f.dialog,/截止时间/);assert.match(f.dialog,/&lt;原始要求&gt;/);
   assert.match(f.dialog,/我的答案/);assert.doesNotMatch(f.dialog,/SUB-saved|textarea|确认提交|重新提交/);assert.equal(f.writes().length,0);
 });
 
@@ -281,7 +283,7 @@ test('automatic calendar refresh crosses Beijing midnight and lesson start while
   await f.start();await f.ui.openAssignment(assignment.id);f.handlers.input({target:{id:'learning-text',value:'跨午夜及课时的草稿'}});
   assert.match(f.ui.pageHTML(),/10\/11周天/);
   phase=1;await clock.tick();assert.match(f.ui.pageHTML(),/10\/12周一/);assert.match(f.ui.pageHTML(),/教学|A201/);assert.match(f.dialog,/跨午夜及课时的草稿/);
-  phase=2;await clock.tick();assert.match(f.ui.pageHTML(),/下一节课<\/h3><strong>系统分析/);assert.match(f.dialog,/跨午夜及课时的草稿/);assert.equal(f.writes().length,0);
+  phase=2;await clock.tick();assert.match(visibleCopyHTML(f.ui.pageHTML()),/下一节课<\/h3><strong><span data-i18n-preserve>系统分析/);assert.match(f.dialog,/跨午夜及课时的草稿/);assert.equal(f.writes().length,0);
 });
 
 test('failed confirmation overlapping an automatic read re-arms periodic recovery and retains its snapshot',async()=>{
@@ -409,9 +411,9 @@ test('course detail keeps its original session layout while user text containing
   const lesson={course_name:'数据库基础',location:'A201',start_at:'2026-10-12T01:00:00Z',end_at:'2026-10-12T02:00:00Z'};
   const f=fixture(path=>path.includes('/courses/')?{...course,sessions:[lesson]}:path.includes('/assignments/')?{...assignment,submission:{...receipt,text:'用户原文：北京时间九点'}}:undefined);
   await f.start();await f.click('learn-course',{id:course.id});
-  assert.match(f.dialog,/课程安排<\/summary>/);assert.match(f.dialog,/10\/12周一 · A201/);assert.doesNotMatch(f.dialog,/learn-day-group/);
+  assert.match(visibleCopyHTML(f.dialog),/课程安排<\/summary>/);assert.match(f.dialog,/10\/12周一 · <span data-i18n-preserve>A201<\/span>/);assert.doesNotMatch(f.dialog,/learn-day-group/);
   await f.ui.openAssignment(assignment.id);assert.match(f.dialog,/用户原文：北京时间九点/);
-  assert.match(f.dialog,/<dt>提交时间<\/dt>/);assert.doesNotMatch(f.dialog,/提交时间（北京时间）|截止时间（北京时间）/);
+  assert.match(visibleCopyHTML(f.dialog),/<dt>提交时间<\/dt>/);assert.doesNotMatch(f.dialog,/提交时间（北京时间）|截止时间（北京时间）/);
 });
 
 test('week view removes the upcoming sidebar; toggling back restores it without changing an open assignment draft',async()=>{

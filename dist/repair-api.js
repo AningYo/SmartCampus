@@ -1,4 +1,5 @@
 // API adapter owns no localStorage and never falls back to Mock writes.
+import {t,translateError} from './i18n.js';
 let csrfToken = '';
 let sessionGeneration = 0;
 export function clearSessionToken() { csrfToken = ''; sessionGeneration++; }
@@ -15,17 +16,24 @@ export async function pilotRequest(path, { body, fetcher = globalThis.fetch, sig
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
     });
   } catch {
-    throw new Error('无法连接报修服务，输入已保留。请恢复连接后用原信息重试，不会转为 Mock 提交。');
+    throw Object.assign(new Error(t('app.error.connection')),{code:'request.network',status:0,fields:[]});
   }
   let data;
-  try { data = await response.json(); } catch { throw new Error('服务响应无效，输入已保留，请刷新会话后重试。'); }
+  try { data = await response.json(); } catch { throw Object.assign(new Error(t('app.error.response')),{code:'request.bad_response',status:502,fields:[]}); }
   if (!response.ok) {
-    if (response.status === 401 && path !== '/api/auth/login' && generation === sessionGeneration) clearSessionToken();
-    const message = typeof data.detail === 'string' ? data.detail
-      : Array.isArray(data.detail) ? data.detail.map(e => `${e.loc?.at(-1) || '字段'}：${e.msg}`).join('；') : '报修请求未完成';
-    const error = new Error(message);
+    if (response.status === 401 && path !== '/api/auth/login' && generation === sessionGeneration) {
+      clearSessionToken();
+      globalThis.dispatchEvent?.(new CustomEvent('smartcampus:session-expired'));
+    }
+    const code = data.code || data.detail?.code || ({401:'auth.session_expired',403:'http.forbidden',404:'http.not_found',409:'http.conflict',422:'request.invalid',429:'request.rate_limited'}[response.status]) || 'request.unavailable';
+    const params = data.params || data.detail?.params || {};
+    const error = new Error(translateError({code,params}));
     error.status = response.status;
     error.fields = Array.isArray(data.detail) ? data.detail.map(e => e.loc?.at(-1)).filter(Boolean) : [];
+    error.detail = data.detail;
+    error.code = code;
+    error.params = params;
+    error.conflicts = Array.isArray(data.detail?.conflicts) ? data.detail.conflicts : [];
     throw error;
   }
   if (generation === sessionGeneration) {

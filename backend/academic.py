@@ -15,6 +15,8 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator, model_validator
 
 from .store import RepairStore
+from .resources import ResourceStore
+from .occupancy import require_free, instant
 
 BEIJING = timezone(timedelta(hours=8), name="Asia/Shanghai")
 SEED_PATH = Path(__file__).parent / "data" / "academic" / "academic-demo-v1.json"
@@ -78,6 +80,7 @@ class PatternEdit(Edit):
     even_weeks_only: bool = False
     tutorial_group: int | None = Field(default=None, ge=1, le=99)
     location: str = Field(min_length=1, max_length=100)
+    room_id: str | None = Field(default=None, min_length=1, max_length=40)
     teacher: str = Field(default="", max_length=100)
     active: bool = True
     class_ids: list[str] = Field(min_length=1, max_length=100)
@@ -171,7 +174,16 @@ class AcademicStore:
             # Additive compatibility with an earlier local academic database, no table rebuild.
             if "even_weeks_only" not in {r["name"] for r in db.execute("PRAGMA table_info(academic_patterns)")}:
                 db.execute("ALTER TABLE academic_patterns ADD COLUMN even_weeks_only INTEGER NOT NULL DEFAULT 0 CHECK(even_weeks_only IN (0,1))")
-        self.initialize_seed()
+            for table, additions in (('academic_patterns', [('room_id', 'TEXT')]),
+                                     ('academic_instances', [('room_id', 'TEXT'), ('event_id', 'TEXT')])):
+                for column, kind in additions:
+                    if column not in {r['name'] for r in db.execute(f'PRAGMA table_info({table})')}:
+                        db.execute(f'ALTER TABLE {table} ADD COLUMN {column} {kind}')
+        ResourceStore(store, self.clock)
+        # The production service never publishes demo courses/lessons during startup.
+        # Deployment's explicit bootstrap CLI calls initialize_seed separately.
+        if auth_settings is None or getattr(auth_settings, 'environment', 'local') == 'local':
+            self.initialize_seed()
 
     def now(self):
         moment = self.clock()
@@ -239,9 +251,8 @@ class AcademicStore:
 
     @staticmethod
     def assert_admin(db, identity):
-        aid = identity.get("account_id")
-        if not aid or not db.execute("SELECT 1 FROM account_permissions WHERE account_id=? AND permission='academic_admin'", (aid,)).fetchone():
-            raise HTTPException(403, "需要独立的教务管理权限")
+        from .account_admin import require_capability
+        require_capability(db, identity, 'academic_admin')
 
     def list_classes(self):
         with self.store.connection() as db:
@@ -277,13 +288,28 @@ class AcademicStore:
             return []
         class_id = AcademicStore.class_for(db, account_id)["class_id"]
         # Archived classes/courses hide schedule, never erase historical instance rows.
-        rows = db.execute("""SELECT i.id,i.course_id,i.start_at,i.end_at,i.location,c.name AS course_name
+        rows = db.execute("""SELECT i.id,i.course_id,i.start_at,i.end_at,i.location,i.room_id,i.event_id,c.name AS course_name,
+            p.id AS display_pattern_id,p.version AS display_pattern_version,p.source_json AS display_source
             FROM academic_instances i JOIN learning_courses c ON c.id=i.course_id
+            JOIN academic_patterns p ON p.id=i.pattern_id
             JOIN academic_links l ON l.class_id=i.class_id AND l.course_id=i.course_id
             JOIN academic_courses ac ON ac.id=i.course_id JOIN academic_classes cl ON cl.id=i.class_id
             WHERE i.class_id=? AND l.active=1 AND ac.active=1 AND cl.active=1
               AND (? IS NULL OR i.course_id=?) ORDER BY i.start_at,i.id""", (class_id, course_id, course_id))
-        return [dict(r) for r in rows]
+        seed_patterns = {p['id']: p for p in json.loads(SEED_PATH.read_text(encoding='utf-8'))['session_patterns']}
+        result = []
+        for r in rows:
+            row = dict(r)
+            pattern = seed_patterns.get(row.pop('display_pattern_id'))
+            version, source = row.pop('display_pattern_version'), row.pop('display_source')
+            # Label only the importer-generated placeholder with proven source.
+            # Identical administrator text and edited patterns stay original.
+            if pattern and version == 1 and json.loads(source) == pattern:
+                location, _ = AcademicStore._source_people(pattern)
+                if location == '地点待管理员核对' and row['location'] == location:
+                    row['location_display_id'] = 'app.location.pending'
+            result.append(row)
+        return result
 
     def _snapshot(self, db):
         calendar = dict(db.execute("SELECT * FROM academic_calendar WHERE id='current'").fetchone())
@@ -298,6 +324,11 @@ class AcademicStore:
             p.class_id,p.student_number,p.version FROM auth_accounts a JOIN account_profiles p ON p.account_id=a.id
             WHERE a.role='student' ORDER BY a.username""")]
         return {"timezone": "Asia/Shanghai", "calendar": calendar, "patterns": patterns, "students": students,
+                'rooms': [ResourceStore.record(r) for r in db.execute("SELECT * FROM resources WHERE kind='classroom' ORDER BY code,id")],
+                'mappings': [dict(r) for r in db.execute('SELECT * FROM resource_mappings ORDER BY location')],
+                'unmapped_locations': [r[0] for r in db.execute('''SELECT DISTINCT location FROM academic_patterns
+                    WHERE room_id IS NULL AND location NOT IN (SELECT location FROM resource_mappings) ORDER BY location''')],
+                'instances': [dict(r) for r in db.execute('SELECT * FROM academic_instances ORDER BY start_at,id')],
                 **{key: [self._row(r) for r in db.execute(f"SELECT * FROM academic_{key} ORDER BY 1,2")]
                    for key in ("classes", "courses", "links")}}
 
@@ -365,6 +396,10 @@ class AcademicStore:
                            (edit.class_id, edit.course_id, int(edit.active), version))
             else:
                 self._course(db, edit.course_id)
+                if edit.room_id:
+                    room = ResourceStore.get(db, edit.room_id)
+                    if room['kind'] != 'classroom' or not room['active']:
+                        raise HTTPException(422, '请选择有效教室')
                 cal = db.execute("SELECT teaching_weeks FROM academic_calendar").fetchone()
                 if edit.weeks_end > cal[0]:
                     raise HTTPException(422, "授课周次超出学期")
@@ -377,9 +412,11 @@ class AcademicStore:
                 version = self._version(db, "academic_patterns", "id=?", (edit.id,), edit.expected_version)
                 previous = db.execute("SELECT source_json FROM academic_patterns WHERE id=?", (edit.id,)).fetchone()
                 source = previous[0] if previous else json.dumps({"origin": "administrator demo configuration"})
-                db.execute("INSERT INTO academic_patterns VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET course_id=excluded.course_id,weekday=excluded.weekday,period_start=excluded.period_start,period_end=excluded.period_end,weeks_start=excluded.weeks_start,weeks_end=excluded.weeks_end,odd_weeks_only=excluded.odd_weeks_only,even_weeks_only=excluded.even_weeks_only,tutorial_group=excluded.tutorial_group,location=excluded.location,teacher=excluded.teacher,active=excluded.active,version=excluded.version",
+                db.execute("""INSERT INTO academic_patterns
+                    (id,course_id,weekday,period_start,period_end,weeks_start,weeks_end,odd_weeks_only,tutorial_group,location,teacher,source_json,active,version,even_weeks_only,room_id)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET course_id=excluded.course_id,weekday=excluded.weekday,period_start=excluded.period_start,period_end=excluded.period_end,weeks_start=excluded.weeks_start,weeks_end=excluded.weeks_end,odd_weeks_only=excluded.odd_weeks_only,even_weeks_only=excluded.even_weeks_only,tutorial_group=excluded.tutorial_group,location=excluded.location,teacher=excluded.teacher,active=excluded.active,version=excluded.version,room_id=excluded.room_id""",
                            (edit.id, edit.course_id, edit.weekday, edit.period_start, edit.period_end, edit.weeks_start, edit.weeks_end,
-                            int(edit.odd_weeks_only), edit.tutorial_group, edit.location, edit.teacher, source, int(edit.active), version, int(edit.even_weeks_only)))
+                            int(edit.odd_weeks_only), edit.tutorial_group, edit.location, edit.teacher, source, int(edit.active), version, int(edit.even_weeks_only), edit.room_id))
                 db.execute("UPDATE academic_class_patterns SET active=0 WHERE pattern_id=?", (edit.id,))
                 for clid in edit.class_ids:
                     db.execute("INSERT INTO academic_class_patterns VALUES (?,?,1) ON CONFLICT(class_id,pattern_id) DO UPDATE SET active=1", (clid, edit.id))
@@ -412,7 +449,11 @@ class AcademicStore:
                 day = monday + timedelta(weeks=week - 1, days=row["weekday"] - 1)
                 start = datetime.combine(day, time.fromisoformat(periods[row["period_start"]]["start"]), BEIJING)
                 end = datetime.combine(day, time.fromisoformat(periods[row["period_end"]]["end"]), BEIJING)
-                generated.append((f"{row['class_id']}:{row['id']}:{cal['first_monday']}:{week}", row["class_id"], row["course_id"], row["id"], utc_text(start), utc_text(end), row["location"]))
+                mapping = db.execute('SELECT resource_id FROM resource_mappings WHERE location=?', (row['location'],)).fetchone()
+                room_id = row['room_id'] or (mapping[0] if mapping else None)
+                location = ResourceStore.get(db, room_id)['name'] if room_id else row['location']
+                event_id = f"{row['id']}:{cal['first_monday']}:{week}"
+                generated.append((f"{row['class_id']}:{row['id']}:{cal['first_monday']}:{week}", row["class_id"], row["course_id"], row["id"], utc_text(start), utc_text(end), location, room_id, event_id))
         # Check the whole proposed term, including week/group/odd-week intersections.
         last = {}
         for item in sorted(generated, key=lambda r: (r[1], r[4], r[0])):
@@ -432,8 +473,25 @@ class AcademicStore:
                 if old and old[5] > item[4]:
                     raise HTTPException(409, f"班级 {item[1]} 的新时段与正在进行的课程冲突")
                 last[item[1]] = item
+        else:
+            started_ids = set()
+        # Proposed classroom events are checked before replacing any future rows.
+        # One pattern/week represents one shared lesson across its linked classes.
+        events = {}
+        for item in generated:
+            if item[7] and (initial or (item[4] > cutoff and item[0] not in started_ids)):
+                events.setdefault(item[8], item)
+        previous = {}
+        for item in sorted(events.values(), key=lambda r: (r[7], r[4], r[8])):
+            old = previous.get(item[7])
+            if old and instant(old[5]) > instant(item[4]):
+                raise HTTPException(409, {'code': 'resource_occupied', 'message': '教室授课时间冲突',
+                    'conflicts': [{'kind': 'lesson', 'id': old[8], 'resource_id': item[7], 'start_at': old[4], 'end_at': old[5]}]})
+            previous[item[7]] = item
+            require_free(db, item[7], item[4], item[5], exclude_future_lessons=True, cutoff=cutoff, exclude_event=item[8])
+        if not initial:
             db.execute("DELETE FROM academic_instances WHERE start_at>?", (cutoff,))
         for item in generated:
-            if initial or item[4] > cutoff:
+            if initial or (item[4] > cutoff and item[0] not in started_ids):
                 # A started lesson sharing a stable week ID is kept even after calendar shifts.
-                db.execute("INSERT OR IGNORE INTO academic_instances VALUES (?,?,?,?,?,?,?)", item)
+                db.execute("INSERT OR IGNORE INTO academic_instances (id,class_id,course_id,pattern_id,start_at,end_at,location,room_id,event_id) VALUES (?,?,?,?,?,?,?,?,?)", item)

@@ -20,5 +20,5 @@ test('品牌导航和 favicon 共用可缩放的像素树苗', () => {
   assert.ok(mark.includes('shape-rendering="crispEdges"'));
   assert.ok(mark.includes('#E7F3EC'));
   assert.equal((index.match(/mark.svg/g) || []).length, 2);
-  assert.ok(index.includes('aria-label="SmartCampus 首页"'));
+  assert.ok(index.includes('aria-label="一素校园首页" data-copy-aria-label-id="app.brand.home"'));
 });

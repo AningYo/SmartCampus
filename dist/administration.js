@@ -1,15 +1,16 @@
+import {t,copy,copyAttrs,copyBinding,dateCopy,formatDate,translateError,entityCopy,entityName} from './i18n.js';
+import {copyId as studentCopyId} from './locales/student.js';
 import { pilotRequest } from './repair-api.js';
 import { mergeHomeFields } from './home-fields.js';
-import { escapeHTML as esc, icon, button, statusBadge, filterTabs, emptyState } from './components.js';
+import { escapeHTML as esc, icon, button as baseButton, statusBadge as baseStatusBadge, filterTabs as baseFilterTabs, emptyState as baseEmptyState } from './components.js';
 
 export const administrationMaterials = Object.freeze({enrollment:'在读证明',transcript:'成绩单',status:'学籍证明'});
-const states={review:'待审核',approved:'已批准',returned:'已退回'};
-const dateFormatter=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-export const administrationDate=value=>dateFormatter.format(new Date(value));
+const states={review:t("student.administration.awaiting_review"),approved:t("student.administration.approved"),returned:t("student.administration.returned")};
+export const administrationDate=value=>formatDate(value,"datetime");
 export function administrationErrors(fields) {
-  return {material:Object.values(administrationMaterials).includes(fields.material)?'':'请选择材料类型。',
-    language:['中文','英文'].includes(fields.language)?'':'请选择材料语言。',
-    purpose:fields.purpose.trim().length>=2&&fields.purpose.trim().length<=100&&!fields.purpose.includes('\0')?'':'请填写 2–100 字的申请用途。'};
+  return {material:Object.values(administrationMaterials).includes(fields.material)?'':t("student.administration.choose_a_document_type"),
+    language:['中文','英文'].includes(fields.language)?'':t("student.administration.choose_a_document_language"),
+    purpose:fields.purpose.trim().length>=2&&fields.purpose.trim().length<=100&&!fields.purpose.includes('\0')?'':t("student.administration.enter_an_application_purpose_using_2_100_characters")};
 }
 
 // Patch only task-owned regions. Preserve focused inputs, selection and open details.
@@ -54,11 +55,11 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     updateRegion('#adm-workspace',workspaceHTML());
     updateRegion('#adm-list-content',listContentHTML());
     const input=node('adm-original');if(input&&input.value!==original&&root.activeElement!==input)input.value=original;
-    const parseButton=node('adm-match-button');if(parseButton){parseButton.disabled=parseLoading||busy||!!snapshot;parseButton.textContent=parseLoading?'正在整理…':'匹配材料';}
+    const parseButton=node('adm-match-button');if(parseButton){parseButton.disabled=parseLoading||busy||!!snapshot;setSystem(parseButton,parseLoading?t("student.repair_pilot.understanding_your_request"):t("student.administration.find_documents"));}
     const catalogInput=root.querySelector?.('#admin-query input[name="query"]');
     if(catalogInput){if(catalogInput.value!==original&&root.activeElement!==catalogInput)catalogInput.value=original;catalogInput.readOnly=busy||!!snapshot;}
     const catalogButton=root.querySelector?.('#admin-query button[type="submit"]');
-    if(catalogButton){catalogButton.disabled=parseLoading||busy||!!snapshot;catalogButton.textContent=parseLoading?'正在整理…':'匹配材料';}
+    if(catalogButton){catalogButton.disabled=parseLoading||busy||!!snapshot;setSystem(catalogButton,parseLoading?t("student.repair_pilot.understanding_your_request"):t("student.administration.find_documents"));}
   }
   function updateDialog() {if(detailId)updateRegion('.adm-dialog',detailHTML());}
   function unauthorized(error) {if(error.status===401){onUnauthorized();return true;}return false;}
@@ -74,11 +75,11 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     update();
   }
   function homeHTML() {
-    if(!student())return '<div id="adm-home" class="administration-shell"><p>请使用学生账户登录后办理材料。</p></div>';
-    const conflict=incomingText?`<section class="surface panel-pad"><h3>已有材料申请待核对</h3><p>${esc(incomingText)}</p><div class="adm-choice-actions">${button('继续当前办理','adm-home-keep')}${button('使用新需求','adm-home-replace','secondary',busy||snapshot?'disabled':'')}</div>${snapshot?'<p>上次提交结果尚未确认，请先重试原申请。</p>':''}</section>`:'';
-    const descriptions={enrollment:'当前在读情况相关材料',transcript:'课程与成绩相关材料',status:'学籍信息相关材料'};
-    const choices=!draft&&!success&&(!matchResult||['out_of_scope','invalid_input'].includes(matchResult.status))?`<section class="adm-material-picker" aria-label="选择材料"><h3>你需要哪一种材料？</h3><p>选择需要的材料，再补充用途和语言。</p><div class="adm-material-options">${Object.entries(administrationMaterials).map(([id,title])=>`<button type="button" class="adm-material-option" data-action="adm-choose" data-service="${id}" ${busy||snapshot?'disabled':''}><span class="adm-material-symbol">${icon('file')}</span><span class="adm-material-copy"><strong>${esc(title)}</strong><small>${descriptions[id]}</small></span>${icon('chevron')}</button>`).join('')}</div></section>`:'';
-    return `<div id="adm-home" class="administration-shell adm-home-card${draft?' has-application-draft':''}">${conflict}${matchResultHTML()}${choices}${formHTML()}${parseError||(!draft&&!success&&original&&!parseLoading)?matchHTML(false):''}${listError?'<p class="field-message" role="alert">记录更新失败，已显示的提交结果仍然有效。</p>':''}</div>`;
+    if(!student())return `<div id="adm-home" class="administration-shell"><p>${copy("student.administration.sign_in_with_a_student_account_to_apply_for_documents")}</p></div>`;
+    const conflict=incomingText?`<section class="surface panel-pad"><h3>${copy("student.administration.an_existing_document_application_needs_verification")}</h3><p>${rawHTML(incomingText)}</p><div class="adm-choice-actions">${button(t("student.repair_pilot.continue_current_activity"),'adm-home-keep')}${button(t("student.repair_pilot.use_new_request"),'adm-home-replace','secondary',busy||snapshot?'disabled':'')}</div>${snapshot?`<p>${copy("student.administration.retry_the_original_application_before_continuing")}</p>`:''}</section>`:'';
+    const descriptions={enrollment:t("student.administration.documents_for_current_enrolment"),transcript:t("student.administration.course_and_grade_documents"),status:t("student.administration.student_status_documents")};
+    const choices=!draft&&!success&&(!matchResult||['out_of_scope','invalid_input'].includes(matchResult.status))?`<section class="adm-material-picker" ${copyAttrs("aria-label","student.administration.choose_a_document")}><h3>${copy("student.administration.which_document_do_you_need")}</h3><p>${copy("student.administration.choose_a_document_then_add_its_purpose_and_language")}</p><div class="adm-material-options">${Object.entries(administrationMaterials).map(([id,title])=>`<button type="button" class="adm-material-option" data-action="adm-choose" data-service="${id}" ${busy||snapshot?'disabled':''}><span class="adm-material-symbol">${icon('file')}</span><span class="adm-material-copy"><strong>${systemHTML(title)}</strong><small>${systemHTML(descriptions[id])}</small></span>${icon('chevron')}</button>`).join('')}</div></section>`:'';
+    return `<div id="adm-home" class="administration-shell adm-home-card${draft?' has-application-draft':''}">${conflict}${matchResultHTML()}${choices}${formHTML()}${parseError||(!draft&&!success&&original&&!parseLoading)?matchHTML(false):''}${listError?`<p class="field-message" role="alert">${copy("student.administration.record_updates_failed_the_displayed_submission_result_remains_valid")}</p>`:''}</div>`;
   }
   function applyPlan(plan,since=fieldRevision) {
     if(!student()||busy||snapshot||!plan||['out_of_scope','invalid_input'].includes(plan.status))return false;
@@ -113,7 +114,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   function leaveHome(){syncFields();atHome=false;parseVersion++;parseLoading=false;readVersion++;loading=false;detailVersion++;detailLoading=false;incomingText='';}
   function cancelHomeParsing(){
     if(!atHome||!parseLoading)return;
-    parseVersion++;parseLoading=false;parseError='整理已取消，原文已保留，可重试或直接选择材料。';update();
+    parseVersion++;parseLoading=false;parseError=t("student.administration.parsing_cancelled_original_text_remains_retry_or_select_a_document");update();
   }
   async function start() {
     if(!identity)return;
@@ -125,7 +126,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       records=response;loaded=true;
     } catch(error) {
       if(token!==epoch||version!==readVersion)return;
-      if(!unauthorized(error))listError=loaded?'更新失败，显示上次读取的信息，可能不是最新。':'申请记录暂时无法加载，请重试。';
+      if(!unauthorized(error))listError=loaded?t("student.administration.update_failed_previous_information_is_shown_and_may_be_outdated"):t("student.administration.applications_could_not_load_try_again");
     } finally {if(token===epoch&&version===readVersion){loading=false;update();}}
   }
   function choose(service,prefill={}) {
@@ -140,7 +141,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
   async function match(text) {
     if(!student()||busy||snapshot||parseLoading)return null;
     original=text;const version=++parseVersion,token=epoch;
-    if(!text.trim()||text.length>500){parseError='请填写 1–500 字的材料或办事用途。';parseLoading=false;update();return null;}
+    if(!text.trim()||text.length>500){parseError=t("student.administration.describe_the_document_or_service_purpose_using_1_500_characters");parseLoading=false;update();return null;}
     parseLoading=true;parseError='';matchResult=null;update();
     try {
       const result=await request('/api/administration/matches',{body:{text,request_version:version}});
@@ -154,62 +155,62 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       update();return result;
     } catch(error) {
       if(token!==epoch||version!==parseVersion)return null;
-      if(!unauthorized(error))parseError=error.status===429?'整理请求较多，请稍后重试或直接选择材料。':'在线整理暂不可用，原文已保留。请重试或直接选择材料。';
+      if(!unauthorized(error))parseError=error.status===429?t("student.administration.too_many_parsing_requests_try_later_or_select_a_document_directly"):t("student.administration.online_parsing_is_unavailable_original_text_remains_retry_or_select_a_document");
       update();return null;
     } finally {if(token===epoch&&version===parseVersion){parseLoading=false;update();}}
   }
   function matchResultHTML() {
     let content='';
-    if(parseLoading)content='<p role="status">正在整理材料需求…</p>';
-    else if(parseError)content=`<p class="field-message" role="alert">${esc(parseError)}</p>`;
+    if(parseLoading)content=`<p role="status">${copy("student.administration.organising_document_requirements")}</p>`;
+    else if(parseError)content=`<p class="field-message" role="alert">${systemHTML(parseError)}</p>`;
     else if(matchResult) {
-      if(matchResult.status==='out_of_scope')content='<p role="status">目前仅支持在读证明、成绩单和学籍证明。原文已保留，请核对所需材料。</p>';
-      else if(matchResult.status==='invalid_input')content='<p role="status">请描述需要的材料或办事用途，原文已保留。</p>';
-      else if(!matchResult.service)content=`<p>请确认本次需要哪一类材料。</p><div class="adm-choice-actions">${(matchResult.candidates?.length?matchResult.candidates:Object.keys(administrationMaterials)).filter(s=>administrationMaterials[s]).map(s=>button(esc(administrationMaterials[s]),'adm-choose','secondary',`data-service="${s}"`)).join('')}</div>`;
-      else content='<p class="adm-ready-status" role="status">已整理，请在下方核对并补充信息。</p>';
+      if(matchResult.status==='out_of_scope')content=`<p role="status">${copy("student.administration.only_enrolment_certificates_transcripts_and_student_status_certificates_are_supported_or")}</p>`;
+      else if(matchResult.status==='invalid_input')content=`<p role="status">${copy("student.administration.describe_the_required_document_or_service_purpose_original_text_remains")}</p>`;
+      else if(!matchResult.service)content=`<p>${copy("student.administration.confirm_the_document_type_for_this_application")}</p><div class="adm-choice-actions">${(matchResult.candidates?.length?matchResult.candidates:Object.keys(administrationMaterials)).filter(s=>administrationMaterials[s]).map(s=>button(esc(administrationMaterials[s]),'adm-choose','secondary',`data-service="${s}"`)).join('')}</div>`;
+      else content=`<p class="adm-ready-status" role="status">${copy("student.administration.details_organised_review_and_complete_the_information_below")}</p>`;
     }
-    return `<div id="adm-match-result" class="administration-shell adm-match-result" aria-live="polite">${content}${original&&content&&!parseLoading?`<details class="adm-original"><summary>原始描述</summary><p>${esc(original)}</p></details>`:''}</div>`;
+    return `<div id="adm-match-result" class="administration-shell adm-match-result" aria-live="polite">${content}${original&&content&&!parseLoading?`<details class="adm-original"><summary>${copy("student.repair_pilot.original_description")}</summary><p>${rawHTML(original)}</p></details>`:''}</div>`;
   }
   function matchHTML(includeResult=true) {
     if(!student())return '';
-    return `<div class="administration-shell"><form id="adm-match-form" class="surface adm-match-form"><label for="adm-original">描述所需材料或办事用途</label><div class="adm-match-controls"><input id="adm-original" class="input" name="text" maxlength="500" placeholder="例如：实习需要一份在读证明" value="${esc(original)}" ${snapshot||busy?'readonly':''}><button class="btn secondary" id="adm-match-button" type="submit" ${parseLoading||snapshot||busy?'disabled':''}>${parseLoading?'正在整理…':'匹配材料'}</button></div><small>只整理材料需求，申请仍由你核对确认。</small></form>${includeResult?matchResultHTML():''}</div>`;
+    return `<div class="administration-shell"><form id="adm-match-form" class="surface adm-match-form"><label for="adm-original">${copy("student.administration.describe_the_required_document_or_purpose")}</label><div class="adm-match-controls"><input id="adm-original" class="input" name="text" maxlength="500" ${copyAttrs("placeholder","student.administration.for_example_i_need_an_enrolment_certificate_for_my_internship")} value="${esc(original)}" ${snapshot||busy?'readonly':''}><button class="btn secondary" id="adm-match-button" type="submit" ${parseLoading||snapshot||busy?'disabled':''}>${systemHTML(parseLoading?t("student.repair_pilot.understanding_your_request"):t("student.administration.find_documents"))}</button></div><small>${copy("student.administration.we_organise_document_requirements_you_still_review_and_confirm_the_application")}</small></form>${includeResult?matchResultHTML():''}</div>`;
   }
   function hint(field) {
     if(fieldErrors[field])return fieldErrors[field];
     const aiField=field==='material'?'service':field;
-    if(matchResult?.uncertain_fields?.includes(aiField))return '请核对并明确此项。';
-    if(matchResult?.missing_fields?.includes(aiField)&&!draft?.[field])return '请补充此项。';
+    if(matchResult?.uncertain_fields?.includes(aiField))return t("student.administration.review_and_clarify_this_field");
+    if(matchResult?.missing_fields?.includes(aiField)&&!draft?.[field])return t("student.administration.complete_this_field");
     return '';
   }
   function formHTML() {
     let content='';
-    if(student()&&success)content=`<section class="surface adm-success"><h3 tabindex="-1" id="adm-success-title">${icon('check')} 申请已提交</h3><p>等待工作人员审核。</p><p>${esc(success.material)} · ${esc(administrationDate(success.updated_at))}</p><div class="adm-choice-actions">${button('查看进度','adm-detail','primary',`data-id="${esc(success.id)}"`)}${button('继续申请','adm-new','secondary')}</div></section>`;
+    if(student()&&success)content=`<section class="surface adm-success"><h3 tabindex="-1" id="adm-success-title">${icon('check')} ${copy("student.administration.application_submitted")}</h3><p>${copy("student.administration.awaiting_staff_review")}</p><p>${systemHTML(success.material)} · ${dateCopy(success.updated_at)}</p><div class="adm-choice-actions">${button(t("student.repair_pilot.view_progress"),'adm-detail','primary',`data-id="${esc(success.id)}"`)}${button(t("student.administration.continue_application"),'adm-new','secondary')}</div></section>`;
     else if(student()&&draft) {
       const errors=administrationErrors(draft),lock=busy||!!snapshot;
-      content=`<form id="adm-application-form" class="surface adm-application-form" aria-busy="${busy}"><div class="adm-form-heading"><h3>${returned?'修改并重提':'核对申请信息'}</h3><p>申请人：${esc(identity.display_name||identity.name||identity.username||'学生')}<span class="adm-caption">${identity.username?` · ${esc(identity.username)}`:''}</span></p></div>${returned?`<p class="adm-return-note">退回原因：${esc(returned.history?.filter(h=>h.to_status==='returned').at(-1)?.note||'请查看审核历史')}</p>`:''}<fieldset ${lock?'disabled':''}><div class="adm-form-grid"><div class="field"><label for="adm-material">材料类型</label><select id="adm-material" name="material" class="input" aria-describedby="adm-hint-material"><option value="">请选择材料</option>${Object.values(administrationMaterials).map(m=>`<option ${draft.material===m?'selected':''}>${esc(m)}</option>`).join('')}</select><small id="adm-hint-material" class="field-message">${esc(hint('material'))}</small></div><div class="field"><label for="adm-language">材料语言</label><select id="adm-language" name="language" class="input" aria-describedby="adm-hint-language"><option value="">请选择语言</option>${['中文','英文'].map(l=>`<option ${draft.language===l?'selected':''}>${l}</option>`).join('')}</select><small id="adm-hint-language" class="field-message">${esc(hint('language'))}</small></div><div class="field adm-field-wide"><label for="adm-purpose">申请用途</label><textarea id="adm-purpose" name="purpose" class="input" rows="3" maxlength="100" aria-describedby="adm-hint-purpose">${esc(draft.purpose)}</textarea><small id="adm-hint-purpose" class="field-message">${esc(hint('purpose'))}</small></div></div></fieldset><section class="adm-precheck" aria-label="填写信息检查"><h4>填写信息检查</h4><ul>${[['material','支持的材料类型'],['language','中文或英文'],['purpose','用途为 2–100 字']].map(([field,label])=>`<li>${icon(errors[field]?'info':'check')}<span>${label}</span><span>${errors[field]?'待补充':'已填写'}</span></li>`).join('')}</ul><p>仅检查填写信息，是否批准由工作人员决定。不签发真实学校证明。</p></section><p id="adm-form-error" class="field-message" role="alert">${esc(formError)}</p>${formError.includes('未结束')?button('查看已有申请','adm-show-records','secondary'):''}<div class="adm-form-actions">${snapshot?'<span>上次提交结果尚未确认，重试使用原信息。</span>':button('取消填写','adm-discard','ghost',busy?'disabled':'')}<button type="submit" class="btn primary" ${busy?'disabled':''}>${busy?'正在提交…':snapshot?'重试原申请':returned?'确认重提':'确认申请'}</button></div></form>`;
+      content=`<form id="adm-application-form" class="surface adm-application-form" aria-busy="${busy}"><div class="adm-form-heading"><h3>${systemHTML(returned?t("student.administration.edit_and_resubmit"):t("student.administration.review_application_details"))}</h3><p>${copy("student.administration.applicant")}${entityCopy("demo_account."+identity.username,"name",identity.display_name||identity.name||identity.username||t("student.repair_pilot.students"))}<span class="adm-caption">${identity.username?` · ${esc(identity.username)}`:''}</span></p></div>${returned?`<p class="adm-return-note">${copy("student.administration.return_reason")}${esc(returned.history?.filter(h=>h.to_status==='returned').at(-1)?.note||t("student.administration.view_review_history"))}</p>`:''}<fieldset ${lock?'disabled':''}><div class="adm-form-grid"><div class="field"><label for="adm-material">${copy("student.administration.document_type")}</label><select id="adm-material" name="material" class="input" aria-describedby="adm-hint-material"><option value="" ${copyBinding("student.administration.choose_a_document_d8b9a8")}>${t("student.administration.choose_a_document_d8b9a8")}</option>${Object.values(administrationMaterials).map(m=>`<option value="${esc(m)}" ${draft.material===m?'selected':''} ${copyBinding(studentCopyId(m))}>${esc(t(studentCopyId(m)))}</option>`).join('')}</select><small id="adm-hint-material" class="field-message">${systemHTML(hint('material'))}</small></div><div class="field"><label for="adm-language">${copy("student.administration.document_language")}</label><select id="adm-language" name="language" class="input" aria-describedby="adm-hint-language"><option value="" ${copyBinding("student.administration.choose_a_language")}>${t("student.administration.choose_a_language")}</option>${['中文','英文'].map(l=>`<option value="${esc(l)}" ${draft.language===l?'selected':''} ${copyBinding(studentCopyId(l))}>${esc(t(studentCopyId(l)))}</option>`).join('')}</select><small id="adm-hint-language" class="field-message">${systemHTML(hint('language'))}</small></div><div class="field adm-field-wide"><label for="adm-purpose">${copy("student.administration.application_purpose")}</label><textarea id="adm-purpose" name="purpose" class="input" rows="3" maxlength="100" aria-describedby="adm-hint-purpose">${esc(draft.purpose)}</textarea><small id="adm-hint-purpose" class="field-message">${systemHTML(hint('purpose'))}</small></div></div></fieldset><section class="adm-precheck" ${copyAttrs("aria-label","student.administration.field_validation")}><h4>${copy("student.administration.field_validation")}</h4><ul>${[['material',t("student.administration.supported_document_types")],['language',t("student.administration.chinese_or_english")],['purpose',t("student.administration.purpose_2_100_characters")]].map(([field,label])=>`<li>${icon(errors[field]?'info':'check')}<span>${systemHTML(label)}</span><span>${systemHTML(errors[field]?t("student.administration.needs_information"):t("student.administration.provided"))}</span></li>`).join('')}</ul><p>${copy("student.administration.only_entered_fields_are_checked_staff_decides_approval_no_real_school_certificates_are_i")}</p></section><p id="adm-form-error" class="field-message" role="alert">${systemHTML(formError)}</p>${studentCopyId(formError)==="student.administration.an_open_application_exists_or_the_original_status_changed_view_the_existing_application_"?button(t("student.administration.view_existing_application"),'adm-show-records','secondary'):''}<div class="adm-form-actions">${snapshot?`<span>${copy("student.administration.the_previous_result_is_unconfirmed_retry_the_original_details")}</span>`:button(t("student.administration.cancel_editing"),'adm-discard','ghost',busy?'disabled':'')}<button type="submit" class="btn primary" ${busy?'disabled':''}>${systemHTML(busy?t("student.repair_pilot.submitting"):snapshot?t("student.administration.retry_original_application"):returned?t("student.administration.confirm_resubmission"):t("student.administration.confirm_application"))}</button></div></form>`;
     }
     return `<div class="adm-form-content">${content}</div>`;
   }
   function workspaceHTML() {return `<div id="adm-workspace" class="administration-shell">${matchResultHTML()}${formHTML()}</div>`;}
   function listContentHTML() {
     let state='';
-    if(loading)state=loaded?'正在更新申请记录…':'正在读取申请记录…';
+    if(loading)state=loaded?t("student.administration.updating_applications"):t("student.administration.loading_applications");
     else if(listError)state=listError;
-    else if(!loaded)state='正在读取申请记录…';
+    else if(!loaded)state=t("student.administration.loading_applications");
     const rows=records.filter(r=>(filter==='all'||r.status===filter)&&(!search||`${r.material} ${r.purpose} ${r.applicant_name||''}`.includes(search)));
-    return `<div id="adm-list-content" class="administration-shell" aria-busy="${loading}"><p class="adm-read-status" role="${listError?'alert':'status'}">${esc(state)}</p>${!loaded?'':rows.length?`<div class="surface adm-record-list">${rows.map(r=>`<button class="adm-record-row" data-action="adm-detail" data-id="${esc(r.id)}"><span class="service-icon">${icon('file')}</span><span class="adm-record-copy"><strong>${esc(r.material)} · ${esc(r.purpose)}</strong><small>${esc(identity?.role==='staff'?`${r.applicant_name||r.applicant_username} · `:'')}${esc(administrationDate(r.updated_at))}</small></span>${statusBadge(r.status,states)}${icon('chevron')}</button>`).join('')}</div>`:emptyState('inbox',records.length?'没有匹配的申请':'还没有材料申请',records.length?'请调整状态或搜索条件。':identity?.role==='staff'?'学生申请将在这里显示。':'从材料服务选择所需材料。')}</div>`;
+    return `<div id="adm-list-content" class="administration-shell" aria-busy="${loading}"><p class="adm-read-status" role="${listError?'alert':'status'}">${systemHTML(state)}</p>${!loaded?'':rows.length?`<div class="surface adm-record-list">${rows.map(r=>`<button class="adm-record-row" data-action="adm-detail" data-id="${esc(r.id)}"><span class="service-icon">${icon('file')}</span><span class="adm-record-copy"><strong>${systemHTML(r.material)} · ${esc(r.purpose)}</strong><small>${esc(identity?.role==='staff'?`${r.applicant_name||r.applicant_username} · `:'')}${dateCopy(r.updated_at)}</small></span>${statusBadge(r.status,states)}${icon('chevron')}</button>`).join('')}</div>`:emptyState('inbox',records.length?t("student.administration.no_matching_applications"):t("student.administration.no_document_applications_yet"),records.length?t("student.administration.change_the_status_or_search_criteria"):identity?.role==='staff'?t("student.administration.student_applications_will_appear_here"):t("student.administration.choose_the_required_document_from_document_services"))}</div>`;
   }
   function listHTML(staff=false) {
-    if(!identity)return '<p>请先登录后查看材料申请。</p>';
-    if(staff&&identity.role!=='staff')return '<p>仅工作人员可查看审核工作台。</p>';
-    return `<section class="administration-shell adm-my-applications"><div class="panel-head"><h2>${staff?'材料审核':'我的材料申请'}</h2>${button('刷新申请','adm-refresh','secondary')}</div><div class="adm-toolbar">${filterTabs([['all','全部'],['review','待审核'],['returned','已退回'],['approved','已批准']],filter,'adm-filter','申请状态')}<input id="adm-search" class="input" type="search" aria-label="搜索材料或用途" placeholder="搜索材料、用途" value="${esc(search)}"></div>${listContentHTML()}</section>`;
+    if(!identity)return `<p>${copy("student.administration.sign_in_to_view_document_applications")}</p>`;
+    if(staff&&identity.role!=='staff')return `<p>${copy("student.administration.only_authorised_staff_can_view_the_review_workspace")}</p>`;
+    return `<section class="administration-shell adm-my-applications"><div class="panel-head"><h2>${systemHTML(staff?t("student.administration.application_review"):t("student.administration.my_document_applications"))}</h2>${button(t("student.administration.refresh_applications"),'adm-refresh','secondary')}</div><div class="adm-toolbar">${filterTabs([['all',t("student.administration.all")],['review',t("student.administration.awaiting_review")],['returned',t("student.administration.returned")],['approved',t("student.administration.approved")]],filter,'adm-filter',t("student.administration.application_status"))}<input id="adm-search" class="input" type="search" ${copyAttrs("aria-label","student.administration.search_documents_or_purposes")} ${copyAttrs("placeholder","student.administration.search_documents_or_purposes_dbc5d1")} value="${esc(search)}"></div>${listContentHTML()}</section>`;
   }
-  function heading(title) {return `<div class="dialog-heading"><div><h2 id="dialog-title">${esc(title)}</h2></div><button class="icon-button" data-action="close-dialog" aria-label="关闭材料申请详情">${icon('close')}</button></div>`;}
+  function heading(title) {return `<div class="dialog-heading"><div><h2 id="dialog-title">${systemHTML(title)}</h2></div><button class="icon-button" data-action="close-dialog" ${copyAttrs("aria-label","student.administration.close_application_details")}>${icon('close')}</button></div>`;}
   function detailHTML() {
-    if(!detail)return `<div class="adm-dialog administration-shell">${heading('材料申请详情')}<div class="dialog-content"><p role="${detailError?'alert':'status'}">${esc(detailError||'正在读取申请详情…')}</p>${detailError?button('重试读取','adm-detail-refresh','secondary'):''}</div></div>`;
+    if(!detail)return `<div class="adm-dialog administration-shell">${heading(t("student.administration.document_application_details"))}<div class="dialog-content"><p role="${detailError?'alert':'status'}">${systemHTML(detailError||t("student.administration.loading_application_details"))}</p>${detailError?button(t("student.profile.retry_loading"),'adm-detail-refresh','secondary'):''}</div></div>`;
     const errors=administrationErrors(detail);
-    const checks=identity?.role==='staff'?`<section class="adm-precheck"><h3>填写信息检查</h3><ul>${[['material','材料类型'],['language','材料语言'],['purpose','申请用途']].map(([field,label])=>`<li>${icon(errors[field]?'info':'check')}${label} · ${errors[field]?'待核对':'符合字段规则'}</li>`).join('')}</ul><p>仅检查填写信息，不判定学校资格。</p></section>`:'';
-    return `<div class="adm-dialog administration-shell">${heading(detail.material)}<div class="dialog-content"><dl class="detail-meta"><div><dt>申请人</dt><dd>${esc(detail.applicant_name||detail.applicant_username)}</dd></div><div><dt>状态</dt><dd>${statusBadge(detail.status,states)}</dd></div><div><dt>语言</dt><dd>${esc(detail.language)}</dd></div><div><dt>更新时间</dt><dd>${esc(administrationDate(detail.updated_at))}</dd></div></dl><h3>申请用途</h3><p class="adm-purpose-text">${esc(detail.purpose)}</p>${checks}${detail.status==='returned'?`<div class="adm-return-note"><strong>退回原因</strong><p>${esc(detail.history?.filter(h=>h.to_status==='returned').at(-1)?.note||'请查看审核历史')}</p></div>`:''}${detail.status==='approved'?'<div class="info-note"><p>材料申请已由工作人员批准。本地演示结果，不签发真实学校证明。</p></div>':''}<details class="adm-history" open><summary>申请与审核历史</summary><ol>${(detail.history||[]).map(h=>`<li><strong>${esc(states[h.to_status])}</strong><small>${esc(administrationDate(h.occurred_at))} · ${esc(h.actor_name)}</small><p>${esc(h.note)}</p><small>${esc(h.material)} · ${esc(h.language)} · ${esc(h.purpose)}</small></li>`).join('')}</ol></details><p class="adm-caption">字段检查仅核对材料、语言和用途；学校资格由人工审核。</p><p id="adm-detail-error" class="field-message" role="alert">${esc(detailError)}</p>${detailLoading?'<p role="status">正在更新详情…</p>':''}${identity?.role==='staff'&&detail.status==='review'?`<div class="field"><label for="adm-review-note">审核备注</label><textarea id="adm-review-note" class="input" rows="3" maxlength="500" ${busy?'readonly':''}>${esc(reviewNote)}</textarea><small>批准和退回都需填写备注，1–500 字。</small></div><div class="adm-choice-actions">${button(busy?'正在处理…':'批准','adm-review','primary',`data-status="approved" ${busy||reviewBlocked?'disabled':''}`)}${button('退回','adm-review','secondary',`data-status="returned" ${busy||reviewBlocked?'disabled':''}`)}</div>`:''}</div><div class="dialog-actions">${student()&&detail.status==='returned'?button('修改并重提','adm-resubmit','primary',busy||snapshot?'disabled':''):''}${button('刷新详情','adm-detail-refresh','secondary',busy?'disabled':'')}${button('关闭','close-dialog','ghost')}</div></div>`;
+    const checks=identity?.role==='staff'?`<section class="adm-precheck"><h3>${copy("student.administration.field_validation")}</h3><ul>${[['material',t("student.administration.document_type")],['language',t("student.administration.document_language")],['purpose',t("student.administration.application_purpose")]].map(([field,label])=>`<li>${icon(errors[field]?'info':'check')}${systemHTML(label)} · ${systemHTML(errors[field]?t("student.administration.needs_verification"):t("student.administration.fields_are_valid"))}</li>`).join('')}</ul><p>${copy("student.administration.only_entered_fields_are_checked_school_eligibility_is_not_determined")}</p></section>`:'';
+    return `<div class="adm-dialog administration-shell">${heading(detail.material)}<div class="dialog-content"><dl class="detail-meta"><div><dt>${copy("student.administration.applicant_0a2a5c")}</dt><dd>${rawHTML(detail.applicant_name||detail.applicant_username)}</dd></div><div><dt>${copy("student.administration.status")}</dt><dd>${statusBadge(detail.status,states)}</dd></div><div><dt>${copy("student.administration.language")}</dt><dd>${systemHTML(detail.language)}</dd></div><div><dt>${copy("student.administration.updated_at")}</dt><dd>${dateCopy(detail.updated_at)}</dd></div></dl><h3>${copy("student.administration.application_purpose")}</h3><p class="adm-purpose-text">${rawHTML(detail.purpose)}</p>${checks}${detail.status==='returned'?`<div class="adm-return-note"><strong>${copy("student.administration.return_reason_405dd1")}</strong><p>${esc(detail.history?.filter(h=>h.to_status==='returned').at(-1)?.note||t("student.administration.view_review_history"))}</p></div>`:''}${detail.status==='approved'?`<div class="info-note"><p>${copy("student.administration.staff_approved_this_application_this_is_a_demo_result_no_real_school_certificate_is_issu")}</p></div>`:''}<details class="adm-history" open><summary>${copy("student.administration.application_and_review_history")}</summary><ol>${(detail.history||[]).map(h=>`<li><strong>${systemHTML(states[h.to_status])}</strong><small>${dateCopy(h.occurred_at)} · ${rawHTML(h.actor_name)}</small><p>${historyNote(h)}</p><small>${systemHTML(h.material)} · ${systemHTML(h.language)} · ${rawHTML(h.purpose)}</small></li>`).join('')}</ol></details><p class="adm-caption">${copy("student.administration.field_checks_cover_document_type_language_and_purpose_school_eligibility_requires_human_")}</p><p id="adm-detail-error" class="field-message" role="alert">${systemHTML(detailError)}</p>${detailLoading?`<p role="status">${copy("student.administration.updating_details")}</p>`:''}${identity?.role==='staff'&&detail.status==='review'?`<div class="field"><label for="adm-review-note">${copy("student.administration.review_note")}</label><textarea id="adm-review-note" class="input" rows="3" maxlength="500" ${busy?'readonly':''}>${esc(reviewNote)}</textarea><small>${copy("student.administration.approval_and_return_both_require_a_note_using_1_500_characters")}</small></div><div class="adm-choice-actions">${button(busy?t("student.administration.processing"):t("student.administration.approve"),'adm-review','primary',`data-status="approved" ${busy||reviewBlocked?'disabled':''}`)}${button(t("student.administration.return"),'adm-review','secondary',`data-status="returned" ${busy||reviewBlocked?'disabled':''}`)}</div>`:''}</div><div class="dialog-actions">${student()&&detail.status==='returned'?button(t("student.administration.edit_and_resubmit"),'adm-resubmit','primary',busy||snapshot?'disabled':''):''}${button(t("student.administration.refresh_details"),'adm-detail-refresh','secondary',busy?'disabled':'')}${button(t("student.administration.close"),'close-dialog','ghost')}</div></div>`;
   }
   async function openDetail(id,{refresh=false}={}) {
     if(!identity||busy)return;
@@ -222,7 +223,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       if(!current())return;
       if(!response?.history||!Array.isArray(response.history))throw new Error('Invalid application history');
       detail=response;detailError='';reviewBlocked=false;
-    } catch(error) {if(current()&&!unauthorized(error))detailError=detail?'详情更新失败，显示上次读取的信息。':'申请详情暂时无法读取，请重试。';}
+    } catch(error) {if(current()&&!unauthorized(error))detailError=detail?t("student.administration.details_update_failed_previously_loaded_information_is_shown"):t("student.administration.application_details_are_unavailable_try_again");}
     finally {if(current()){detailLoading=false;updateDialog();}}
   }
   function syncFields() {
@@ -238,7 +239,7 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       if(first){update();node(`adm-${first}`)?.focus?.();return;}
       busy=true;formError='';update();
       try {const result=await request('/api/administration/precheck',{body:{...draft,purpose:draft.purpose.trim()}});if(result?.valid!==true)throw new Error('Precheck rejected');}
-      catch(error){if(token===epoch&&!unauthorized(error)){formError='填写信息暂时无法检查，输入已保留，请稍后重试。';busy=false;update();}return;}
+      catch(error){if(token===epoch&&!unauthorized(error)){formError=t("student.administration.validation_is_unavailable_input_remains_try_again_later");busy=false;update();}return;}
       if(token!==epoch)return;
       snapshot={path:returned?`/api/administration/applications/${encodeURIComponent(returned.id)}/resubmissions`:'/api/administration/applications',
         body:{...draft,purpose:draft.purpose.trim(),request_id:makeRequestId(),...(returned?{expected_version:returned.version,expected_status:'returned'}:{})}};
@@ -249,28 +250,28 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
       if(token!==epoch)return;
       success=record;snapshot=null;draft=null;returned=null;busy=false;formError='';matchResult=null;update();
       if(atHome)onHomeChange();
-      notify('材料申请已提交，等待人工审核。');await start();
-      if(token===epoch&&listError)notify('申请已提交，列表更新失败，请稍后查看。');
+      notify(t("student.administration.document_application_submitted_for_staff_review"));await start();
+      if(token===epoch&&listError)notify(t("student.administration.application_submitted_the_list_could_not_update_check_later"));
     } catch(error) {
       if(token!==epoch)return;
       if(!unauthorized(error)) {
-        if(error.status&&error.status<500){snapshot=null;formError=error.status===409?'已有未结束申请，或原申请状态已更新。请查看已有申请后核对。':error.status===403?'当前账号不能提交此申请。':'申请未通过服务端检查，请核对信息后重试。';}
-        else formError='尚未确认提交结果。输入已保留，请恢复连接后重试原申请。';
+        if(error.status&&error.status<500){snapshot=null;formError=error.status===409?t("student.administration.an_open_application_exists_or_the_original_status_changed_view_the_existing_application_"):error.status===403?t("student.administration.this_account_cannot_submit_this_application"):t("student.administration.the_application_failed_server_validation_review_details_and_try_again");}
+        else formError=t("student.administration.submission_result_is_unknown_input_remains_restore_the_connection_and_retry_the_original");
       }
     } finally {if(token===epoch){busy=false;update();}}
   }
   async function review(status) {
     if(identity?.role!=='staff'||busy||detailLoading||reviewBlocked||detail?.status!=='review'||!['approved','returned'].includes(status))return;
     reviewNote=node('adm-review-note')?.value??reviewNote;
-    const note=reviewNote.trim();if(!note||note.length>500||note.includes('\0')){detailError='请填写 1–500 字的审核备注。';updateDialog();node('adm-review-note')?.focus?.();return;}
+    const note=reviewNote.trim();if(!note||note.length>500||note.includes('\0')){detailError=t("student.administration.enter_a_review_note_using_1_500_characters");updateDialog();node('adm-review-note')?.focus?.();return;}
     const token=epoch,record=detail;busy=true;detailError='';updateDialog();
     try {
       const response=await request(`/api/administration/applications/${encodeURIComponent(record.id)}/reviews`,{body:{expected_version:record.version,expected_status:'review',status,note}});
-      if(token!==epoch)return;detail=response;reviewNote='';notify(`申请${states[status]}。`);await start();
-      if(token===epoch&&listError)notify('审核已保存，列表更新失败，请稍后查看。');
+      if(token!==epoch)return;detail=response;reviewNote='';notify(`${copy("student.administration.apply")}${states[status]}。`);await start();
+      if(token===epoch&&listError)notify(t("student.administration.review_saved_the_list_could_not_update_check_later"));
     } catch(error) {
       if(token!==epoch)return;
-      if(!unauthorized(error)){reviewBlocked=!error.status||error.status===409||error.status>=500;detailError=error.status===409?'申请已更新，请刷新后重新核对；不会自动重试审核。':reviewBlocked?'尚未确认处理结果，请刷新核对后再操作。备注已保留。':'处理未完成，请核对备注或权限。';}
+      if(!unauthorized(error)){reviewBlocked=!error.status||error.status===409||error.status>=500;detailError=error.status===409?t("student.administration.the_application_changed_refresh_and_verify_again_the_review_will_not_retry_automatically"):reviewBlocked?t("student.administration.handling_result_is_unknown_refresh_and_verify_before_continuing_your_note_remains"):t("student.administration.handling_incomplete_check_the_note_and_permissions");}
     } finally {if(token===epoch){busy=false;updateDialog();}}
   }
   function returnToEditableApplication() {
@@ -324,3 +325,16 @@ export function createAdministrationUI({root=globalThis.document,request=pilotRe
     semanticContext:()=>({intent:'material',action:'create',fields:{service:Object.keys(administrationMaterials).find(k=>administrationMaterials[k]===draft?.material)||'',language:draft?.language||'',purpose:draft?.purpose||''},request_version:fieldRevision}),
     isBusy:()=>busy||!!snapshot,hasPending:()=>!!snapshot,submit:submitApplication};
 }
+
+const systemHTML=value=>{const id=studentCopyId(value);return id?copy(id):esc(value);};
+const systemAttr=(attribute,value)=>{const id=studentCopyId(value);return id?copyAttrs(attribute,id):`${attribute}="${esc(value)}"`;};
+const button=(label,action,classes='secondary',attrs='')=>{const id=studentCopyId(label);if(["adm-refresh","adm-detail-refresh"].includes(action))return baseButton("",action,classes,`${systemAttr("aria-label",label)} ${systemAttr("title",label)} ${attrs}`).replace('aria-label="" title="" ','');return baseButton(id?copy(id):label,action,classes,attrs);};
+const statusBadge=(status,states)=>baseStatusBadge(status,Object.fromEntries(Object.entries(states).map(([key,value])=>[key,systemHTML(value)])));
+const emptyState=(symbol,title,text)=>baseEmptyState(symbol,systemHTML(title),systemHTML(text));
+const filterTabs=(items,selected,action,label)=>`<div class="tabs" ${systemAttr('aria-label',label)}>${items.map(([id,text])=>`<button class="tab ${id===selected?'active':''}" data-action="${esc(action)}" data-value="${esc(id)}" aria-pressed="${id===selected}">${systemHTML(text)}</button>`).join('')}</div>`;
+
+const rawHTML=value=>`<span data-i18n-preserve>${esc(value)}</span>`;
+
+function setSystem(node,value){if(!node)return;node.textContent=String(value??"");node.innerHTML=systemHTML(value);}
+
+function historyNote(h){if(h.to_status==='review'&&h.from_status===null&&h.note==='学生核对后确认申请')return copy("student.administration.history.confirmed");if(h.to_status==='review'&&h.from_status==='returned'&&h.note==='学生修改后确认重提')return copy("student.administration.history.resubmitted");return rawHTML(h.note);}

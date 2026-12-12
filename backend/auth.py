@@ -68,8 +68,11 @@ class AuthStore:
                 );
                 CREATE INDEX IF NOT EXISTS auth_session_expiry ON auth_sessions(expires_at);
             """)
+        from .account_admin import initialize_account_control
+        initialize_account_control(store)
         if settings.bootstrap_development_accounts:
             self.initialize(settings)
+        initialize_account_control(store)
 
     def initialize(self, settings: AuthSettings):
         # Always revalidate: even programmatic callers cannot bypass local-only initialization.
@@ -100,38 +103,37 @@ class AuthStore:
 
     def login(self, username: str, password: str, previous_token: str):
         with self.store.connection() as db:
-            row = db.execute("SELECT * FROM auth_accounts WHERE username=?", (username.lower(),)).fetchone()
+            row = db.execute("""SELECT a.* FROM auth_accounts a LEFT JOIN account_control c ON c.account_id=a.id
+                WHERE a.username=? AND COALESCE(c.active,1)=1""", (username.lower(),)).fetchone()
         valid = password_matches(password, row["password_hash"] if row else self.dummy_hash)
         if row is None or not valid:
             raise HTTPException(401, "账号或密码不正确")
         token = secrets.token_urlsafe(32)
         with self.store.transaction() as db:
+            live = db.execute('''SELECT a.password_hash FROM auth_accounts a LEFT JOIN account_control c ON c.account_id=a.id
+                WHERE a.id=? AND COALESCE(c.active,1)=1''', (row['id'],)).fetchone()
+            if live is None or live['password_hash'] != row['password_hash']:
+                raise HTTPException(401, '账号状态或密码已更新，请重新登录')
             db.execute("DELETE FROM auth_sessions WHERE token_digest=? OR expires_at<=?", (token_digest(previous_token), int(time.time())))
             db.execute("INSERT INTO auth_sessions VALUES (?,?,?)", (token_digest(token), row["id"], int(time.time()) + self.settings.session_hours*3600))
         return self.identity(row), token
 
     def current(self, token: str):
         if not token or len(token) > 100:
-            raise HTTPException(401, "请先登录 SmartCampus")
+            raise HTTPException(401, "请先登录一素校园")
         with self.store.connection() as db:
             row = db.execute("""SELECT a.* FROM auth_sessions s JOIN auth_accounts a ON a.id=s.account_id
-                WHERE s.token_digest=? AND s.expires_at>?""", (token_digest(token), int(time.time()))).fetchone()
+                LEFT JOIN account_control c ON c.account_id=a.id
+                WHERE s.token_digest=? AND s.expires_at>? AND COALESCE(c.active,1)=1""", (token_digest(token), int(time.time()))).fetchone()
         if row is None:
             raise HTTPException(401, "登录已失效，请重新登录")
         return self.identity(row)
 
     def grant_academic_permissions(self):
-        # Permission is independent from Staff. No implicit or production grants.
+        # Configuration is an explicit one-time grant, never a restart reauthorization.
         settings = AuthSettings.model_validate(self.settings.model_dump())
-        if not settings.academic_admin_usernames:
-            return
-        with self.store.transaction() as db:
-            for name in settings.academic_admin_usernames:
-                row = db.execute("SELECT id FROM auth_accounts WHERE username=?", (name,)).fetchone()
-                if row is None:
-                    raise LocalConfigError("auth_admin_missing", "管理账户尚未初始化；未授予管理权限。")
-                db.execute("INSERT OR IGNORE INTO account_permissions(account_id,permission) VALUES (?,?)",
-                           (row["id"], "academic_admin"))
+        from .account_admin import bootstrap_capabilities
+        bootstrap_capabilities(self.store, settings)
 
     def logout(self, token: str):
         with self.store.transaction() as db:

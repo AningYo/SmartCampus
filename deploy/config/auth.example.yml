@@ -1,0 +1,7 @@
+# Copy to /etc/smartcampus/auth.yml; no account password or AI provider key belongs here.
+auth:
+  environment: production
+  bootstrap_development_accounts: false
+  session_hours: 8
+  accounts: []
+  academic_admin_usernames: []

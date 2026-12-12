@@ -1,8 +1,11 @@
 import secrets
+import json
 import sqlite3
 import threading
 import time
 from pathlib import Path
+from typing import Literal
+from pydantic import BaseModel, ConfigDict, Field
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -11,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .schemas import DemoLogin, RepairCreate, Transition
 from .store import RepairStore
@@ -22,9 +26,10 @@ from .learning import LearningStore, SubmissionCreate
 from .learning_demo import initialize_home_demo_assignments
 from .administration import AdministrationStore, AdministrationFields, ApplicationCreate, ApplicationResubmission, ApplicationReview
 from .administration_ai import MatchRequest, ReadAI, match_material
-from .unify import UnifiedQueries, match_entry
+from .unify import UnifiedQueries, match_entry, unavailable_read_ai
 from .home_intent import HomeRequest, build_home_plan
-from .home_fields import contact_fields
+from .home_recommendations import BookingGoalConstraints, plan_booking_goal
+from .home_fields import complete_contact_fields
 from .academic import AcademicStore
 from .profile import ProfileStore, ProfilePatch
 from .registration import RegistrationBody, HistoricalRegistrationReplay
@@ -32,25 +37,72 @@ from .avatar import AvatarUpload, avatar_catalog
 from .assessment import AssessmentStore
 from .assessment_api import register_assessment_routes
 from .assessment_home import assessment_plan
+from .account_admin import AccountAdminStore, register_account_routes, require_capability
+from .assignment_admin import AssignmentStore
+from .assignment_admin_api import register_assignment_routes
+from .resources_api import register_resource_routes
+from .deployment_config import DeploymentSettings
 
 COOKIE = "smartcampus_pilot_session"
+
+
+class BookingPlanRequest(BaseModel):
+    model_config=ConfigDict(extra='forbid',strict=True)
+    constraints: BookingGoalConstraints
+    request_version: int = Field(default=0,ge=0,le=2147483647)
+    field_sources: dict[str,Literal['text','manual','recommendation','server_lookup']] = Field(default_factory=dict,max_length=12)
+
+ERROR_CODES = {
+    '账户服务要求 HTTPS':'auth.https_required', '拒绝跨源写入':'auth.origin_rejected',
+    '请使用 JSON 请求':'request.json_required', '登录请求来源无效':'auth.origin_rejected',
+    '会话校验失败，请刷新页面后重试':'auth.csrf_invalid', '登录已失效，请重新登录':'auth.session_expired',
+    '账号或密码不正确':'auth.invalid_credentials', '当前账户没有此工作能力':'auth.capability_denied',
+    '账户已停用':'auth.account_disabled', '必须保留最后一个有效账号管理员':'accounts.last_admin',
+    '工作账户已更新，请读取后核对':'accounts.version_conflict',
+    '该用户名已被使用':'accounts.username_taken', '同一请求标识不能用于不同内容':'request.key_conflict',
+    '原请求与当前内容不同，请保留原请求重试':'request.key_conflict',
+    '该时段已开始，请重新选择尚未开始的时段':'booking.started',
+    '该时段已被预约，请刷新后选择其他时段':'booking.occupied',
+    '仅开放从今天起共7个自然日的时段':'booking.window',
+    '仅支持08:00至22:00之间60分钟的整点时段':'booking.fixed_slot',
+    '数据存储暂不可用；请保留原请求标识重试':'request.storage_unavailable',
+}
+
+
+def controlled_error(detail, status, *, headers=None):
+    """Add stable display metadata without changing the compatible detail body.
+
+    No input, password, answer, description or private diagnostic enters params.
+    Unknown details are localised by their HTTP category in the UI.
+    """
+    code = detail.get('code') if isinstance(detail, dict) else ERROR_CODES.get(detail) if isinstance(detail, str) else None
+    if (headers or {}).get('X-AI-Error') == 'ai_budget_exhausted':
+        code = 'ai.budget_exhausted'
+    category = {401:'auth.session_expired',403:'http.forbidden',404:'http.not_found',408:'request.unknown',
+        409:'http.conflict',413:'request.too_large',415:'request.json_required',422:'request.invalid',
+        429:'request.rate_limited',500:'request.unavailable',502:'request.unavailable',503:'request.unavailable',504:'request.unknown'}
+    return JSONResponse({'detail':detail,'code':code or category.get(status,'request.unavailable'),'params':{}},status_code=status,headers=headers)
 
 
 def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing: bool = False,
                repair_parser: RepairParser | None = None, auth_settings: AuthSettings | None = None,
                booking_clock=None, learning_clock=None, entry_provider=None,
-               assessment_clock=None, grading_provider=None) -> FastAPI:
+               assessment_clock=None, grading_provider=None, deployment_settings: DeploymentSettings | None = None) -> FastAPI:
     """Legacy grant injection is restricted to independent test harnesses."""
     if grants is not None and not testing:
         raise ValueError("Demo grants are only allowed in explicit testing mode")
     app = FastAPI(title="SmartCampus M04 local pilot", docs_url=None, redoc_url=None)
-    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"] + (["testserver"] if testing else []))
+    deployment = deployment_settings or DeploymentSettings.from_env()
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]"] + deployment.allowed_hosts + (["testserver"] if testing else []))
     store = RepairStore(db_path)
     bookings = BookingStore(store, clock=booking_clock)
     auth = None if grants is not None else AuthStore(store, auth_settings or load_auth_settings())
     learning = LearningStore(store, auth.settings, clock=learning_clock) if auth is not None else None
     academic = AcademicStore(store, auth.settings, clock=learning_clock) if auth is not None else None
     profiles = ProfileStore(store) if auth is not None else None
+    password_slots = threading.BoundedSemaphore(2)
+    accounts = AccountAdminStore(store, password_slots=password_slots) if auth is not None else None
+    assignments = AssignmentStore(store, clock=learning_clock) if auth is not None else None
     if auth is not None:
         initialize_home_demo_assignments(learning, auth.settings)
         auth.grant_academic_permissions()
@@ -63,41 +115,40 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     sessions: dict[str, tuple[dict, float]] = {}
     attempts: dict[str, tuple[int, float]] = {}
     lock = threading.Lock()
-    password_slots = threading.BoundedSemaphore(2)
 
     @app.middleware("http")
     async def local_write_boundary(request: Request, call_next):
         if auth is not None and auth.settings.environment == "production" and request.url.path.startswith("/api/") and request.url.scheme != "https":
-            return JSONResponse({"detail": "账户服务要求 HTTPS"}, status_code=403)
+            return controlled_error("账户服务要求 HTTPS", 403)
         if request.url.path.startswith("/api/") and request.method not in {"GET", "HEAD", "OPTIONS"}:
             origin = request.headers.get("origin")
             if (origin and origin != str(request.base_url).rstrip("/")) or request.headers.get("sec-fetch-site") == "cross-site":
-                return JSONResponse({"detail": "拒绝跨源写入"}, status_code=403)
+                return controlled_error("拒绝跨源写入", 403)
             if request.headers.get("content-type", "").split(";")[0] != "application/json":
-                return JSONResponse({"detail": "请使用 JSON 请求"}, status_code=415)
+                return controlled_error("请使用 JSON 请求", 415)
             if request.url.path == '/api/profile/avatar':
                 # Bound the actual stream before JSON decoding, not just its header.
                 parts, total = [], 0
                 async for part in request.stream():
                     total += len(part)
                     if total > 3*1024*1024:
-                        return JSONResponse({"detail":"图片请求超过容量限制"}, status_code=413)
+                        return controlled_error("图片请求超过容量限制", 413)
                     parts.append(part)
                 request._body = b''.join(parts)
             if auth is not None:
                 if request.url.path in {"/api/auth/login", "/api/auth/register"}:
                     # Login-CSRF: non-simple header + JSON + strict origin, no CORS enabled.
                     if request.headers.get("x-smartcampus-client") != "web":
-                        return JSONResponse({"detail": "登录请求来源无效"}, status_code=403)
+                        return controlled_error("登录请求来源无效", 403)
                 else:
                     token = request.cookies.get(AUTH_COOKIE, "")
                     try:
                         auth.current(token)
                     except HTTPException as error:
-                        return JSONResponse({"detail": error.detail}, status_code=error.status_code)
+                        return controlled_error(error.detail, error.status_code)
                     supplied = request.headers.get("x-csrf-token", "")
                     if len(supplied) != 64 or not supplied.isascii() or not secrets.compare_digest(supplied, csrf_token(token)):
-                        return JSONResponse({"detail": "会话校验失败，请刷新页面后重试"}, status_code=403)
+                        return controlled_error("会话校验失败，请刷新页面后重试", 403)
         response = await call_next(request)
         if request.url.path.startswith("/api/"):
             response.headers["Cache-Control"] = "no-store"
@@ -105,13 +156,18 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
     @app.exception_handler(RequestValidationError)
     async def safe_validation(request, error):
-        if request.url.path in {"/api/auth/login", "/api/auth/register", "/api/profile", "/api/profile/avatar", "/api/unify/matches"}:
-            return JSONResponse({"detail": "注册信息格式无效，请检查账号、密码、确认密码、姓名、性别、班级及可选联系资料" if request.url.path.endswith('register') else "请求信息格式不正确，请核对填写内容"}, status_code=422)
-        return await request_validation_exception_handler(request, error)
+        if request.url.path.startswith('/api/accounts/') or request.url.path in {"/api/auth/login", "/api/auth/register", "/api/profile", "/api/profile/avatar", "/api/unify/matches"}:
+            return controlled_error("注册信息格式无效，请检查账号、密码、确认密码、姓名、性别、班级及可选联系资料" if request.url.path.endswith('register') else "请求信息格式不正确，请核对填写内容", 422)
+        response = await request_validation_exception_handler(request, error)
+        return controlled_error(json.loads(response.body)['detail'], 422)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def stable_http_error(request, error):
+        return controlled_error(error.detail, error.status_code, headers=error.headers)
 
     @app.exception_handler(sqlite3.OperationalError)
     async def database_unavailable(request, error):
-        return JSONResponse({"detail": "数据存储暂不可用；请保留原请求标识重试"}, status_code=503)
+        return controlled_error("数据存储暂不可用；请保留原请求标识重试", 503)
 
     def actor(request: Request) -> dict:
         if auth is not None:
@@ -135,6 +191,21 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
         if identity["role"] != "staff":
             raise HTTPException(403, "仅工作人员账户可处理工单")
         return identity
+
+    def work_permission(identity, capability):
+        # Legacy grant sessions exist only in explicitly injected test harnesses.
+        if auth is not None:
+            with store.connection() as db:
+                require_capability(db, identity, capability)
+        elif identity.get('role') != 'staff':
+            raise HTTPException(403, '当前账户没有此工作能力')
+        return identity
+
+    def repair_staff(identity: dict = Depends(actor)) -> dict:
+        return work_permission(identity, 'repair_staff')
+
+    def material_staff(identity: dict = Depends(actor)) -> dict:
+        return work_permission(identity, 'material_staff')
 
     @app.post("/api/demo/session")
     def login(data: DemoLogin, request: Request, response: Response):
@@ -272,14 +343,18 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
     @app.get("/api/repairs")
     def list_repairs(identity: dict = Depends(actor)):
+        if identity['role'] == 'staff':
+            work_permission(identity, 'repair_staff')
         return store.list(identity)
 
     @app.get("/api/repairs/{repair_id}")
     def detail(repair_id: str, identity: dict = Depends(actor)):
+        if identity['role'] == 'staff':
+            work_permission(identity, 'repair_staff')
         return store.get(repair_id, identity)
 
     @app.post("/api/repairs/{repair_id}/transitions")
-    def transition(repair_id: str, data: Transition, identity: dict = Depends(staff)):
+    def transition(repair_id: str, data: Transition, identity: dict = Depends(repair_staff)):
         return store.transition(repair_id, data, identity)
 
     if auth is not None:
@@ -291,11 +366,17 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
         @app.get("/api/booking-resources")
         def booking_resources(identity: dict = Depends(actor)):
-            return [resource.copy() for resource in RESOURCES]
+            return bookings.resources()
 
         @app.get("/api/booking-resources/{resource_id}/slots")
         def booking_slots(resource_id: str, date: str | None = None, identity: dict = Depends(actor)):
             return bookings.slots(resource_id, date)
+
+        @app.post('/api/booking-plans')
+        def booking_plan(data: BookingPlanRequest, identity: dict = Depends(booking_student)):
+            planning=plan_booking_goal(unified,bookings.resources(),bookings.now(),
+                constraints=data.constraints,field_sources=data.field_sources,actor=identity)
+            return {'planning':planning,'request_version':data.request_version}
 
         @app.post("/api/bookings")
         def create_booking(data: BookingCreate, response: Response, identity: dict = Depends(booking_student)):
@@ -370,10 +451,14 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
         @app.get('/api/administration/applications')
         def administration_list(identity: dict = Depends(actor)):
+            if identity['role'] == 'staff':
+                work_permission(identity, 'material_staff')
             return administration.list(identity)
 
         @app.get('/api/administration/applications/{application_id}')
         def administration_detail(application_id: str, identity: dict = Depends(actor)):
+            if identity['role'] == 'staff':
+                work_permission(identity, 'material_staff')
             return administration.get(application_id, identity)
 
         @app.post('/api/administration/applications/{application_id}/resubmissions')
@@ -384,7 +469,7 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
             return record
 
         @app.post('/api/administration/applications/{application_id}/reviews')
-        def administration_review(application_id: str, data: ApplicationReview, identity: dict = Depends(staff)):
+        def administration_review(application_id: str, data: ApplicationReview, identity: dict = Depends(material_staff)):
             return administration.review(application_id, data, identity)
 
         @app.post('/api/administration/matches')
@@ -393,16 +478,38 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
 
         @app.post('/api/unify/matches')
         async def unify_match(data: HomeRequest, identity: dict = Depends(learning_student)):
-            quiz_plan = assessment_plan(data, assessments, identity)
+            quiz_plan = assessment_plan(data, assessments, identity) if data.mode == 'rules' or unavailable_read_ai(read_ai) else None
             if quiz_plan is not None:
                 return quiz_plan
-            return await build_home_plan(data, read_ai, identity, unified)
+            return await build_home_plan(data, read_ai, identity, unified, profile=profiles.get(identity) if profiles else None)
 
         @app.get('/api/unify/summary')
         def unify_summary(identity: dict = Depends(learning_student)):
             return unified.summary(identity)
 
+        @app.get('/api/workspace/queue')
+        def workspace_queue(identity: dict = Depends(staff)):
+            result = {}
+            # The permission check and its count share a read snapshot.
+            with store.connection() as db:
+                db.execute('BEGIN')
+                permissions = {row[0] for row in db.execute(
+                    'SELECT permission FROM account_permissions WHERE account_id=?', (identity['account_id'],))}
+                if 'repair_staff' in permissions:
+                    require_capability(db, identity, 'repair_staff')
+                    counts = dict(db.execute(
+                        "SELECT status,COUNT(*) FROM repairs WHERE status IN ('pending','working') GROUP BY status"))
+                    result['repair'] = {status: counts.get(status, 0) for status in ('pending','working')}
+                if 'material_staff' in permissions:
+                    require_capability(db, identity, 'material_staff')
+                    result['material'] = {'pending': db.execute(
+                        "SELECT COUNT(*) FROM administration_applications WHERE status='review'").fetchone()[0]}
+            return result
+
         register_assessment_routes(app, assessments, learning_student, actor_dep=actor)
+        register_account_routes(app, accounts, actor)
+        register_assignment_routes(app, assignments, actor)
+        register_resource_routes(app, bookings.resource_store, academic, actor)
 
     @app.get("/api/{unknown:path}")
     def unknown_api(unknown: str):
@@ -411,8 +518,15 @@ def create_app(db_path: Path, grants: dict[str, dict] | None = None, *, testing:
     @app.post("/api/repair-parses")
     async def parse_repair(data: ParseRequest, identity: dict = Depends(student)):
         result = await parser.parse(data, identity["id"])
-        contacts, uncertain = contact_fields(data.text)
-        return {**result, 'contact_fields': contacts, 'contact_uncertain': uncertain}
+        completed = complete_contact_fields(data.text, profiles.get(identity) if profiles else None)
+        contacts, uncertain = completed['fields'], completed['uncertain_fields']
+        if 'location' in uncertain:
+            result['location'] = None
+        elif contacts.get('location'):
+            result['location'] = contacts['location']
+            result['missing_fields'] = [name for name in result['missing_fields'] if name != 'location']
+        return {**result, 'contact_fields': contacts, 'contact_uncertain': uncertain,
+                'field_sources': {**result.get('field_sources', {}), **completed['field_sources']}}
 
     app.mount("/", StaticFiles(directory=Path(__file__).resolve().parents[1] / "dist", html=True), name="frontend")
     return app

@@ -37,6 +37,13 @@ def test_empty_environment_key_disables_yaml_key(tmp_path):
     assert caught.value.code=="ai_key_missing"
 
 
+@pytest.mark.parametrize('tokens',[2048,4096])
+def test_private_config_path_override_and_bounded_output_tokens(tmp_path,tokens):
+    path=write_config(tmp_path/'private-ai.yml',f'ai: {{api_key: "{UNIT_KEY}", max_tokens: {tokens}}}')
+    settings=load_ai_settings(environ={'SMARTCAMPUS_AI_CONFIG':str(path)})
+    assert settings.max_tokens==tokens and settings.api_key.get_secret_value()==UNIT_KEY
+
+
 def test_absent_yaml_with_env_only_and_without_key(tmp_path):
     absent=tmp_path/"missing.yml"
     with pytest.raises(LocalConfigError) as caught: load_ai_settings(absent,{})
@@ -56,7 +63,7 @@ def test_absent_yaml_with_env_only_and_without_key(tmp_path):
     ('AI: {api_key: unit}',"ai_config_shape"),
     ('ai: {api_key: unit, provider: on}',"ai_config_invalid"),
     ('ai: {api_key: unit, timeout: 0}',"ai_config_invalid"),
-    ('ai: {api_key: unit, max_tokens: 1025}',"ai_config_invalid"),
+    ('ai: {api_key: unit, max_tokens: 4097}',"ai_config_invalid"),
     ('ai: {api_key: unit, max_tokens: true}',"ai_config_invalid"),
     ('ai: &source {api_key: unit}\ncopy: *source',"ai_config_yaml_invalid"),
     ('ai: !!python/object/apply:builtins.print [unit]',"ai_config_yaml_invalid"),

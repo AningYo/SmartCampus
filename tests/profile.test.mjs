@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createProfileUI,profileWriteMessage} from '../dist/profile.js';
+const visibleCopy=html=>html.replace(/<span data-copy-id="[^"]*" data-copy-params="[^"]*">([^<]*)<\/span>/g,'$1');
 const initial={account_id:'one',username:'student',name:'旧姓名',role:'student',student_number:'DEMO-001',gender:'male',class_id:'class-one',class_name:'演示班',avatar:{type:'preset',preset_id:'student-villager',url:'/assets/avatars/student-villager.png'},version:1};
 test('legacy unspecified sex stays unassigned until the person chooses; no silent default or write',async()=>{
   let writes=0;const f=fixture(async(path,options)=>{if(path==='/api/avatars')return {personal:[],classes:[]};if(options){writes++;return {...initial,...options.body};}return {...initial,gender:'undisclosed'};});
@@ -26,7 +27,7 @@ test('staff profile labels its real role without an empty student DEMO row',asyn
   const f=fixture(async path=>path==='/api/avatars'?{personal:[],classes:[]}:{...initial,role:'staff',student_number:null,class_id:null});await f.ui.load();assert.match(f.ui.html(),/工作人员/);assert.doesNotMatch(f.ui.html(),/演示学号|>DEMO<|>班级</);assert.match(f.ui.html(),/profile-gender-value/);
 });
 test('student class avatar and gender use existing profile presentation',async()=>{
-  const f=fixture(async path=>path==='/api/avatars'?{personal:[],classes:[]}:{...initial,gender:'female',class_avatar:{type:'preset',url:'/assets/avatars/class-book.png'}});await f.ui.load();assert.match(f.ui.html(),/class-book\.png/);assert.match(f.ui.html(),/<dt>性别<\/dt><dd><span class="profile-gender-value">.*女<\/span><\/dd>/);
+  const f=fixture(async path=>path==='/api/avatars'?{personal:[],classes:[]}:{...initial,gender:'female',class_avatar:{type:'preset',url:'/assets/avatars/class-book.png'}});await f.ui.load();assert.match(f.ui.html(),/class-book\.png/);assert.match(visibleCopy(f.ui.html()),/<dt>性别<\/dt><dd><span class="profile-gender-value">.*女<\/span><\/dd>/);
 });
 for(const status of [500,502,503,504,408])test(`profile committed before ${status} retains recovery snapshot and verifies instead of another write`,async()=>{
   let current={...initial},writes=0;const f=fixture(async(path,options)=>{if(path==='/api/avatars')return {personal:[],classes:[]};if(!options)return current;writes++;current={...current,name:options.body.name,version:current.version+1};throw Object.assign(new Error('private upstream'),{status});});await f.ui.load();f.input('name','服务端已经保存');await f.submit();assert.equal(f.ui.hasPending(),true);assert.match(f.alert.textContent,/尚未确认/);f.input('name','不得覆盖');assert.match(f.ui.html(),/value="服务端已经保存"/);await f.submit();assert.equal(writes,1);assert.equal(f.updated.at(-1).name,'服务端已经保存');assert.equal(f.ui.hasPending(),false);
@@ -39,7 +40,7 @@ test('contacts are editable and explicitly cleared without changing read-only id
   f.input('phone','');f.input('email','');f.input('dorm','');await f.submit();
   assert.deepEqual({phone:body.phone,email:body.email,dorm:body.dorm},{phone:'',email:'',dorm:''});
   assert.equal(body.expected_version,1);assert.equal(body.student_number,undefined);assert.equal(body.class_id,undefined);
-  assert.match(f.ui.html(),/<dt>电话<\/dt><dd>未填写<\/dd>/);assert.match(f.ui.html(),/DEMO-001/);assert.equal(f.updated.at(-1).phone,null);
+  assert.match(visibleCopy(f.ui.html()),/<dt>电话<\/dt><dd>未填写<\/dd>/);assert.match(f.ui.html(),/DEMO-001/);assert.equal(f.updated.at(-1).phone,null);
 });
 
 test('contact conflict and reload retain edits, escaped values and newer contact drafts',async()=>{
