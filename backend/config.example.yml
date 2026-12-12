@@ -1,5 +1,11 @@
 # Copy once to config.local.yml, which is ignored by Git. Never put a real key here.
 # Environment variables override individual YAML fields, including an empty key.
+# HOME-INTELLIGENCE launcher: keep an AI-only document outside the checkout at
+# ~/.smartcampus/home-intelligence-01/ai.local.yml, or SMARTCAMPUS_AI_CONFIG.
+# Startup inspects config only. Both online paths share persistent accounting at
+# ~/.smartcampus/home-intelligence-01/online-budget.sqlite3 (never auto-renewed).
+# SMARTCAMPUS_AI_REQUEST_LIMIT (1..100) and SMARTCAMPUS_AI_BUDGET_CNY (>0..2)
+# may tighten limits. Unknown provider usage retains its conservative reservation.
 # Copy to ignored config.local.yml. Never put real credentials in this template.
 auth:
   environment: local
@@ -26,5 +32,5 @@ ai:
   base_url: "https://api.deepseek.com"
   model: deepseek-flash
   api_key: ""
-  timeout: 15
-  max_tokens: 700
+  timeout: 25
+  max_tokens: 2048

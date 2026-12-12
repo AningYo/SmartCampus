@@ -15,7 +15,12 @@
 @import url("./transactions.css");
 @import url("./page-scenery.css");
 @import url("./weekday.css");
+@import url("./workspace.css");
+@import url("./resource-admin.css");
+@import url("./assignment-admin.css");
+@import url("./account-admin.css");
 *{box-sizing:border-box} [hidden]{display:none!important}
+.ui-language-label{display:inline-flex;align-items:center;min-height:44px;padding:6px 0;position:relative}.ui-language{height:30px;max-width:90px;font:inherit;font-size:12px;color:var(--ds-text-secondary);background:transparent;border:1px solid var(--ds-border);border-radius:9px;padding:2px 6px;cursor:pointer}.ui-language:focus-visible{outline:2px solid var(--ds-brand);outline-offset:3px}.demo-label:has(.ui-language-label){border:0;background:transparent;padding:0}.header-end{flex-shrink:0}html[lang="en"] .nav-link{white-space:normal}html[lang="en"] .btn{white-space:normal;overflow-wrap:anywhere}@media(max-width:540px){html[lang="en"] #user-label{display:none}.ui-language{max-width:80px}}
 html{scroll-behavior:smooth;scrollbar-gutter:stable} body{margin:0;color:var(--text);background:var(--bg);font:15px/1.6 var(--font);-webkit-font-smoothing:antialiased}
 html[data-motion="off"]{scroll-behavior:auto}html[data-motion="off"] *,html[data-motion="off"] *::before,html[data-motion="off"] *::after{animation:none!important;transition:none!important}
 body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 20% 38%,#e3e8ed94,transparent 52%),radial-gradient(ellipse at 85% 18%,#ece9e480,transparent 48%),linear-gradient(145deg,#fff 5%,#f7f8f9 62%,#fff);}
@@ -206,3 +211,14 @@ body[data-page="learning"] .toast{position:relative}body[data-page="learning"] .
 .m04-shell .m04-original p { white-space:pre-wrap; }
 .m04-shell .field-message:empty,.m04-shell .m04-parse-status:empty { display:none; }
 .m04-shell .m04-entry-actions { flex-wrap: wrap; }
+/* One fixed, quiet language affordance across student and work navigation. */
+.demo-label:has(.ui-language-button){display:inline-flex;border:0;background:transparent;padding:0;box-shadow:none;}
+.ui-language-button{width:32px;height:32px;min-width:32px;display:inline-flex;align-items:center;justify-content:center;padding:0;background:transparent;color:var(--ds-text-secondary);border:0;border-radius:var(--ds-radius-control);box-shadow:none;cursor:pointer;transition:background-color var(--ds-duration-hover),color var(--ds-duration-hover);}
+.ui-language-button .icon{width:14px;height:14px;flex:none;}
+.ui-language-button:hover{background:var(--ds-brand-soft);color:var(--ds-brand-primary);}
+.ui-language-button:focus-visible{outline:2px solid var(--ds-brand-primary);outline-offset:3px;}
+@media(pointer:coarse){.ui-language-button{width:44px;height:44px;min-width:44px;}}
+@media(prefers-reduced-motion:reduce){.ui-language-button{transition:none;}}
+html[data-motion="off"] .ui-language-button{transition:none;}
+/* Six authorised work entries wrap within the existing mobile header. */
+@media(max-width:800px){#navigation[data-mode="work"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;min-width:0}#navigation[data-mode="work"] .nav-link{min-width:0;white-space:normal;overflow-wrap:anywhere}}

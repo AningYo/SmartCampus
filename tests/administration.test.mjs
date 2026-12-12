@@ -34,7 +34,7 @@ test('deterministic form rules and Beijing display do not fabricate applicant me
   assert.ok(administrationErrors({...fields,purpose:' 一 '}).purpose);
   assert.ok(administrationErrors({...fields,purpose:'x'.repeat(101)}).purpose);
   assert.ok(administrationErrors({...fields,language:'法文'}).language);
-  assert.match(administrationDate(record.created_at),/10\/11.*07:20/);
+  assert.equal(administrationDate(record.created_at),'10/11 07:20');
   const f=fixture();f.choose();assert.match(f.ui.formHTML(),/陈同学.*student-a/);
   assert.doesNotMatch(f.ui.formHTML(),/学号|专业|request_id|AP-example/);
   assert.match(f.ui.formHTML(),/确认申请/);
@@ -105,7 +105,7 @@ test('known field/duplicate conflict unlocks draft and preserves original input 
 test('AI parsing only reads, retains incomplete fields and distinguishes unsupported/invalid/failure',async()=>{
   const f=fixture((path,options)=>path.endsWith('matches')?{service:'enrollment',candidates:[],purpose:null,language:null,missing_fields:['purpose','language'],uncertain_fields:[],status:'needs_review',request_version:options.body.request_version}:undefined);
   f.ui.setIdentity(student);await f.ui.match('实习需要在读证明');assert.equal(writes(f).length,0);
-  assert.match(f.ui.workspaceHTML(),/原始描述/);assert.match(f.ui.formHTML(),/请补充此项/);assert.doesNotMatch(f.ui.formHTML(),/value="中文"/);
+  assert.match(f.ui.workspaceHTML(),/原始描述/);assert.match(f.ui.formHTML(),/请补充此项/);assert.doesNotMatch(f.ui.formHTML(),/<option value="中文" selected/);
   for(const status of ['out_of_scope','invalid_input']) {
     const g=fixture(path=>path.endsWith('matches')?{service:null,candidates:[],status}:undefined);g.ui.setIdentity(student);await g.ui.match('帮我办理');
     assert.match(g.ui.workspaceHTML(),status==='out_of_scope'?/目前仅支持/:/请描述需要/);assert.doesNotMatch(g.ui.formHTML(),/确认申请/);
@@ -124,8 +124,8 @@ test('ambiguous match requires explicit material choice and retains extracted re
 test('unknown AI language stays blank after candidate selection; direct material choice defaults to Chinese',async()=>{
   const f=fixture(path=>path.endsWith('matches')?{service:null,candidates:['enrollment','status'],language:null,purpose:'签证申请',status:'needs_review'}:undefined);
   f.ui.setIdentity(student);await f.ui.match('我需要证明');await f.click('adm-choose',{id:'status'});
-  assert.match(f.ui.formHTML(),/<option value="">请选择语言<\/option><option >中文/);
-  f.ui.choose('enrollment');assert.match(f.ui.formHTML(),/<option selected>中文/);
+  assert.match(f.ui.formHTML(),/<option value=""[^>]*>请选择语言<\/option>/);assert.doesNotMatch(f.ui.formHTML(),/<option value="中文" selected/);
+  f.ui.choose('enrollment');assert.match(f.ui.formHTML(),/<option value="中文" selected[^>]*>中文<\/option>/);
 });
 
 test('AI double-click is ignored, editing the real catalog input invalidates the old generation',async()=>{

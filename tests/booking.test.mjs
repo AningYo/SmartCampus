@@ -7,19 +7,24 @@ const slot={start_at:'2026-10-11T01:00:00Z',end_at:'2026-10-11T02:00:00Z',availa
 const resources=[{id:'badminton-1',name:'羽毛球场',kind:'badminton'},{id:'discussion-1',name:'讨论室',kind:'discussion'}];
 const record={id:'BK-demo',resource_id:'badminton-1',resource_name:'羽毛球场',...slot,status:'confirmed'};
 const failure=status=>Object.assign(new Error('private technical error'),{status});
+const displayCopy=html=>html.replace(/<span data-copy-id="[^"]*" data-copy-params="[^"]*">([^<]*)<\/span>/g,'$1').replace(/<time data-copy-date="[^"]*" data-copy-date-kind="[^"]*">([^<]*)<\/time>/g,'$1');
 function fixture(override=()=>undefined,timerOptions={}){
   const handlers={},calls=[],notices=[],nodes=new Map();let dialog='',sequence=0,renders=0;
   const request=async(path,options={})=>{calls.push({path,...options});const value=await override(path,options);if(value!==undefined)return value;
     if(path==='/api/booking-resources')return resources;
-    if(path.includes('/slots'))return {today:'2026-10-10',last_date:'2026-10-16',date:'2026-10-11',timezone:'Asia/Shanghai',slots:[slot]};
+    if(path.includes('/slots')){const chosen=new URL(path,'http://localhost').searchParams.get('date')||'2026-10-10';return {today:'2026-10-10',last_date:'2026-10-16',date:chosen,timezone:'Asia/Shanghai',slots:[{...slot,start_at:chosen+'T01:00:00Z',end_at:chosen+'T02:00:00Z'}]};}
     if(path==='/api/bookings')return options.body?record:[];
     return {...record,status:'cancelled'};
   };
   const root={addEventListener:(event,fn)=>handlers[event]=fn,getElementById:id=>nodes.get(id),querySelector:()=>null};
-  const ui=createBookingUI({root,request,render:()=>renders++,notify:(...args)=>notices.push(args),openDialog:html=>dialog=html,closeDialog:()=>dialog='',makeRequestId:()=>`request-${++sequence}`,now:()=>Date.parse('2026-10-10T00:00:00Z'),...timerOptions});
-  const click=async(action,data={})=>handlers.click({target:{closest:()=>({dataset:{action,...data},disabled:false,textContent:''})}});
-  const start=async()=>{ui.setIdentity({id:'student-1',role:'student'});await ui.start();};
-  const select=async()=>{await click('booking-slot',{start:slot.start_at});await click('booking-review');};
+  // Legacy domain assertions compare displayed copy, independently of the new
+  // localizable span bindings. The booking-flow suite checks those bindings raw.
+  const display=displayCopy;
+  const rawUI=createBookingUI({root,request,render:()=>renders++,notify:(...args)=>notices.push(args),openDialog:html=>dialog=display(html),closeDialog:()=>dialog='',makeRequestId:()=>`request-${++sequence}`,now:()=>Date.parse('2026-10-10T00:00:00Z'),...timerOptions});
+  const ui={...rawUI,pageHTML:()=>display(rawUI.pageHTML()),homeHTML:()=>display(rawUI.homeHTML())};
+  const click=async(action,data={})=>{if(action==='booking-resource'){const kind=resources.find(r=>r.id===data.id)?.kind;if(kind&&ui.semanticContext().fields.resource_kind!==kind)await handlers.click({target:{closest:()=>({dataset:{action:'booking-type',kind},disabled:false,textContent:''})}});}return handlers.click({target:{closest:()=>({dataset:{action,...data},disabled:false,textContent:''})}});};
+  const start=async()=>{ui.setIdentity({id:'student-1',role:'student'});await ui.start();await click('booking-resource',{id:'badminton-1'});await click('booking-date',{date:'2026-10-11'});};
+  const select=async()=>{if(!ui.semanticContext().fields.resource_id)await click('booking-resource',{id:'badminton-1'});if(!ui.semanticContext().fields.date)await click('booking-date',{date:'2026-10-11'});await click('booking-slot',{start:slot.start_at});await click('booking-review');};
   return {ui,root,calls,notices,click,start,select,nodes,get dialog(){return dialog;},get renders(){return renders;}};
 }
 
@@ -58,12 +63,12 @@ test('first slow records read shows loading, never an unconfirmed empty state',a
   let release;const pending=new Promise(resolve=>release=resolve);
   const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?pending:undefined);
   f.ui.setIdentity({id:'student-1',role:'student'});
-  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/暂无预约/);
   const starting=f.ui.start();await waitForRecordsRequest(f);
   assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="true"/);
-  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/暂无预约/);
   release([record]);await starting;
-  assert.match(f.ui.pageHTML(),/BK-demo/);assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录|还没有预约/);
+  assert.match(f.ui.pageHTML(),/BK-demo/);assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录|暂无预约/);
   assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="false"/);
   assert.equal(f.calls.filter(c=>c.body).length,0);
 });
@@ -72,9 +77,9 @@ test('only a successful empty records response displays the empty state',async()
   let release;const pending=new Promise(resolve=>release=resolve);
   const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?pending:undefined);
   const starting=f.start();await waitForRecordsRequest(f);
-  assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  assert.doesNotMatch(f.ui.pageHTML(),/暂无预约/);
   release([]);await starting;
-  assert.match(f.ui.pageHTML(),/还没有预约/);assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录/);
+  assert.match(f.ui.pageHTML(),/暂无预约/);assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录/);
   assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="false"/);
 });
 
@@ -82,10 +87,10 @@ test('first failed records read shows an error without pretending to be empty an
   let offline=true;
   const f=fixture((path,options)=>{if(path==='/api/bookings'&&!options.body&&offline)throw failure(503);});
   await f.start();
-  assert.match(f.ui.pageHTML(),/记录暂时无法加载/);assert.doesNotMatch(f.ui.pageHTML(),/还没有预约|正在加载预约记录/);
+  assert.match(f.ui.pageHTML(),/记录暂时无法加载/);assert.doesNotMatch(f.ui.pageHTML(),/暂无预约|正在加载预约记录/);
   assert.match(f.ui.pageHTML(),/role="alert"/);assert.doesNotMatch(f.ui.pageHTML(),/private technical error/);
   offline=false;await f.click('booking-refresh');
-  assert.match(f.ui.pageHTML(),/还没有预约/);assert.doesNotMatch(f.ui.pageHTML(),/记录暂时无法加载/);
+  assert.match(f.ui.pageHTML(),/暂无预约/);assert.doesNotMatch(f.ui.pageHTML(),/记录暂时无法加载/);
 });
 
 test('record refresh preserves known rows during loading and failure, then replaces them on recovery',async()=>{
@@ -99,10 +104,10 @@ test('record refresh preserves known rows during loading and failure, then repla
   await f.start();assert.match(f.ui.pageHTML(),/BK-demo/);
   mode='slow';const refresh=f.click('booking-refresh');await waitForRecordsRequest(f,2);
   assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/正在刷新预约记录/);
-  assert.doesNotMatch(f.ui.pageHTML(),/还没有预约/);
+  assert.doesNotMatch(f.ui.pageHTML(),/暂无预约/);
   rejectRead(failure(503));await refresh;
   assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
-  assert.doesNotMatch(f.ui.pageHTML(),/正在刷新预约记录|还没有预约/);
+  assert.doesNotMatch(f.ui.pageHTML(),/正在刷新预约记录|暂无预约/);
   const refreshControl=f.ui.pageHTML().match(/<button[^>]*data-action="booking-refresh"[^>]*>/)?.[0];
   assert.ok(refreshControl,'explicit refresh stays available');
   assert.match(refreshControl,/aria-label="刷新预约"/,'icon refresh keeps its accessible purpose');
@@ -118,7 +123,7 @@ test('malformed records response preserves the last successful list and presents
   const f=fixture((path,options)=>path==='/api/bookings'&&!options.body?(malformed?{}:[record]):undefined);
   await f.start();malformed=true;await f.click('booking-refresh');
   assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
-  assert.doesNotMatch(f.ui.pageHTML(),/还没有预约|Invalid booking list/);
+  assert.doesNotMatch(f.ui.pageHTML(),/暂无预约|Invalid booking list/);
 });
 
 for(const outcome of ['success','failure'])test(`old-account records ${outcome} cannot alter a new account's in-flight loading state`,async()=>{
@@ -133,14 +138,14 @@ for(const outcome of ['success','failure'])test(`old-account records ${outcome} 
   const old=f.start();await waitForRecordsRequest(f);
   f.ui.setIdentity({id:'student-2',role:'student'});
   const next=f.ui.start();await waitForRecordsRequest(f,2);
-  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|还没有预约/);
+  assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|暂无预约/);
   if(outcome==='success')resolveOld([record]);else rejectOld(failure(503));
   await old;
   assert.match(f.ui.pageHTML(),/正在加载预约记录/);assert.match(f.ui.pageHTML(),/booking-my-content" aria-busy="true"/);
-  assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|还没有预约|记录暂时无法更新|记录暂时无法加载/);
+  assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|暂无预约|记录暂时无法更新|记录暂时无法加载/);
   assert.equal(f.notices.length,0);
   resolveNew([]);await next;
-  assert.match(f.ui.pageHTML(),/还没有预约/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|正在加载预约记录/);
+  assert.match(f.ui.pageHTML(),/暂无预约/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|正在加载预约记录/);
 });
 
 test('account switch clears prior rows and prior freshness error before the next read',async()=>{
@@ -149,7 +154,7 @@ test('account switch clears prior rows and prior freshness error before the next
   await f.start();offline=true;await f.click('booking-refresh');
   assert.match(f.ui.pageHTML(),/BK-demo/);assert.match(f.ui.pageHTML(),/显示的记录可能不是最新/);
   f.ui.setIdentity({id:'student-2',role:'student'});
-  assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|显示的记录可能不是最新|还没有预约/);
+  assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|显示的记录可能不是最新|暂无预约/);
   assert.match(f.ui.pageHTML(),/正在加载预约记录/);
   f.ui.setIdentity(null);assert.match(f.ui.pageHTML(),/学生账户/);assert.doesNotMatch(f.ui.pageHTML(),/BK-demo|正在加载预约记录/);
 });
@@ -181,7 +186,7 @@ test('resource discovery failure does not leave independent records perpetually 
   const f=fixture((path,options)=>{if(path==='/api/booking-resources')throw failure(503);if(path==='/api/bookings'&&!options.body)return [record];});
   await f.start();
   assert.match(f.ui.pageHTML(),/场地暂时无法加载/);assert.match(f.ui.pageHTML(),/BK-demo/);
-  assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录|还没有预约/);
+  assert.doesNotMatch(f.ui.pageHTML(),/正在加载预约记录|暂无预约/);
   assert.equal(f.calls.filter(c=>c.body).length,0);
 });
 test('Beijing formatting ignores host timezone; selection/review never write',async()=>{
@@ -190,18 +195,20 @@ test('Beijing formatting ignores host timezone; selection/review never write',as
   assert.equal(f.calls.filter(c=>c.body).length,0);assert.match(f.ui.pageHTML(),/我的预约/);assert.doesNotMatch(f.ui.pageHTML(),/CDK|API Key|SQLite|规则模拟/);
 });
 
-test('each resource retains its own decorative artwork through selection without writes',async()=>{
+test('type entrances retain artwork while individual resource options stay compact and type filtered',async()=>{
   const f=fixture();await f.start();
   const check=kind=>{
     const html=f.ui.pageHTML();
     for(const name of ['badminton','discussion'])assert.equal((html.match(new RegExp(`data-illustration="${name}"`,'g'))||[]).length,1);
-    const cards=html.match(/<button class="booking-resource [\s\S]*?<\/button>/g);
-    assert.equal(cards.length,2);
+    const cards=html.match(/<button class="booking-type [\s\S]*?<\/button>/g);
+    assert.equal(cards.length,3);
     for(const name of ['badminton','discussion']){
-      const card=cards.find(value=>value.includes(`data-id="${name}-1"`));
-      assert.match(card,new RegExp(`booking-resource-art" aria-hidden="true"><svg[^>]*data-illustration="${name}"`));
+      const card=cards.find(value=>value.includes(`data-kind="${name}"`));
+      assert.match(card,new RegExp(`booking-type-art" aria-hidden="true"><svg[^>]*data-illustration="${name}"`));
       assert.match(card,new RegExp(`aria-pressed="${name===kind}"`));
     }
+    const options=html.match(/<button class="booking-resource [\s\S]*?<\/button>/g);
+    assert.equal(options.length,1);assert.match(options[0],new RegExp(`data-id="${kind}-1"`));assert.doesNotMatch(options[0],/data-illustration/);
     assert.doesNotMatch(html,/booking-illustration/);
   };
   check('badminton');await f.click('booking-resource',{id:'discussion-1'});check('discussion');
@@ -224,7 +231,7 @@ test('fast date/resource queries accept only the latest response and never steal
   const pending=[];let delayed=false;
   const f=fixture(path=>path.includes('/slots')&&delayed?new Promise((resolve,reject)=>pending.push({path,resolve,reject})):undefined);
   await f.start();delayed=true;
-  const first=f.click('booking-date',{date:'2026-10-11'});const second=f.click('booking-resource',{id:'discussion-1'});const last=f.click('booking-date',{date:'2026-10-13'});
+  const first=f.click('booking-date',{date:'2026-10-11'});await f.click('booking-type',{kind:'discussion'});const second=f.click('booking-resource',{id:'discussion-1'});const last=f.click('booking-date',{date:'2026-10-13'});
   assert.match(pending[1].path,/discussion-1.*date=2026-10-11/,'resource switch keeps selected date');
   pending[2].resolve({today:'2026-10-10',date:'2026-10-13',slots:[{...slot,start_at:'2026-10-13T01:00:00Z',end_at:'2026-10-13T02:00:00Z'}]});await last;
   const final=f.ui.pageHTML();pending[0].reject(failure(503));pending[1].resolve({today:'2026-10-10',date:'2026-10-11',slots:[]});await Promise.all([first,second]);
@@ -278,18 +285,19 @@ for(const phase of ['first entry','refresh'])test(`${phase}: latest resource que
     if(delayed&&path.includes('/slots')&&++slotRead===1)return oldSlots;
     if(delayed&&path==='/api/bookings'&&!options.body)return oldRecords;
   });
-  let starting;
-  if(phase==='first entry')starting=f.start();
+  let starting,firstChoice;
+  if(phase==='first entry'){f.ui.setIdentity({id:'student-1',role:'student'});starting=f.ui.start();await waitForRecordsRequest(f);firstChoice=f.click('booking-resource',{id:'badminton-1'});}
   else {await f.start();delayed=true;starting=f.click('booking-refresh');}
   for(let i=0;i<12&&!slotRead;i++)await Promise.resolve();
   assert.equal(slotRead,1,'original availability request is pending');
   await f.click('booking-resource',{id:'discussion-1'});
+  if(!f.ui.semanticContext().fields.date)await f.click('booking-date',{date:'2026-10-11'});
   const html=f.ui.pageHTML();
   assert.match(html,/aria-busy="false"/);
   assert.match(html,/aria-label="09:00–10:00 可预约"[^>]*><strong>/,'latest slot enabled before old requests finish');
   await f.select();assert.match(f.dialog,/讨论室/);assert.match(f.dialog,/确认预约/);
   assert.equal(f.calls.filter(c=>c.body).length,0,'query and review never write');
-  releaseSlots({today:'2026-10-10',date:'2026-10-14',slots:[]});releaseRecords([]);await starting;
+  releaseSlots({today:'2026-10-10',date:'2026-10-14',slots:[]});releaseRecords([]);await starting;if(firstChoice)await firstChoice;
   assert.match(f.ui.pageHTML(),/aria-label="09:00–10:00 可预约"/);assert.doesNotMatch(f.ui.pageHTML(),/data-date="2026-10-14" aria-pressed="true"/);
 });
 
@@ -331,7 +339,7 @@ test('late data from the old account cannot reappear after switching',async()=>{
   let resolve;const pending=new Promise(r=>resolve=r);let reads=0;
   const f=fixture(path=>{if(path==='/api/booking-resources'&&++reads===1)return pending;});
   f.ui.setIdentity({id:'old',role:'student'});const old=f.ui.start();f.ui.setIdentity({id:'new',role:'student'});await f.ui.start();
-  resolve([{id:'private-old',name:'旧账户数据',kind:'discussion'}]);await old;assert.doesNotMatch(f.ui.pageHTML(),/旧账户数据/);assert.match(f.ui.pageHTML(),/讨论室/);
+  resolve([{id:'private-old',name:'旧账户数据',kind:'discussion'}]);await old;assert.doesNotMatch(f.ui.pageHTML(),/旧账户数据/);assert.match(f.ui.pageHTML(),/会议室/);
   f.ui.setIdentity({id:'staff',role:'staff'});await f.ui.start();assert.doesNotMatch(f.ui.pageHTML(),/booking-confirm/);assert.match(f.ui.pageHTML(),/学生账户/);
 });
 test('cancelled original create replay displays cancelled result instead of success reservation',async()=>{
@@ -438,7 +446,7 @@ test('ordinary home booking hides records between slots and confirmation; receip
   f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();
   assert.match(f.ui.homeHTML(),/booking-home-booking/);assert.match(f.ui.homeHTML(),/<section class="booking-my" id="booking-my" hidden>/);
   assert.match(f.ui.homeHTML(),/<section class="surface booking-selection"\s+aria-label/);
-  await f.click('booking-slot',{start:slot.start_at});assert.match(f.dialog,/确认预约/);await f.click('booking-confirm');
+  await f.click('booking-resource',{id:'badminton-1'});await f.click('booking-date',{date:'2026-10-11'});await f.click('booking-slot',{start:slot.start_at});assert.match(f.dialog,/确认预约/);await f.click('booking-confirm');
   const before=f.calls.length;await f.click('booking-mine');assert.equal(f.ui.homeActive(),true);assert.equal(f.calls.length,before);
   assert.match(f.ui.homeHTML(),/booking-home-records/);assert.match(f.ui.homeHTML(),/<section class="surface booking-selection" hidden/);
   assert.doesNotMatch(f.ui.homeHTML(),/<section class="booking-my" id="booking-my" hidden>/);assert.match(f.ui.homeHTML(),/BK-demo/);
@@ -455,7 +463,7 @@ test('Escape-equivalent detail invalidation rejects late home booking detail rea
 
 test('new booking confirmation invalidates an older pending detail without clearing its selected slot',async()=>{
   let resolve;const f=fixture(path=>path==='/api/bookings/'+record.id?new Promise(r=>resolve=r):undefined);
-  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();const detail=f.click('booking-detail',{id:record.id});
+  f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openHome();await f.click('booking-resource',{id:'badminton-1'});await f.click('booking-date',{date:'2026-10-11'});const detail=f.click('booking-detail',{id:record.id});
   await f.click('booking-slot',{start:slot.start_at});const confirmation=f.dialog;assert.match(confirmation,/确认预约/);
   resolve(record);await detail;assert.equal(f.dialog,confirmation);assert.match(f.ui.homeHTML(),/已选/);assert.equal(f.calls.filter(c=>c.body).length,0);
 });
@@ -478,7 +486,7 @@ test('seven date signatures share the campus palette and preserve date-button re
   const f=fixture();await f.start();const html=f.ui.pageHTML();
   for(let i=0;i<7;i++){
     const date=`2026-10-${10+i}`,meta=weekdayMeta(date);
-    assert.ok(html.includes(`data-date="${date}"`));assert.ok(html.includes(weekdaySignature(date)));
+    assert.ok(html.includes(`data-date="${date}"`));assert.ok(html.includes(displayCopy(weekdaySignature(date))));
     assert.ok(html.includes(`--weekday-color:${meta.color}`));
   }
   assert.equal((html.match(/data-action="booking-slot"/g)||[]).length,14);
@@ -494,7 +502,7 @@ test('venue signatures use discovered types or actual resource IDs, never an arb
   assert.equal(bookingResourceKind({resource_id:'from-server'},[{id:'from-server',kind:'other'}]),'');
   const f=fixture(path=>path==='/api/bookings'?[record,{...record,id:'BK-discussion',resource_id:'discussion-1',resource_name:'讨论室'}]:undefined);
   await f.start();const html=f.ui.pageHTML();assert.match(html,/booking-record-main[^]*data-resource-kind="badminton"/);assert.match(html,/data-resource-kind="discussion"/);
-  assert.ok(html.includes(weekdaySignature(record.start_at)));assert.match(html,/booking-record-date[^]*09:00[^]*至 10:00/);
+  assert.ok(html.includes(displayCopy(weekdaySignature(record.start_at))));assert.match(html,/booking-record-date[^]*09:00[^]*至 10:00/);
   assert.equal(f.calls.filter(call=>call.body).length,0);
 });
 
@@ -502,7 +510,28 @@ test('a cold owned detail uses the shared Beijing weekday signature across UTC m
   const edge={...record,start_at:'2026-10-11T16:00:00Z',end_at:'2026-10-11T17:00:00Z'};
   const f=fixture(path=>path==='/api/bookings/BK-demo'?edge:undefined);
   f.ui.setIdentity({id:'student-1',role:'student'});await f.ui.openDetail(edge.id);
-  assert.ok(f.dialog.includes(weekdaySignature(edge.start_at)));assert.match(f.dialog,/weekday-date">10\/12<[^]*weekday-name">周一</);
+  assert.ok(f.dialog.includes(displayCopy(weekdaySignature(edge.start_at))));assert.match(f.dialog,/weekday-date">10\/12<[^]*weekday-name">周一</);
   assert.match(f.dialog,/00:00–01:00/);assert.match(f.dialog,/data-resource-kind="badminton"/);
   assert.equal(f.calls.filter(call=>call.body).length,0);
+});
+
+test('choosing a real ambiguous resource rechecks and retains the explicitly requested time without writing',async()=>{
+  const f=fixture();f.ui.setIdentity({id:'student-1',role:'student'});
+  await f.ui.openHome({plan:{fields:{date:'2026-10-11',requested_start_at:slot.start_at},uncertain_fields:['resource_id'],resource_candidates:resources}});
+  assert.equal(f.ui.semanticContext().fields.resource_id,'');
+  assert.equal(f.ui.semanticContext().fields.start_at,'');
+  await f.click('booking-resource',{id:'discussion-1'});
+  assert.equal(f.ui.semanticContext().fields.resource_id,'discussion-1');
+  assert.equal(f.ui.semanticContext().fields.start_at,slot.start_at);
+  assert.match(f.calls.find(c=>c.path.includes('discussion-1/slots')).path,/date=2026-10-11/);
+  assert.match(f.dialog,/确认预约/);assert.equal(f.calls.filter(c=>c.body).length,0);
+});
+
+test('an occupied explicitly requested time is never replaced by another available slot after choosing a candidate',async()=>{
+  const f=fixture(path=>path.includes('/slots')?{today:'2026-10-10',date:'2026-10-11',slots:[{...slot,available:false},{...slot,start_at:'2026-10-11T02:00:00Z',end_at:'2026-10-11T03:00:00Z'}]}:undefined);
+  f.ui.setIdentity({id:'student-1',role:'student'});
+  await f.ui.openHome({plan:{fields:{date:'2026-10-11',requested_start_at:slot.start_at},uncertain_fields:['resource_id'],resource_candidates:resources}});
+  await f.click('booking-resource',{id:'discussion-1'});
+  assert.equal(f.ui.semanticContext().fields.start_at,'');assert.equal(f.dialog,'');
+  assert.equal(f.calls.filter(c=>c.body).length,0);
 });

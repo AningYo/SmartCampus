@@ -1,14 +1,9 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where node >nul 2>nul
-if not errorlevel 1 (
-  node server.mjs
-) else (
-  if exist "%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" (
-    "%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\node\bin\node.exe" server.mjs
-  ) else (
-    echo Node.js is required. Install Node.js 22 or later, then run this file again.
-    pause
-  )
-)
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\Start-SmartCampus.ps1" %*
+set "SmartCampusExit=%ERRORLEVEL%"
+echo.
+echo SmartCampus stopped. Exit code: %SmartCampusExit%
+pause
+exit /b %SmartCampusExit%

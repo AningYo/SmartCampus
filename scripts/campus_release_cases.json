@@ -1,0 +1,510 @@
+[
+  {
+    "id": "C01",
+    "group": "campus",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "咱学校怎么样？简单给我讲讲呗",
+        "expect": {
+          "chat": true,
+          "source": "ccnu.edu.cn",
+          "contains": [
+            "华中师范大学"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "C02",
+    "group": "campus",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "桂子山那所师范在哪儿啊",
+        "expect": {
+          "chat": true,
+          "source": "ccnu.edu.cn",
+          "contains": [
+            "武汉"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "C03",
+    "group": "campus",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "学校图书馆今天开到几点？",
+        "expect": {
+          "chat": true,
+          "source": "lib.ccnu.edu.cn",
+          "no_clock": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "C04",
+    "group": "campus",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "你都能帮我干啥",
+        "expect": {
+          "chat": true
+        }
+      },
+      {
+        "text": "我说的是我们这所学校，简单介绍下",
+        "expect": {
+          "chat": true,
+          "source": "ccnu.edu.cn"
+        }
+      }
+    ]
+  },
+  {
+    "id": "C05",
+    "group": "campus",
+    "language": "en",
+    "turns": [
+      {
+        "text": "Hey, what can you tell me about our university?",
+        "expect": {
+          "chat": true,
+          "source": "ccnu.edu.cn"
+        }
+      },
+      {
+        "text": "What about the library?",
+        "expect": {
+          "chat": true,
+          "source": "lib.ccnu.edu.cn"
+        }
+      }
+    ]
+  },
+  {
+    "id": "S01",
+    "group": "schedule",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "帮我瞅下明天要上什么",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule",
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "S02",
+    "group": "schedule",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "今天咋安排的啊，课和约的场都算上",
+        "expect": {
+          "query": "agenda",
+          "item_kind": "class"
+        }
+      }
+    ]
+  },
+  {
+    "id": "S03",
+    "group": "schedule",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "明天下午哪段我没课也没约？",
+        "expect": {
+          "query": "availability",
+          "free": true,
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "S04",
+    "group": "schedule",
+    "language": "en",
+    "turns": [
+      {
+        "text": "What classes have I got tomorrow?",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule",
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "S05",
+    "group": "schedule",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "上午的课我今天有吗",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule"
+        }
+      },
+      {
+        "text": "换成明天的看看",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule",
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "B01",
+    "group": "booking",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "课一结束帮我找块羽毛球场，明天",
+        "expect": {
+          "intent": "booking",
+          "planning": "proposed",
+          "anchor": true,
+          "earliest_hour": 16,
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "B02",
+    "group": "booking",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "我明天上些什么课？",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule",
+          "day_offset": 1
+        }
+      },
+      {
+        "text": "那下课打会儿羽毛球，给我挑一个",
+        "expect": {
+          "intent": "booking",
+          "planning": "proposed",
+          "anchor": true,
+          "earliest_hour": 16,
+          "day_offset": 1
+        }
+      },
+      {
+        "text": "晚一个小时的呢",
+        "expect": {
+          "intent": "booking",
+          "planning": "proposed",
+          "earliest_hour": 17,
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "B03",
+    "group": "booking",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "看下明天的课，课上完顺便给我找个球场打羽毛球",
+        "expect": {
+          "intent": "booking",
+          "planning": "proposed",
+          "anchor": true,
+          "related": true,
+          "earliest_hour": 16
+        }
+      }
+    ]
+  },
+  {
+    "id": "B04",
+    "group": "booking",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "球场明儿上午还有位么，羽毛球的",
+        "expect": {
+          "intent": "booking",
+          "planning": "proposed",
+          "earliest_hour": 8,
+          "before_hour": 12,
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "B05",
+    "group": "booking",
+    "language": "en",
+    "turns": [
+      {
+        "text": "Could you find me a badminton court tomorrow after class?",
+        "expect": {
+          "intent": "booking",
+          "planning": "proposed",
+          "anchor": true,
+          "earliest_hour": 16,
+          "day_offset": 1
+        }
+      }
+    ]
+  },
+  {
+    "id": "L01",
+    "group": "learning",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "我最近有啥得交的东西",
+        "expect": {
+          "query": "learning_tasks",
+          "item_kind": "assignment",
+          "fixture_items": [
+            "assignment",
+            "assessment"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "L02",
+    "group": "learning",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "快到期的学习任务给我捋一下，作业和测试都要",
+        "expect": {
+          "query": "learning_tasks",
+          "fixture_items": [
+            "assignment",
+            "assessment"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "L03",
+    "group": "learning",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "把我接下来一周要交的作业和要做的测验列出来",
+        "expect": {
+          "query": "learning_tasks",
+          "fixture_items": [
+            "assignment",
+            "assessment"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "L04",
+    "group": "learning",
+    "language": "en",
+    "turns": [
+      {
+        "text": "What assignments or quizzes are due in the next week?",
+        "expect": {
+          "query": "learning_tasks",
+          "fixture_items": [
+            "assignment",
+            "assessment"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "L05",
+    "group": "learning",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "今天我有什么课",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule"
+        }
+      },
+      {
+        "text": "再看看还有啥作业或测验要完成",
+        "expect": {
+          "query": "learning_tasks",
+          "fixture_items": [
+            "assignment",
+            "assessment"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "R01",
+    "group": "repair",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "宿舍的马桶堵了，能帮我报个修不",
+        "expect": {
+          "intent": "repair",
+          "action": "create",
+          "fields": {
+            "device": "其他",
+            "location": "南湖3栋512",
+            "phone": "13800000000"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "R02",
+    "group": "repair",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "我这边厕所冲不了水了，南4-203，麻烦叫人来修",
+        "expect": {
+          "intent": "repair",
+          "action": "create",
+          "fields": {
+            "device": "其他",
+            "location": "南4栋203"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "R03",
+    "group": "repair",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "我之前提交的厕所维修现在咋样了",
+        "expect": {
+          "intent": "progress"
+        }
+      }
+    ]
+  },
+  {
+    "id": "R04",
+    "group": "repair",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "我寝室卫生间坏了，报修一下",
+        "expect": {
+          "intent": "repair",
+          "action": "create",
+          "fields": {
+            "location": "南湖3栋512"
+          }
+        }
+      },
+      {
+        "text": "不用报修了，还是看看我今天的课",
+        "expect": {
+          "intent": "learning",
+          "query": "schedule"
+        }
+      }
+    ]
+  },
+  {
+    "id": "M01",
+    "group": "material",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "我还有什么得自己处理的校园事务？",
+        "expect": {
+          "query": "action_items",
+          "fixture_items": [
+            "material"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "id": "M02",
+    "group": "material",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "老师让我拿英文的在读证明，用于交流申请，帮我办一下",
+        "expect": {
+          "intent": "material",
+          "action": "create",
+          "fields": {
+            "language": "英文"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "M03",
+    "group": "material",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "上次那个在读证明现在到哪一步了",
+        "expect": {
+          "intent": "progress"
+        }
+      }
+    ]
+  },
+  {
+    "id": "M04",
+    "group": "material",
+    "language": "zh",
+    "turns": [
+      {
+        "text": "想看看我的校园事务有哪些",
+        "expect": {
+          "intent": "progress"
+        }
+      },
+      {
+        "text": "那些还需要我自己做什么？",
+        "expect": {
+          "query": "action_items",
+          "fixture_items": [
+            "material"
+          ]
+        }
+      }
+    ]
+  }
+]

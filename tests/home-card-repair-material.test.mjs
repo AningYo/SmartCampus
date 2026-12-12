@@ -188,7 +188,7 @@ test('repair loading dismissal invalidates later failures as well as success and
 test('Staff detail refresh failure preserves the unsubmitted note through retry and clears it for another identity',async()=>{
   let fail=true;const f=fixture('repair',path=>{if(path==='/api/repairs/RP-note'){if(fail)throw Object.assign(Error('offline'),{status:503});return {id:'RP-note',student_id:actor.id,...repairFields,status:'working',created_at:'2026-10-11T03:00:00Z',history:[]};}});
   f.setActor({...actor,id:'staff-one',account_id:'staff-one',role:'staff'});await f.ui.start();f.nodes.set('pilot-note',{value:'工作人员尚未提交的备注'});
-  await f.click('pilot-detail-refresh',{id:'RP-note'});assert.match(f.dialog,/未提交的备注：工作人员尚未提交的备注/);
+  await f.click('pilot-detail-refresh',{id:'RP-note'});assert.match(f.dialog,/data-copy-id="student.repair_pilot.unsaved_note"/);assert.match(f.dialog,/未提交的备注：<\/span>工作人员尚未提交的备注/);
   fail=false;await f.click('pilot-detail',{id:'RP-note'});assert.equal(f.nodes.get('pilot-note').value,'工作人员尚未提交的备注');assert.equal(writes(f).length,0);
   f.ui.signOut(true);f.setActor(actor);await f.ui.start();await f.click('pilot-detail',{id:'RP-note'});assert.doesNotMatch(f.dialog,/工作人员尚未提交的备注/);
 });

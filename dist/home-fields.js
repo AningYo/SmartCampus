@@ -1,11 +1,20 @@
 // A semantic read can only update explicitly named fields that have not been
 // edited since that read began. Unknown write snapshots never pass through here.
+export function homeFieldCanApply(current, plan, edits, since, source, target = source) {
+  const value = plan?.fields?.[source];
+  if (!(target in current) || plan?.uncertain_fields?.includes(source) || edits[target] > since || value == null) return false;
+  // A missing-field profile default cannot replace an existing manual value.
+  // An explicit request to reuse the profile is a new instruction, but still
+  // cannot beat an edit made after that read began.
+  if (plan?.field_sources?.[source] === 'profile' && edits[target] > 0 && !plan?.explicit_profile_fields?.includes(source)) return false;
+  return true;
+}
+
 export function mergeHomeFields(current, plan, edits = {}, since = Infinity, mapping = {}) {
   const next = {...current};
-  const uncertain = new Set(plan?.uncertain_fields || []);
   for (const [source, value] of Object.entries(plan?.fields || {})) {
     const target = mapping[source] || source;
-    if (!(target in next) || uncertain.has(source) || edits[target] > since || value == null) continue;
+    if (!homeFieldCanApply(current, plan, edits, since, source, target)) continue;
     next[target] = value;
   }
   return next;

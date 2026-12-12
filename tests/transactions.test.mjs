@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createTransactionsUI} from '../dist/transactions.js';
 import {weekdaySignature} from '../dist/weekday.js';
+const visibleText=html=>html.replace(/<[^>]*>/g,'');
 
 const account={account_id:'student-a',role:'student'};
 const booking={id:'BK-owned',resource_name:'羽毛球场',start_at:'2026-10-15T05:00:00Z',end_at:'2026-10-15T06:00:00Z',status:'confirmed'};
@@ -28,13 +29,13 @@ function fixture({request,hosts=[],view}={}){
 test('first responses retain loading semantics; an empty state appears only after a successful empty list',async()=>{
   const wait=deferred(),f=fixture({request:()=>wait.promise});
   const running=f.ui.start();
-  assert.match(f.ui.pageHTML(),/正在读取我的预约/);
+  assert.match(f.ui.pageHTML(),/student.transactions.loading_domain/);assert.match(visibleText(f.ui.pageHTML()),/正在读取记录/);
   assert.doesNotMatch(f.ui.pageHTML(),/还没有预约记录|还没有学习记录/);
   wait.resolve([]);await running;
   // The assessment endpoint's invalid wrapper is a read failure, not an empty history.
   assert.match(f.ui.pageHTML(),/还没有预约记录/);
   assert.doesNotMatch(f.ui.pageHTML(),/还没有学习记录/);
-  assert.match(f.ui.pageHTML(),/测验记录暂时无法读取/);
+  assert.match(visibleText(f.ui.pageHTML()),/测验记录暂时无法读取/);
 });
 
 test('independent domain failures do not remove successful domain data; each retry reads only its failed source',async()=>{
@@ -42,11 +43,11 @@ test('independent domain failures do not remove successful domain data; each ret
   const f=fixture({request:path=>{if(path==='/api/repairs'&&failed)throw Error('offline');return data[path];}});
   await f.ui.start();
   assert.match(f.ui.pageHTML(),/羽毛球场/);assert.match(f.ui.pageHTML(),/在读证明/);
-  assert.match(f.ui.pageHTML(),/我的报修暂时无法读取/);
+  assert.match(visibleText(f.ui.pageHTML()),/我的报修暂时无法读取/);
   assert.equal(f.ui.records.filter(row=>row.kind==='repair').length,0);
   const n=f.calls.length;failed=false;await f.click({action:'transactions-refresh',source:'repair'});
   assert.deepEqual(f.calls.slice(n).map(call=>call.path),['/api/repairs']);
-  assert.match(f.ui.pageHTML(),/南4栋203/);assert.doesNotMatch(f.ui.pageHTML(),/我的报修暂时无法读取/);
+  assert.match(f.ui.pageHTML(),/南4栋203/);assert.doesNotMatch(visibleText(f.ui.pageHTML()),/我的报修暂时无法读取/);
 });
 
 test('failed refresh retains previous records and marks them potentially stale until recovery',async()=>{
@@ -83,9 +84,9 @@ test('learning history excludes unsubmitted text assignments and unstarted quizz
   await f.ui.start();
   assert.equal(f.ui.records.filter(row=>['assignment','assessment'].includes(row.kind)).length,3);
   assert.doesNotMatch(f.ui.pageHTML(),/不应显示|未开始不可混入/);
-  assert.match(f.ui.pageHTML(),/已提交 · 待评阅/);assert.match(f.ui.pageHTML(),/8 \/ 10 分/);
-  f.filter('learning','unpublished');assert.doesNotMatch(f.ui.pageHTML(),/8 \/ 10 分/);
-  f.filter('learning','published');assert.match(f.ui.pageHTML(),/8 \/ 10 分/);
+  assert.match(f.ui.pageHTML(),/已提交 · 待评阅/);assert.match(visibleText(f.ui.pageHTML()),/8 \/ 10 分/);
+  f.filter('learning','unpublished');assert.doesNotMatch(visibleText(f.ui.pageHTML()),/8 \/ 10 分/);
+  f.filter('learning','published');assert.match(visibleText(f.ui.pageHTML()),/8 \/ 10 分/);
   assert.doesNotMatch(f.ui.pageHTML(),/已提交 · 待评阅/);
 });
 
@@ -149,7 +150,7 @@ test('booking transaction signatures match the shared day colors and IDs without
   await f.ui.start();const html=f.ui.pageHTML();
   assert.ok(html.includes(weekdaySignature(booking.start_at)));
   assert.match(html,/transaction-booking-icon" data-resource-kind="discussion"/);
-  assert.match(html,/transaction-booking-date[^]*13:00[^]*至 14:00/);
+  assert.match(html,/transaction-booking-date/);assert.match(visibleText(html),/13:00[^]*至 14:00/);
   assert.equal(f.calls.length,5);assert.ok(f.calls.every(call=>call.options===undefined));
   f.data['/api/bookings']=[{...booking,resource_id:'unknown',resource_name:'讨论室'}];await f.ui.start();
   assert.match(f.ui.pageHTML(),/transaction-booking-icon" data-resource-kind=""/);
@@ -159,7 +160,7 @@ test('booking transaction signatures match the shared day colors and IDs without
 test('transactions show Beijing calendar date across UTC midnight, and original owned detail navigation stays read-only',async()=>{
   const f=fixture();const edge={...booking,resource_id:'badminton-1',start_at:'2026-10-11T16:00:00Z',end_at:'2026-10-11T17:00:00Z'};
   f.data['/api/bookings']=[edge];await f.ui.start();assert.ok(f.ui.pageHTML().includes(weekdaySignature(edge.start_at)));
-  assert.match(f.ui.pageHTML(),/weekday-date">10\/12<[^]*weekday-name">周一</);
+  assert.match(f.ui.pageHTML(),/weekday-date">10\/12<[^]*weekday-name">[^]*周一</);
   await f.click({action:'transactions-record',kind:'booking',id:edge.id});
   assert.deepEqual(f.opened,[{kind:'booking',id:edge.id}]);assert.ok(f.calls.every(call=>call.options===undefined));
 });

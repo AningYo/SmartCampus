@@ -1,0 +1,14 @@
+{
+  "version":"HI-goal-2026-10-26-frozen-before-online",
+  "cases":[
+    {"id":"PO-any-tomorrow","text":"帮我预定一个羽毛球场，明天的","day_offset":1},
+    {"id":"PO-morning-tomorrow","text":"帮我订明天上午的羽毛球场","day_offset":1,"window":"morning"},
+    {"id":"synonym-afternoon","text":"明天下午帮我找一个羽毛球场","day_offset":1,"window":"afternoon"},
+    {"id":"synonym-morning","text":"帮我安排明天上午能打羽毛球的场地","day_offset":1,"window":"morning"},
+    {"id":"change-ten","text":"十点的","context_from":"PO-morning-tomorrow","hour":10,"window":"morning"},
+    {"id":"change-later","text":"晚一点","context_from":"PO-morning-tomorrow","later":true,"window":"morning"},
+    {"id":"change-court","text":"换南湖5号场","context_from":"PO-morning-tomorrow","resource_code":"NH-05","window":"morning"},
+    {"id":"expand-afternoon","text":"下午也行","context_from":"PO-morning-tomorrow","windows":["morning","afternoon"]},
+    {"id":"only-morning","text":"只要上午","context_from":"expand-afternoon","windows":["morning"]}
+  ]
+}

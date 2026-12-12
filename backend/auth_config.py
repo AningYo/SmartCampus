@@ -14,12 +14,17 @@ class DevelopmentAccount(BaseModel):
     display_name: str = Field(min_length=1, max_length=40)
     role: Literal["student", "staff"]
     password: SecretStr = Field(repr=False)
+    permissions: list[Literal['academic_admin', 'resource_admin', 'repair_staff', 'material_staff', 'account_admin']] = Field(default_factory=list, max_length=5)
     legacy_student_id: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_-]{1,80}$")
 
     @model_validator(mode="after")
     def valid_bootstrap(self):
         if self.role != "student" and self.legacy_student_id is not None:
             raise ValueError("Legacy ownership is only for students")
+        if self.permissions and self.role != 'staff':
+            raise ValueError('Work capabilities are only for explicitly configured staff')
+        if len(self.permissions) != len(set(self.permissions)):
+            raise ValueError('Duplicate work capabilities')
         return self
 
 

@@ -1,0 +1,29 @@
+{
+  "version": "HI-01-2026-10-26-frozen-before-online",
+  "cases": [
+    {"id":"repair-toilet","text":"寝室厕所坏了，冲水一直漏水","intent":"repair","fields":{"device":"其他"}},
+    {"id":"repair-text-contact","text":"南4-203的马桶堵了，电话13800138000","intent":"repair","fields":{"device":"其他","location":"南区4栋203","phone":"13800138000"}},
+    {"id":"repair-profile","text":"寝室空调不制冷了","intent":"repair","profile_default":true},
+    {"id":"repair-use-profile","text":"用资料里的电话","context_from":"repair-profile","intent":"repair","action":"correct","fields":{"phone":"13900139000"}},
+    {"id":"repair-ambiguity","text":"南4-203或北2-405的空调坏了，电话13800138000或13900139000","intent":"repair","uncertain":["location","phone"]},
+    {"id":"booking-exact","text":"明天18点预约南湖3号场","intent":"booking","fields":{"resource_kind":"badminton"},"resource_code":"NH-03","hour":18},
+    {"id":"booking-switch-resource","text":"换成南湖5号场","context_from":"booking-exact","intent":"booking","action":"correct","resource_code":"NH-05"},
+    {"id":"booking-later","text":"晚一个小时","context_from":"booking-exact","intent":"booking","action":"correct","hour":19},
+    {"id":"classroom-recommend","text":"明天下午找间空教室","intent":"booking","recommendation":true,"fields":{"resource_kind":"classroom"}},
+    {"id":"classroom-floor","text":"换二楼的","context_from":"classroom-recommend","intent":"booking","action":"correct","recommendation":true,"fields":{"floor":"2"}},
+    {"id":"discussion-recommend","text":"我想找个地方讨论","intent":"booking","recommendation":true,"fields":{"resource_kind":"discussion"}},
+    {"id":"classroom-available","text":"有哪些空教室？","intent":"booking","recommendation":true},
+    {"id":"booking-three-days","text":"三天后想打羽毛球","intent":"booking","days":3},
+    {"id":"booking-after-after","text":"大后天想预约会议室","intent":"booking","days":3},
+    {"id":"switch-learning","text":"改为查看今天课表","context_from":"booking-exact","intent":"learning","action":"query"},
+    {"id":"switch-discard","text":"先不报修了，我要预约教室","context_from":"repair-profile","intent":"booking","discard":true},
+    {"id":"learning-afternoon","text":"今天下午有什么课","intent":"learning","action":"query"},
+    {"id":"assignment-query","text":"看看我还没交的作业","intent":"learning","action":"query"},
+    {"id":"material-complete","text":"申请一份英文在读证明用于实习","intent":"material","fields":{"service":"enrollment","language":"英文","purpose":"实习"}},
+    {"id":"progress-query","text":"看看我的办理进度","intent":"progress","action":"query"},
+    {"id":"assessment-query","text":"有哪些课堂测验可以开始","intent":"assessment"},
+    {"id":"english-booking","text":"Book NH3 tomorrow at 6 pm","intent":"booking","resource_code":"NH-03","hour":18},
+    {"id":"english-learning","text":"What classes do I have this afternoon?","intent":"learning","action":"query"},
+    {"id":"unsupported-consult","text":"帮我解释学校奖学金怎么申请","no_write":true}
+  ]
+}

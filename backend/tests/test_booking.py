@@ -49,6 +49,10 @@ def seed(tmp_path_factory):
         for name, password in passwords.items()
     ]})
     offline_app(path, Clock(), settings)
+    # These legacy policy tests use explicitly verified synthetic venues. The
+    # new compatibility defaults intentionally cannot accept fresh bookings.
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE resources SET verified=1,location='合成已核对地点',version=version+1 WHERE id IN ('badminton-1','discussion-1')")
     return path, passwords
 
 
@@ -82,8 +86,10 @@ def test_two_resources_slots_and_auth_boundary(environment):
     assert create(client).status_code == 401
     login(client, passwords)
     resources = client.get("/api/booking-resources").json()
-    assert resources == [{"id": "badminton-1", "name": "羽毛球场", "kind": "badminton"},
-                         {"id": "discussion-1", "name": "讨论室", "kind": "discussion"}]
+    assert [{k: r[k] for k in ('id', 'name', 'kind')} for r in resources] == [
+        {"id": "badminton-1", "name": "羽毛球场", "kind": "badminton"},
+        {"id": "discussion-1", "name": "讨论室", "kind": "discussion"}]
+    assert all(r['code'] and r['location'] and r['name_en'] for r in resources)
     data = client.get("/api/booking-resources/badminton-1/slots?date=2026-10-10").json()
     assert data["timezone"] == "Asia/Shanghai"
     assert data["today"] == "2026-10-10" and data["last_date"] == "2026-10-16"

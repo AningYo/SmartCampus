@@ -1,0 +1,28 @@
+PixelCampus — Source Code Scope
+
+Selected readable project source
+- selected-source/ui/design-tokens.css
+- selected-source/ui/motion-tokens.js
+- selected-source/locales/app.js
+- packaging/submission/launch_submission.py
+- packaging/submission/Start-Submission.ps1
+- Start-Submission.cmd and 双击启动.cmd
+
+Executable release files
+- backend/*.pyc are compiled application modules.
+- dist/*.js and dist/locales/*.js are minified browser runtime modules.
+- dist/ contains the required styles, images and third-party browser runtime.
+- runtime/ contains the Python runtime and its dependencies with their licenses.
+
+Excluded project materials
+- Readable core Python source, including authentication, storage, booking,
+  learning, assessments, AI providers, intent planning and administrative logic.
+- Original unminified core JavaScript source and source maps.
+- Git history, internal management records and private deployment configuration.
+- DeepSeek API keys, server credentials and existing user databases.
+
+Compilation and minification are not encryption. Browser code can be inspected
+and compiled Python can potentially be reverse-engineered.
+
+This is a runnable release with selected source, not a complete-source archive.
+Third-party library source and license files may be included as runtime content.

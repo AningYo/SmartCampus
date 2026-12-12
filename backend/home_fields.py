@@ -11,8 +11,74 @@ CN = {'零': 0, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5,
 
 
 def private_text(text):
-    """Contacts never reach the model, including models supplied by test adapters."""
-    return redact_contacts(text)
+    """No contacts, precise dorm address or answer content reaches the model."""
+    value = redact_contacts(text)
+    # Explicitly labeled credentials are user data, never model context. Keep
+    # their labels so the remaining business request stays understandable.
+    value = re.sub(r'((?:密码|口令|\bpassword\b)\s*(?:[:：=]|是|为|\bis\b)?\s*)[^\s，,。；;\r\n]+',r'\1[凭据已省略]',value,flags=re.I)
+    value = re.sub(r'((?:\bCookie\b|\bAuthorization\b)\s*[:：=]\s*)[^\r\n。；]+',r'\1[凭据已省略]',value,flags=re.I)
+    place = explicit_location(value)
+    if place:
+        value = value.replace(place, '[寝室地点已省略]')
+    # Multiple/ambiguous addresses must be masked as well, not just the one that
+    # explicit_location could safely normalize. Raw text remains server-side.
+    value = re.sub(r'(?:[南北东西](?:区|湖)?\s*)?\d+\s*(?:栋|幢|号楼)\s*\d{3,4}(?:室|号)?|(?:[南北东西](?:区|湖)?\s*)?\d+\s*[-－]\s*\d{3,4}(?:室|号)?', '[寝室地点已省略]', value)
+    value = re.sub(r'(?:[南北东西](?:区|湖)?\s*)?[零一二两三四五六七八九十\d]+\s*(?:栋|幢|号楼|楼)\s*[零一二两三四五六七八九十\d]{3,4}(?:室|号)?|(?:\bdorm(?:itory)?|\broom)\s*#?\d{3,4}\b', '[寝室地点已省略]', value, flags=re.I)
+    return re.sub(r'((?:内容|答案|回答|正文|\banswer\b|\bcontent\b)\s*(?:[:：]|是|为|\bis\b)\s*).+$', r'\1[本人答案已省略]', value, flags=re.I|re.S)
+
+
+def valid_profile_contacts(profile=None):
+    """Profile text is not automatically a valid telephone or dorm address."""
+    profile = profile or {}
+    phone = str(profile.get('phone') or '').strip()
+    location = str(profile.get('dorm') or '').strip()
+    from .repair_ai import normalize_location
+    place = normalize_location(location, location) if location else None
+    return {'phone': phone if re.fullmatch(r'1\d{10}', phone) else '', 'location': place or ''}
+
+
+def complete_contacts(text, profile=None, *, context=None, correct=False, use_profile=None):
+    """Explicit text, current edited draft, valid profile, then missing.
+
+    An explicit profile instruction changes only the named contact. Conflict or
+    invalid explicit text always wins over a default by requiring clarification.
+    Context is draft data only; it never establishes identity or permissions.
+    """
+    explicit, uncertain = contact_fields(text)
+    uncertain = set(uncertain)
+    available = valid_profile_contacts(profile)
+    current = context.fields if context else {}
+    previous_sources = getattr(context, 'field_sources', {}) if context else {}
+    values, sources = {}, {}
+    requested = {'phone', 'location'} if use_profile == 'both' else {use_profile} if use_profile in ('phone', 'location') else set()
+    if requested and not re.search(r'资料|档案|本人信息|\bprofile\b|\bsaved details\b', text, re.I):
+        requested = set()
+    for key in ('phone', 'location'):
+        if key in uncertain:
+            sources[key] = 'missing'
+            continue
+        if key in explicit:
+            values[key], sources[key] = explicit[key], 'text'
+        elif key in requested:
+            if available[key]: values[key], sources[key] = available[key], 'profile'
+            else: sources[key] = 'missing'
+        elif not correct:
+            candidate = current.get(key)
+            validated = valid_profile_contacts({'phone': candidate} if key == 'phone' else {'dorm': candidate})[key] if candidate else ''
+            if validated:
+                values[key] = validated
+                sources[key] = previous_sources.get(key) if previous_sources.get(key) in ('text', 'profile', 'manual') else 'manual'
+            elif available[key]: values[key], sources[key] = available[key], 'profile'
+            else: sources[key] = 'missing'
+    return values, sources, uncertain
+
+
+def complete_contact_fields(text, profile=None, *, context=None, correct=False, use_profile=None):
+    values, sources, uncertain = complete_contacts(text, profile, context=context, correct=correct, use_profile=use_profile)
+    requested = {'phone', 'location'} if use_profile == 'both' else {use_profile} if use_profile in ('phone', 'location') else set()
+    if not re.search(r'资料|档案|本人信息|\bprofile\b|\bsaved details\b', text, re.I): requested = set()
+    return {'fields':values, 'field_sources':sources, 'uncertain_fields':sorted(uncertain),
+            'explicit_profile_fields':sorted(key for key in requested if key not in uncertain and key not in contact_fields(text)[0])}
 
 
 def contact_fields(text):
@@ -25,17 +91,23 @@ def contact_fields(text):
                 uncertain.append(field)
             else:
                 result[field] = next(iter(values))
+    if not phones and re.search(r'(?:电话|手机|联系电话|\bphone\b|\btel\b)\s*(?:改成|改为|是|为|:|：)?\s*\+?[\d -]{4,}', text, re.I):
+        uncertain.append('phone')
     if re.search(r'(?:不要|不用|不能用|不是我的).*?(?:电话|手机号|联系号码)', text):
+        result.pop('phone', None); uncertain.append('phone')
+    if re.search(r'(?:电话|手机号|联系号码).{0,6}(?:不确定|不知道|记不清|不要用|不能用)|(?:室友|同学|朋友|别人)(?:的)?.{0,4}(?:电话|手机号)',text):
         result.pop('phone', None); uncertain.append('phone')
     if re.search(r'(?:不要|不用|不能用|不是我的).*?(?:邮箱|邮件地址)', text):
         result.pop('email', None); uncertain.append('email')
-    if location_ambiguous(text) or re.search(r'(?:不是|不要用|不用|不在|不知道|不住).*?(?:栋|寝室|宿舍)', text):
+    if location_ambiguous(text) or re.search(r'(?:不是|不要用|不用|不在|不知道|不住).*?(?:栋|寝室|宿舍)|(?:寝室|宿舍).{0,6}(?:不确定|不知道|记不清|不要用|不能用)|(?:室友|同学|朋友|别人)(?:的)?.{0,4}(?:寝室|宿舍)', text):
         uncertain.append('location')
     else:
         place = explicit_location(text)
         if place:
             if re.search(r'室友的|同学的|朋友的|别人', text): uncertain.append('location')
             else: result['location'] = place
+        elif re.search(r'(?:寝室|宿舍|\bdorm\b|\broom\b)\s*(?:是|在|为|:|：)\s*\S+', text, re.I):
+            uncertain.append('location')
     return result, list(dict.fromkeys(uncertain))
 
 
@@ -83,15 +155,63 @@ def chinese_hour(value):
     return (CN[tens] if tens else 1) * 10 + (CN[ones] if ones else 0)
 
 
+BOOKING_CLOCK = r'(\d{1,2}|[零一二两三四五六七八九十]+)\s*(?:[:：](\d{2})|[点时](半|\d{1,2}分?)?)'
+
+
+def written_clocks(text):
+    matches = re.finditer(rf'(?<![\d零一二两三四五六七八九十]){BOOKING_CLOCK}',text)
+    return [match for match in matches if not (match[0]=='一点' and re.search(
+        r'(?:清楚|详细|具体|明确|简单|直接|[快慢早晚远近])$',text[:match.start()]))]
+
+
+def booking_time_range(text, context=None):
+    """Resolve a same-day window only when exactly one interpretation fits."""
+    matches = written_clocks(text)
+    match = re.search(
+        rf'(?<![\d零一二两三四五六七八九十]){BOOKING_CLOCK}\s*(?:到|至|[-–—])\s*{BOOKING_CLOCK}',
+        text,
+    )
+    part = day_part(text)
+    if part is None and re.search(r'上午|早上|下午|午后|晚上|晚间|今晚', text):
+        return None
+    lower, upper = PARTS[part] if part else (8, 22)
+    if len(matches) == 1:
+        clock = matches[0]
+        prefix, suffix = text[:clock.start()], text[clock.end():]
+        boundary, invalid = clock_fields(text, context, range_endpoint=True)
+        if invalid or boundary is None:
+            return None
+        if re.match(r'\s*(?:以后|之后|起)', suffix) or re.search(r'\b(?:after|from)\s*(?:上午|下午|晚上)?$', prefix, re.I):
+            return (boundary, upper * 60) if lower * 60 <= boundary < upper * 60 else None
+        if re.match(r'\s*(?:以前|之前|前)', suffix) or re.search(r'\bbefore\s*(?:上午|下午|晚上)?$', prefix, re.I):
+            return (lower * 60, boundary) if lower * 60 < boundary <= upper * 60 else None
+        return None
+    if not match or len(matches) != 2:
+        return None
+    def minutes(groups):
+        digits, colon, suffix = groups
+        hour = int(digits) if digits.isdigit() else chinese_hour(digits)
+        minute = int(colon) if colon else 30 if suffix == '半' else int((suffix or '0').rstrip('分'))
+        if hour is None or hour > 23 or minute > 59:
+            return []
+        hours = (hour, hour + 12) if not colon and 1 <= hour < 12 else (hour,)
+        return [h * 60 + minute for h in hours if lower * 60 <= h * 60 + minute <= upper * 60]
+    windows = [(start, end) for start in minutes(match.groups()[:3])
+               for end in minutes(match.groups()[3:]) if start < end]
+    return windows[0] if len(windows) == 1 else None
+
+
 def clock_fields(text, context=None, *, range_endpoint=False):
     """A bare 四点 is ambiguous without a previously explicit day-part or hour."""
     # Consume the whole numeral: 十三 must never fall through to its trailing 三.
-    clocks = list(re.finditer(r'(?<![\d零一二两三四五六七八九十])([\d]{1,2}|[零一二两三四五六七八九十]+)(?:[:：](\d{2})|[点时](半|\d{1,2}分?)?)', text))
+    clocks = written_clocks(text)
     if not clocks:
         return None, False
     if len(clocks) > 1:
-        # Explicit adjacent full-hour range is allowed only if exactly 60 minutes.
-        if len(clocks) == 2 and re.search(r'到|至|[-–—]', text[clocks[0].end():clocks[1].start()]):
+        # A repeated literal clock is a reinforcement unless the user gave a range.
+        range_given = len(clocks) == 2 and re.fullmatch(r'\s*(?:到|至|[-–—])\s*',
+            text[clocks[0].end():clocks[1].start()])
+        if range_given:
             # Range checked below using the actual common part, not guessed hours.
             values = []
             for index, clock in enumerate(clocks):
@@ -99,7 +219,8 @@ def clock_fields(text, context=None, *, range_endpoint=False):
                 if bad or value is None: return None, True
                 values.append(value)
             return (values[0], False) if values[1] - values[0] == 60 else (None, True)
-        return None, True
+        if len({clock[0] for clock in clocks}) > 1:
+            return None, True
     match = clocks[0]
     hour = int(match[1]) if match[1].isdigit() else chinese_hour(match[1])
     if hour is None: return None, True

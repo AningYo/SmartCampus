@@ -28,11 +28,13 @@ def seed(tmp_path_factory):
     settings = AuthSettings.model_validate({"bootstrap_development_accounts": True, "accounts": [
         {"username": name, "display_name": "合成" + name,
          "role": "staff" if name == "staff" else "student", "password": passwords[name],
+         "permissions": ["material_staff"] if name == "staff" else [],
          **({"legacy_student_id": "legacy-administration-owner"} if name == "studentone" else {})}
         for name in ("studentone", "studenttwo", "staff")
     ]})
     base = RepairStore(path)
-    AuthStore(base, settings)
+    auth = AuthStore(base, settings)
+    auth.grant_academic_permissions()
     with base.connection() as db:
         actors = {row["username"]: AuthStore.identity(row) for row in db.execute("SELECT * FROM auth_accounts")}
     return path, actors, passwords

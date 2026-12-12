@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {getLanguage,setLanguage} from '../dist/i18n.js';
 import {createUnifiedUI,beijingTime,repairHandoffHTML} from '../dist/unify.js';
 const account={account_id:'a',id:'a',name:'真实同学',role:'student'};
 test('existing repair draft handoff preserves escaped raw text and blocks replacement of unknown writes',()=>{
@@ -21,6 +22,22 @@ test('home/progress read current account data, never fake grades, Mock or keys',
   assert.match(f.ui.homeHTML(),/真实同学/);assert.match(f.ui.homeHTML(),/模型练习/);assert.match(f.ui.progressHTML(),/在读证明/);
   assert.doesNotMatch(f.ui.homeHTML(),/当前成绩|58|Mock|林同学|10 月 9/);assert.equal(f.calls.filter(c=>c.body).length,0);
   assert.match(beijingTime(summary.now),/12/);
+});
+
+test('English activity names use immutable booking display metadata and fixed material types, preserving user titles',async()=>{
+  const previous=getLanguage();
+  try{
+    setLanguage('en');
+    const records=[{id:'b',kind:'booking',title:'旧场地名称',resource_id:'venue-1',resource_name_en:'Historic court',resource_code:'NH-01',status:'confirmed',updated_at:summary.now},
+      {id:'m',kind:'material',title:'在读证明',status:'review',updated_at:summary.now},
+      {id:'u',kind:'repair',title:'用户故障原文在读证明',status:'pending',updated_at:summary.now}];
+    const f=setup(path=>path.endsWith('/summary')?{...summary,records}:undefined);
+    await f.ui.start();
+    const html=f.ui.progressHTML();
+    assert.match(html,/Historic court/);assert.match(html,/NH-01/);assert.doesNotMatch(html,/Beijing time/);
+    assert.match(html,/Enrolment certificate/);assert.match(html,/用户故障原文在读证明/);
+    assert.doesNotMatch(html,/>旧场地名称<|>在读证明</);
+  }finally{setLanguage(previous);}
 });
 test('failed refresh retains records and recovery clears warning',async()=>{
   let fail=false;const f=setup(()=>{if(fail)throw Error('private service details');});await f.ui.start();fail=true;await f.ui.start();
@@ -44,6 +61,6 @@ test('editing cancels late result, double submit guarded, new query after settle
 });
 test('multi intent needs user choice and AI failure exposes real direct modules',async()=>{
   const f=setup((path,options)=>path.endsWith('/matches')?{intents:['learning','booking'],status:'needs_review',request_version:options.body.request_version}:undefined);
-  await f.ui.runQuery('查询作业并预约');assert.match(f.ui.homeHTML(),/这次先处理哪一件/);assert.equal(f.opened.length,0);
+  await f.ui.runQuery('查询作业并预约');assert.match(f.ui.homeHTML(),/先办理哪一项/);assert.equal(f.opened.length,0);
   const bad=setup(()=>{throw Error('secret');});await bad.ui.runQuery('需求');assert.match(bad.ui.homeHTML(),/原文已保留/);assert.doesNotMatch(bad.ui.homeHTML(),/secret|Mock/);
 });

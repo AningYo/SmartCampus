@@ -1,0 +1,41 @@
+[Unit]
+Description=SmartCampus cloud test application
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=smartcampus
+Group=smartcampus
+WorkingDirectory=/opt/smartcampus/current
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=SMARTCAMPUS_AUTH_ENVIRONMENT=production
+Environment=SMARTCAMPUS_AUTH_BOOTSTRAP=false
+Environment=SMARTCAMPUS_ALLOWED_HOSTS=sc.afyer.cn
+Environment=SMARTCAMPUS_AUTH_CONFIG=/etc/smartcampus/auth.yml
+EnvironmentFile=-/etc/smartcampus/runtime.env
+ExecStart=/opt/smartcampus/current/.venv/bin/python -m backend.deployment_run --port 4260 --db /var/lib/smartcampus/smartcampus.sqlite3
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+KillSignal=SIGTERM
+UMask=0077
+StateDirectory=smartcampus
+StateDirectoryMode=0700
+ReadWritePaths=/var/lib/smartcampus
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+NoNewPrivileges=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

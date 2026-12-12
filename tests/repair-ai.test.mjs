@@ -62,7 +62,7 @@ test('network failure keeps text, permits manual and never falls back to Mock or
 test('unknown device stays empty instead of other; uncertain fields require editing',async()=>{
   const f=fixture();await f.ui.start();f.input('寝室有东西坏了');const pending=f.click('pilot-ai');
   f.success({device:null,description:null,uncertain_fields:['device'],missing_fields:['location','description']});await pending;
-  assert.match(f.ui.formHTML(),/<option value="" selected>请选择设备类别/);
+  assert.match(f.ui.formHTML(),/<option value="" selected[^>]*>请选择设备类别/);
   assert.doesNotMatch(f.ui.formHTML(),/<option selected>其他/);assert.match(f.ui.formHTML(),/本次工单只报修一种设备/);
   assert.match(f.ui.formHTML(),/原始描述/);assert.match(f.ui.formHTML(),/寝室有东西坏了/);
 });
@@ -101,7 +101,7 @@ test('deterministic original-text recovery has a truthful source and still needs
   assert.doesNotMatch(f.ui.formHTML(),/系统按明确原文提取|字段来源/);
   assert.match(f.ui.formHTML(),/空调不制冷了，灯也不亮了/);
   assert.match(f.ui.formHTML(),/本次工单只报修一种设备/);
-  assert.match(f.ui.formHTML(),/<option value="" selected>请选择设备类别/);
+  assert.match(f.ui.formHTML(),/<option value="" selected[^>]*>请选择设备类别/);
   assert.equal(f.calls.filter(c=>c.path==='/api/repairs'&&c.body).length,0);
 });
 

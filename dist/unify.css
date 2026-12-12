@@ -21,6 +21,7 @@
 .home-card-actions .home-card-close:active,#home-guidance .home-guidance-refresh:active{background:var(--ds-brand-soft);box-shadow:inset 0 0 0 1px var(--ds-brand-primary)}
 .query-result>.home-card-heading{margin-bottom:12px}
 .home-entry-arrow{display:inline-flex;align-items:center;justify-content:center;width:16px;flex:none}
+#intent-form .command-bottom>.btn.primary{white-space:nowrap;flex-shrink:0}
 #home-guidance{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:10px;align-items:center}
 .home-guidance-items{grid-column:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
 #home-guidance .suggestion{min-height:44px;justify-content:center;min-width:0}
@@ -35,6 +36,12 @@
   .home-card-actions{gap:10px;margin-left:auto}
 }
 .home-card-status{min-height:24px;color:var(--muted);font-size:13px;margin:8px 0}
+.home-card .home-card-status:empty{display:none}
+.home-card .home-card-status:empty+#home-card-body{padding-top:20px}
+.home-card:has(#home-card-detail .booking-dialog) .booking-home-review{display:none}
+.home-card:has(#home-card-detail .booking-dialog) #home-card-body{min-height:0;padding-top:0}
+.home-card:has(#home-card-detail .booking-dialog) #home-card-detail{margin-top:0;border-top:0;padding-top:0}
+.home-bottom .empty>p:empty{display:none}
 .home-card #home-card-body{min-height:100px}
 .home-card .page-heading,.home-card .booking-breadcrumb{display:none}
 .home-card .surface{box-shadow:none}
@@ -95,3 +102,48 @@
 #home-card #home-card-detail .detail-meta{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 24px}#home-card #home-card-detail .detail-meta dt{font-size:12px}#home-card #home-card-detail .detail-meta dd{font-size:14px}
 #home-card #home-card-detail .dialog-heading h2{font-size:17px}#home-card #home-card-detail .dialog-actions{border-top:1px solid var(--ds-border);justify-content:flex-end}
 @media(max-width:540px){#home-card{padding:20px 16px;font-size:14px}#home-card .home-card-heading{gap:12px}#home-card-title{font-size:18px}#home-card .home-card-actions{gap:14px}#home-card .home-card-actions .text-link{font-size:12px}#home-card .input{font-size:14px}#home-card .field-grid,#home-card .adm-fields{gap:16px}#home-card .form-buttons,#home-card .adm-choice-actions,#home-card .assessment-footer{flex-wrap:wrap}#home-card .form-buttons .btn.primary,#home-card .adm-choice-actions .btn.primary,#home-card .assessment-footer .btn.primary,#home-card .learn-submit-actions .btn.primary{width:100%;justify-content:center}#home-card #home-card-detail .detail-meta{grid-template-columns:1fr}}
+#home-card .home-card-advice:empty{display:none}
+#home-card .home-card-advice{margin:0 0 16px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+#home-card .home-assistant-reply{margin:0;font-size:14px;line-height:1.7;color:var(--ds-text-secondary)}
+#home-card .home-understanding-mode{font-size:11px;color:var(--ds-text-secondary);white-space:nowrap}
+#home-card .booking-home-recommendations{margin:16px 0 20px}
+#home-card .booking-home-recommendations>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#home-card .booking-recommendation{display:flex;flex-direction:column;gap:10px;min-width:0;padding:12px;border:1px solid var(--ds-border);border-radius:12px;background:var(--ds-surface);color:var(--ds-text);text-align:left;font:inherit;cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease}
+#home-card .booking-recommendation>span{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ds-text-secondary)}
+#home-card .booking-recommendation:not(:disabled):hover{background:var(--ds-brand-soft);border-color:var(--ds-brand-primary)}
+@media(max-width:540px){#home-card .booking-home-recommendations>div{grid-template-columns:1fr}}
+#home-card:has(#home-card-detail .booking-dialog) .booking-goal-resume{display:none}
+#home-card .booking-goal-options,#home-card .booking-goal-alternatives{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#home-card .booking-goal-alternatives{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:20px}
+#home-card .booking-goal-option{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left;border:1px solid var(--ds-border);border-radius:10px;padding:12px;background:var(--ds-surface);color:var(--ds-text);font:inherit;cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease}
+#home-card .booking-goal-option strong{font-size:14px;font-weight:550}#home-card .booking-goal-option>span,#home-card .booking-goal-option small{font-size:12px;color:var(--ds-text-secondary)}
+#home-card .booking-goal-option:not(:disabled):hover{background:var(--ds-brand-soft);border-color:var(--ds-brand-primary)}
+#home-card .booking-goal-picker{margin-top:16px;padding-top:16px;border-top:1px solid var(--ds-border)}#home-card .booking-goal-picker h3{font-size:15px}
+#home-card .booking-goal-picker .booking-goal-options{max-height:320px;overflow-y:auto;padding:2px}
+#home-card .booking-goal-reason{font-size:12px;color:var(--ds-brand-primary);margin:0 0 16px}
+#home-card .booking-goal-state>p{line-height:1.7}#home-card .booking-goal-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+#home-card .booking-dialog:has(.booking-goal-reason) .detail-meta .btn{display:inline-flex;min-height:28px;margin:6px 0 0;padding:3px 8px;font-size:12px;color:var(--ds-brand-primary);border:0;background:transparent}
+#home-card .booking-dialog:has(.booking-goal-reason) .detail-meta .btn:hover{background:var(--ds-brand-soft)}
+@media(max-width:540px){#home-card .booking-goal-options,#home-card .booking-goal-alternatives{grid-template-columns:repeat(2,minmax(0,1fr))}#home-card .booking-goal-option{padding:10px}}
+.intent-area .home-conversation,.intent-area #home-conversation-facts .home-journey{padding:20px 24px;margin-top:16px}
+.intent-area .home-conversation header,.intent-area .home-journey header{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap}
+.intent-area .home-conversation h2,.intent-area .home-journey :is(h2,h3){font-size:17px;margin:0}
+.intent-area .home-conversation ol,.intent-area .home-conversation-sources,.intent-area .home-journey ul{list-style:none;padding:0;margin:0}
+.intent-area .home-conversation-turn{padding:10px 0;display:grid;grid-template-columns:64px minmax(0,1fr);column-gap:12px}
+.intent-area .home-conversation-turn+.home-conversation-turn,.intent-area .home-journey-rows li+li{border-top:1px solid var(--ds-border)}
+.intent-area .home-conversation-turn>strong{font-size:12px;color:var(--ds-text-secondary);font-weight:550;align-self:start}
+.intent-area .home-conversation-message{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.intent-area .home-conversation-sources{grid-column:2;display:flex;flex-wrap:wrap;gap:0 12px}
+.intent-area .home-conversation-sources a,.intent-area .home-conversation .text-link,.intent-area .home-journey .text-link{min-height:44px;display:inline-flex;align-items:center}
+.intent-area .home-conversation-sources a{font-size:12px;overflow-wrap:anywhere}
+.intent-area .home-conversation-suggestions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.intent-area .home-conversation-suggestions button{min-height:44px;white-space:normal;overflow-wrap:anywhere}
+.intent-area :is(.home-conversation,.home-journey) :is(a,button):focus-visible{outline:2px solid var(--ds-brand-primary);outline-offset:3px}
+.intent-area .home-journey-rows li{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;padding:10px 0;flex-wrap:wrap}
+.intent-area .home-journey-item{min-width:0;overflow-wrap:anywhere}
+.intent-area .home-journey-item strong,.intent-area .home-journey-item small{display:block}
+.intent-area .home-journey-range,.intent-area .home-journey-item small,.intent-area .home-journey-note{color:var(--ds-text-secondary);font-size:13px}
+.intent-area .home-journey-note{margin:8px 0}
+.intent-area .home-journey-gaps{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px}
+#home-card-related:not(:empty){padding:12px 0;border-block:1px solid var(--ds-border);margin-bottom:12px}
+@media(max-width:540px){.intent-area .home-conversation,.intent-area #home-conversation-facts .home-journey{padding:14px 16px}.intent-area .home-conversation-turn{grid-template-columns:1fr;gap:2px}.intent-area .home-conversation-sources{grid-column:1}}

@@ -55,7 +55,7 @@ class ReplayJSONProvider:
 
     @staticmethod
     def home_raw(prompt, text):
-        correction = re.search(r'当前未提交卡的类别是(learning|booking|repair|material|progress)', prompt)
+        correction = re.search(r'"active_intent":"(learning|booking|repair|material|progress)"', prompt)
         if correction and re.search(r'^(?:改成|改为|改到|换成|要英文|要中文)', text):
             fields = {'language': '英文' if '英文' in text else '中文'} if re.search(r'英文|中文', text) else {}
             return semantic_raw(correction[1], fields, action='correct',
@@ -119,7 +119,7 @@ class ReplayJSONProvider:
     async def complete(self, prompt, text):
         self.calls += 1
         raw = self.home_raw(prompt, text)
-        if 'plans和status' not in prompt:
+        if '受控只读context=' not in prompt:
             plan = raw['plans'][0] if raw['plans'] else {'fields': {}, 'uncertain_fields': []}
             fields = plan['fields']
             raw = {'service': fields.get('service'), 'purpose': fields.get('purpose'),
@@ -207,6 +207,7 @@ def make_home_app(path, *, clock=None, controls=None):
                      booking_clock=clock, learning_clock=clock)
     # Fixture-only seed linkage to actual imported classes, never editing real DBs.
     with sqlite3.connect(path) as db:
+        db.execute("UPDATE resources SET verified=1,location='合成已核对地点',version=version+1 WHERE id IN ('badminton-1','discussion-1') AND verified=0")
         for name, class_id in [('hf-fault', 'DEMO-2026-CS-1'), ('hf-other', 'DEMO-2026-TE')]:
             db.execute('UPDATE account_profiles SET class_id=? WHERE class_id IS NULL AND account_id=(SELECT id FROM auth_accounts WHERE username=?)', (class_id, name))
         db.execute("UPDATE account_profiles SET phone='13800138000',dorm='南4-203' WHERE version=1 AND phone IS NULL AND dorm IS NULL AND account_id=(SELECT id FROM auth_accounts WHERE username='hf-fault')")
@@ -256,7 +257,7 @@ def test_six_home_plans_read_actual_own_data_without_business_writes(real_home):
     assert assignment['fields']['assignment_id'] == 'home-demo-programming-01'
     assert assignment['fields']['answer'] == '依次比较相邻数字并交换'
     assert assignment['query_result']['description'].startswith('合成演示作业')
-    booking = parse(client, '明天下午三点预约讨论室')['plans'][0]
+    booking = parse(client, '明天下午三点预约讨论室 LEGACY-D1')['plans'][0]
     assert booking['fields']['resource_id'] == 'discussion-1'
     assert booking['fields']['start_at'] == '2026-10-12T07:00:00Z'
     repair = parse(client, '寝室空调不制冷')['plans'][0]
@@ -385,7 +386,7 @@ def test_unknown_home_assignment_original_key_replays_after_deadline(tmp_path):
 def test_local_booking_correction_keeps_real_slot_and_query_validation(real_home):
     path, client, _, _ = real_home
     log_in(client)
-    first = parse(client, '明天下午三点预约讨论室')['plans'][0]
+    first = parse(client, '明天下午三点预约讨论室 LEGACY-D1')['plans'][0]
     corrected = parse(client, '改成四点', version=2, context={
         'intent': 'booking', 'action': 'create',
         'fields': {key: first['fields'][key] for key in ('resource_id', 'date', 'start_at', 'day_part')},

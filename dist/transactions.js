@@ -1,25 +1,27 @@
+import {t,copy,copyAttrs,copyBinding,dateCopy,formatDate,translateError,entityCopy,entityName} from './i18n.js';
+import {copyId as studentCopyId} from './locales/student.js';
 import {pilotRequest} from './repair-api.js';
-import {escapeHTML as esc, icon, emptyState, refreshButton} from './components.js';
+import {escapeHTML as esc, icon, emptyState as baseEmptyState, refreshButton as baseRefreshButton} from './components.js';
 import {weekdaySignature} from './weekday.js';
-import {bookingResourceKind} from './booking.js';
+import {bookingResourceKind,bookingResourceLabel,bookingResourceLocation} from './booking.js';
 
-const domains={booking:'我的预约',repair:'我的报修',material:'我的材料',learning:'学习记录'};
+const domains={booking:t("student.transactions.my_bookings"),repair:t("student.transactions.my_repairs"),material:t("student.transactions.my_documents"),learning:t("student.transactions.learning_history")};
 const endpoints={booking:'/api/bookings',repair:'/api/repairs',material:'/api/administration/applications',assignment:'/api/learning/assignments',assessment:'/api/assessments'};
 const filters={
-  booking:[['all','全部'],['future','未来预约'],['history','历史与取消']],
-  repair:[['all','全部'],['pending','待受理'],['working','维修中'],['done','已完成']],
-  material:[['all','全部'],['review','待审核'],['returned','需补充'],['approved','已批准']],
-  learning:[['all','全部'],['assignment','作业提交'],['assessment','测验记录'],['unpublished','评阅中'],['published','已公布成绩']]
+  booking:[['all',t("student.administration.all")],['future',t("student.transactions.upcoming_bookings")],['history',t("student.transactions.history_and_cancellations")]],
+  repair:[['all',t("student.administration.all")],['pending',t("student.repair_pilot.pending")],['working',t("student.repair_pilot.in_repair")],['done',t("student.repair_pilot.completed")]],
+  material:[['all',t("student.administration.all")],['review',t("student.administration.awaiting_review")],['returned',t("student.transactions.needs_information")],['approved',t("student.administration.approved")]],
+  learning:[['all',t("student.administration.all")],['assignment',t("student.transactions.assignment_submissions")],['assessment',t("student.transactions.assessment_records")],['unpublished',t("student.transactions.under_review")],['published',t("student.transactions.published_results")]]
 };
-const labels={confirmed:'已预约',cancelled:'已取消',pending:'待受理',working:'维修中',done:'已完成',review:'待审核',returned:'已退回',approved:'已批准',submitted:'已提交',active:'答题中',expired:'超时未提交',grading:'待评阅',reviewed:'待公布',published:'成绩已公布'};
+const labels={confirmed:t("student.transactions.confirmed"),cancelled:t("student.transactions.cancelled"),pending:t("student.repair_pilot.pending"),working:t("student.repair_pilot.in_repair"),done:t("student.repair_pilot.completed"),review:t("student.administration.awaiting_review"),returned:t("student.administration.returned"),approved:t("student.administration.approved"),submitted:t("student.transactions.submitted"),active:t("student.transactions.in_progress"),expired:t("student.transactions.expired_not_submitted"),grading:t("student.transactions.awaiting_review"),reviewed:t("student.transactions.awaiting_release"),published:t("student.transactions.result_published")};
 const dateFormatter=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',weekday:'short'});
 const timeFormatter=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const validDate=value=>value&&Number.isFinite(Date.parse(value));
-const day=value=>validDate(value)?dateFormatter.format(new Date(value)):'日期待核对';
-const clock=value=>validDate(value)?timeFormatter.format(new Date(value)):'--:--';
-const moment=value=>validDate(value)?`${day(value)} ${clock(value)}`:'时间待核对';
-const badge=(value,text=labels[value]||'状态待核对')=>`<span class="badge ${['returned','pending','expired'].includes(value)?'amber':['review','working','grading'].includes(value)?'blue':['done','approved','published','submitted'].includes(value)?'green':''}">${esc(text)}</span>`;
-const detailButton=(kind,id,label='查看详情')=>`<button type="button" class="text-link" data-action="transactions-record" data-kind="${kind}" data-id="${esc(id)}">${esc(label)} ${icon('chevron')}</button>`;
+const day=value=>validDate(value)?formatDate(value,"shortdate"):t("student.transactions.check_the_date");
+const clock=value=>validDate(value)?formatDate(value,"time"):'--:--';
+const moment=value=>validDate(value)?`${day(value)} ${clock(value)}`:t("student.transactions.check_the_time");
+const badge=(value,text=labels[value]||t("student.transactions.check_status"))=>`<span class="badge ${['returned','pending','expired'].includes(value)?'amber':['review','working','grading'].includes(value)?'blue':['done','approved','published','submitted'].includes(value)?'green':''}">${systemHTML(text)}</span>`;
+const detailButton=(kind,id,label=t("student.transactions.view_details"))=>`<button type="button" class="text-link" data-action="transactions-record" data-kind="${kind}" data-id="${esc(id)}">${systemHTML(label)} ${icon('chevron')}</button>`;
 const freshSource=()=>({rows:[],loaded:false,loading:false,error:'',version:0});
 
 // This read model is shared by the full transaction page and the compact home
@@ -42,7 +44,7 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
     state=Object.fromEntries(Object.keys(domains).map(key=>[key,{search:'',filter:'all'}]));
     // Clear an old mounted account immediately; the route owner may mount the
     // next page later, after a session read has finished.
-    for(const host of hosts())host.innerHTML=authorized()?bodyHTML(host.classList.contains('transactions-home')):'<p>请使用学生账户查看本人的事务。</p>';
+    for(const host of hosts())host.innerHTML=authorized()?bodyHTML(host.classList.contains('transactions-home')):`<p>${copy("student.transactions.use_a_student_account_to_view_your_activities")}</p>`;
     update();changed();
   }
   const examAttempt=row=>row.attempt||null;
@@ -59,53 +61,53 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
       if(kind==='booking'){
         const future=row.status==='confirmed'&&Date.parse(row.start_at)>now();
         if(filter==='future'&&!future||filter==='history'&&future)return false;
-        words=[row.resource_name,day(row.start_at),clock(row.start_at),row.status,labels[row.status]];
+        words=[row.resource_name,row.resource_name_en,row.resource_code,row.resource_location,day(row.start_at),clock(row.start_at),row.status,labels[row.status],studentCopyId(labels[row.status])?t(studentCopyId(labels[row.status])):''];
       }else if(kind==='repair'){
         if(filter!=='all'&&filter!==row.status)return false;
-        words=[row.device,row.location,row.description,labels[row.status]];
+        words=[row.device,row.location,row.description,labels[row.status],studentCopyId(labels[row.status])?t(studentCopyId(labels[row.status])):''];
       }else if(kind==='material'){
         if(filter!=='all'&&filter!==row.status)return false;
         words=[row.material,row.language,row.purpose,labels[row.status],...((row.history||[]).map(h=>h.note))];
       }else{
         const status=row.kind==='assignment'?'submitted':examStatus(row);
         if(['assignment','assessment'].includes(filter)&&filter!==row.kind||filter==='published'&&status!=='published'||filter==='unpublished'&&(row.kind!=='assessment'||status!=='submitted'))return false;
-        words=[row.title,row.course_name,row.kind==='assignment'?'作业':'测验',labels[status]];
+        words=[row.title,row.course_name,row.kind==='assignment'?t("student.transactions.assignments"):t("student.transactions.quizzes"),labels[status]];
       }
       return !query||words.some(value=>String(value||'').toLocaleLowerCase().includes(query));
     });
   }
-  function bookingRows(rows){return rows.map(row=>`<article class="transaction-booking"><div class="transaction-booking-date">${weekdaySignature(row.start_at)}<strong>${esc(clock(row.start_at))}</strong><small>至 ${esc(clock(row.end_at))}</small></div><div class="transaction-booking-place"><h3><span class="transaction-booking-icon" data-resource-kind="${esc(bookingResourceKind(row))}" aria-hidden="true">${icon(bookingResourceKind(row)||'info')}</span>${esc(row.resource_name)}</h3>${badge(row.status)}</div><div class="transaction-booking-actions">${detailButton('booking',row.id,row.status==='confirmed'&&Date.parse(row.start_at)>now()?'查看或取消':'查看预约')}</div></article>`).join('');}
+  function bookingRows(rows){return rows.map(row=>`<article class="transaction-booking"><div class="transaction-booking-date">${weekdaySignature(row.start_at)}<strong>${esc(clock(row.start_at))}</strong><small>${copy("student.transactions.to")} ${esc(clock(row.end_at))}</small></div><div class="transaction-booking-place"><h3><span class="transaction-booking-icon" data-resource-kind="${esc(bookingResourceKind(row))}" aria-hidden="true">${icon(bookingResourceKind(row)||'info')}</span>${bookingResourceLabel(row)}</h3>${bookingResourceLocation(row)}${badge(row.status)}</div><div class="transaction-booking-actions">${detailButton('booking',row.id,row.status==='confirmed'&&Date.parse(row.start_at)>now()?t("student.transactions.view_or_cancel"):t("student.transactions.view_booking"))}</div></article>`).join('');}
   function repairRows(rows){return rows.map(row=>{
     const latest=(row.history||[]).at(-1);
-    return `<article class="transaction-repair"><div class="transaction-repair-heading"><div><p class="transaction-location">${icon('tool')} ${esc(row.location)}</p><h3>${esc(row.device)}</h3></div>${badge(row.status)}</div><p class="transaction-fault">${esc(row.description)}</p><div class="transaction-repair-progress"><span>${esc(moment(latest?.occurred_at||row.updated_at))} · ${esc(labels[row.status]||row.status)}</span>${latest?.note?`<p>${esc(latest.note)}</p>`:''}</div><div class="transaction-repair-actions">${detailButton('repair',row.id,'查看处理进度')}</div></article>`;
+    return `<article class="transaction-repair"><div class="transaction-repair-heading"><div><p class="transaction-location">${icon('tool')} ${rawHTML(row.location)}</p><h3>${systemHTML(row.device)}</h3></div>${badge(row.status)}</div><p class="transaction-fault">${rawHTML(row.description)}</p><div class="transaction-repair-progress"><span>${dateCopy(latest?.occurred_at||row.updated_at)} · ${systemHTML(labels[row.status]||row.status)}</span>${latest?.note?`<p>${latest.from_status===null&&latest.to_status==='pending'&&latest.note==='学生确认后提交演示报修'?copy('student.repair_pilot.history.confirmed'):rawHTML(latest.note)}</p>`:''}</div><div class="transaction-repair-actions">${detailButton('repair',row.id,t("student.transactions.view_progress"))}</div></article>`;
   }).join('');}
   function materialRows(rows){return rows.map(row=>{
     const returned=row.status==='returned'?(row.history||[]).filter(event=>event.to_status==='returned').at(-1):null;
-    return `<article class="transaction-material"><div class="transaction-material-heading"><div><h3>${esc(row.material)}</h3><p>${esc(row.language)} · ${esc(row.purpose)}</p></div>${badge(row.status)}</div>${row.status==='returned'?`<div class="transaction-return-reason"><strong>需要补充</strong><p>${esc(returned?.note||'请打开详情核对退回说明。')}</p></div>`:`<p class="transaction-material-time">最近审核更新 ${esc(moment(row.updated_at))}</p>`}<div class="transaction-material-actions">${detailButton('material',row.id,row.status==='returned'?'查看并补充资料':'查看审核详情')}</div></article>`;
+    return `<article class="transaction-material"><div class="transaction-material-heading"><div><h3>${systemHTML(row.material)}</h3><p>${systemHTML(row.language)} · ${rawHTML(row.purpose)}</p></div>${badge(row.status)}</div>${row.status==='returned'?`<div class="transaction-return-reason"><strong>${copy("student.transactions.needs_information_bd1147")}</strong><p>${esc(returned?.note||t("student.transactions.open_the_details_to_check_why_it_was_returned"))}</p></div>`:`<p class="transaction-material-time">${copy("student.transactions.last_review_update")} ${dateCopy(row.updated_at)}</p>`}<div class="transaction-material-actions">${detailButton('material',row.id,row.status==='returned'?t("student.transactions.view_and_supplement"):t("student.transactions.view_review_details"))}</div></article>`;
   }).join('');}
   function learningRows(rows){return rows.map(row=>{
-    if(row.kind==='assignment')return `<article class="transaction-assignment"><div class="transaction-learning-type">${icon('file')} 作业提交</div><div><h3>${esc(row.title)}</h3><p>${esc(row.course_name)}</p><p class="transaction-learning-meta">提交于 ${esc(moment(row.submission?.submitted_at))}</p></div><div class="transaction-learning-actions">${badge('submitted')}${detailButton('assignment',row.id,'查看本人提交')}</div></article>`;
+    if(row.kind==='assignment')return `<article class="transaction-assignment"><div class="transaction-learning-type">${icon('file')} ${copy("student.transactions.assignment_submissions")}</div><div><h3>${entityCopy(row.display_id||row.id,"title",row.title)}</h3><p>${rawHTML(row.course_name)}</p><p class="transaction-learning-meta">${copy("student.transactions.submitted_at")} ${dateCopy(row.submission?.submitted_at)}</p></div><div class="transaction-learning-actions">${badge('submitted')}${detailButton('assignment',row.id,t("student.transactions.view_my_submission"))}</div></article>`;
     const attempt=examAttempt(row),status=examStatus(row),published=status==='published';
-    const resultText=status==='active'?'尚未最终提交':status==='expired'?'保留最后已保存草稿':'未公布最终成绩';
-    return `<article class="transaction-assessment"><div class="transaction-learning-type">${icon('book')} 课堂测验</div><div class="transaction-assessment-copy"><h3>${esc(row.title)}</h3><p>${esc(row.course_name)}</p><p class="transaction-learning-meta">${attempt?.submitted_at?'提交于 '+esc(moment(attempt.submitted_at)):'有效截止 '+esc(moment(attempt?.effective_deadline))}</p></div><div class="transaction-assessment-result">${badge(status,status==='submitted'?'已提交 · 待评阅':labels[status]||'待评阅')}${published&&Number.isFinite(attempt?.result?.total_score)?`<strong>${esc(attempt.result.total_score)} / ${esc(attempt.result.max_score)} 分</strong>`:published?'<span>查看已公布结果</span>':`<span>${resultText}</span>`}${detailButton('assessment',row.id,status==='active'?'继续本人测验':'查看测验记录')}</div></article>`;
+    const resultText=status==='active'?t("student.transactions.not_finally_submitted"):status==='expired'?t("student.transactions.last_saved_draft_retained"):t("student.transactions.final_grade_not_published");
+    return `<article class="transaction-assessment"><div class="transaction-learning-type">${icon('book')} ${copy("student.transactions.classroom_quizzes")}</div><div class="transaction-assessment-copy"><h3>${entityCopy(row.display_id||row.id,"title",row.title)}</h3><p>${rawHTML(row.course_name)}</p><p class="transaction-learning-meta">${attempt?.submitted_at?copy("student.transactions.submitted_at")+" "+dateCopy(attempt.submitted_at):copy("student.transactions.effective_deadline")+" "+dateCopy(attempt?.effective_deadline)}</p></div><div class="transaction-assessment-result">${badge(status,status==='submitted'?t("student.transactions.submitted_awaiting_review"):labels[status]||t("student.transactions.awaiting_review"))}${published&&Number.isFinite(attempt?.result?.total_score)?`<strong>${esc(attempt.result.total_score)} / ${esc(attempt.result.max_score)} ${copy("student.transactions.points")}</strong>`:published?`<span>${copy("student.transactions.view_published_result")}</span>`:`<span>${systemHTML(resultText)}</span>`}${detailButton('assessment',row.id,status==='active'?t("student.transactions.continue_my_quiz"):t("student.transactions.view_quiz_history"))}</div></article>`;
   }).join('');}
   const rowRenderers={booking:bookingRows,repair:repairRows,material:materialRows,learning:learningRows};
   function notice(kind){
     const keys=sourceKeys(kind),errors=keys.filter(key=>sources[key].error),pending=keys.some(key=>sources[key].loading||!sources[key].loaded&&!sources[key].error);
-    return errors.map(key=>`<p class="transaction-read-error" role="status">${esc(key==='assessment'?'测验记录':key==='assignment'?'作业提交':domains[kind])}${sources[key].loaded?'暂时无法更新，保留上次记录，可能不是最新。':'暂时无法读取。'} <button type="button" class="text-link" data-action="transactions-refresh" data-source="${key}">重试读取</button></p>`).join('')+(pending?`<p class="transaction-read-status" role="status">${keys.some(key=>sources[key].loaded)?'正在核对最新记录…':'正在读取'+domains[kind]+'…'}</p>`:'');
+    return errors.map(key=>`<p class="transaction-read-error" role="status">${esc(key==='assessment'?t("student.transactions.assessment_records"):key==='assignment'?t("student.transactions.assignment_submissions"):domains[kind])}${systemHTML(sources[key].loaded?t("student.transactions.updates_are_unavailable_previous_records_remain_visible_and_may_be_out_of_date"):t("student.transactions.reading_is_currently_unavailable"))} <button type="button" class="text-link" data-action="transactions-refresh" data-source="${key}">${copy("student.profile.retry_loading")}</button></p>`).join('')+(pending?`<p class="transaction-read-status" role="status">${systemHTML(keys.some(key=>sources[key].loaded)?t("student.transactions.checking_the_latest_records"):t("student.transactions.loading_domain"))}</p>`:'');
   }
   function listHTML(kind,compact=false){
     const rows=visibleRows(kind,compact),keys=sourceKeys(kind);
     if(rows.length)return rowRenderers[kind](compact?rows.slice(0,3):rows);
     if(keys.some(key=>sources[key].loading||!sources[key].loaded||sources[key].error))return '';
     const filtered=state[kind].search||state[kind].filter!=='all'||compact&&homeIds;
-    const texts={booking:['还没有预约记录','从校园服务选择场地和时段。'],repair:['还没有报修记录','在首页描述寝室故障，核对后提交。'],material:['还没有材料申请','从校园服务了解可以申请的材料。'],learning:['还没有学习记录','已提交的作业和已开考的测验会保留在这里。']};
-    return emptyState(kind==='learning'?'book':'inbox',filtered?'没有符合条件的记录':texts[kind][0],filtered?'调整本分类的搜索或筛选条件。':texts[kind][1]);
+    const texts={booking:[t("student.transactions.no_bookings_yet"),t("student.transactions.choose_a_space_and_time_in_campus_services")],repair:[t("student.transactions.no_repair_requests_yet"),t("student.transactions.describe_your_dormitory_fault_on_the_homepage_then_confirm_and_submit")],material:[t("student.administration.no_document_applications_yet"),t("student.transactions.find_available_documents_in_campus_services")],learning:[t("student.transactions.no_learning_records_yet"),t("student.transactions.submitted_assignments_and_started_assessments_appear_here")]};
+    return emptyState(kind==='learning'?'book':'inbox',filtered?t("student.transactions.no_matching_records"):texts[kind][0],filtered?t("student.transactions.adjust_the_search_or_filter_for_this_category"):texts[kind][1]);
   }
   function panelHTML(kind,compact=false){
     const chosen=(compact?homeCategory:category)==='all'||(compact?homeCategory:category)===kind;
-    const controls=compact?'':`<div class="transaction-controls"><label class="transaction-search">搜索${domains[kind]}<input class="input" type="search" maxlength="100" data-transactions-search="${kind}" value="${esc(state[kind].search)}" placeholder="${kind==='booking'?'场地或时段':kind==='repair'?'地点或故障':kind==='material'?'材料或用途':'课程或标题'}"></label><label>筛选<select class="input" data-transactions-filter="${kind}">${filters[kind].map(([value,text])=>`<option value="${value}" ${value===state[kind].filter?'selected':''}>${text}</option>`).join('')}</select></label></div>`;
-    return `<section class="transaction-section transaction-${kind}${compact?'':' surface'}" data-transaction-domain="${kind}" ${chosen?'':'hidden'} aria-labelledby="transactions-${compact?'home':'page'}-${kind}"><div class="transaction-section-head"><h2 id="transactions-${compact?'home':'page'}-${kind}">${domains[kind]}</h2>${compact?'':`${refreshButton('核对最新','transactions-refresh',`data-domain="${kind}"`)}`}</div>${controls}<div data-transaction-notice="${kind}">${notice(kind)}</div><p class="transaction-deferred" data-transaction-deferred="${kind}" role="status" hidden>已有更新，离开当前操作后显示。</p><div class="transaction-list" data-transaction-list="${kind}">${listHTML(kind,compact)}</div></section>`;
+    const controls=compact?'':`<div class="transaction-controls"><label class="transaction-search">${copy("student.transactions.search_"+kind)}<input class="input" type="search" maxlength="100" data-transactions-search="${kind}" value="${esc(state[kind].search)}" ${copyAttrs("placeholder",kind==='booking'?"student.transactions.venue_or_slot":kind==='repair'?"student.transactions.location_or_fault":kind==='material'?"student.transactions.document_or_purpose":"student.transactions.course_or_title")}></label><label>${copy("student.transactions.filter")}<select class="input" data-transactions-filter="${kind}">${filters[kind].map(([value,text])=>`<option value="${value}" ${value===state[kind].filter?'selected':''} ${copyBinding(studentCopyId(text))}>${esc(t(studentCopyId(text)))}</option>`).join('')}</select></label></div>`;
+    return `<section class="transaction-section transaction-${kind}${compact?'':' surface'}" data-transaction-domain="${kind}" ${chosen?'':'hidden'} aria-labelledby="transactions-${compact?'home':'page'}-${kind}"><div class="transaction-section-head"><h2 id="transactions-${compact?'home':'page'}-${kind}">${systemHTML(domains[kind])}</h2>${compact?'':`${refreshButton(t("student.transactions.refresh_details"),'transactions-refresh',`data-domain="${kind}"`)}`}</div>${controls}<div data-transaction-notice="${kind}">${notice(kind)}</div><p class="transaction-deferred" data-transaction-deferred="${kind}" role="status" hidden>${copy("student.transactions.updates_are_available_and_will_appear_after_the_current_operation")}</p><div class="transaction-list" data-transaction-list="${kind}">${listHTML(kind,compact)}</div></section>`;
   }
   function overviewHTML(){
     const returned=sources.material.rows.filter(row=>row.status==='returned').length;
@@ -113,11 +115,11 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
     const attempts=sources.assessment.rows.filter(row=>examStatus(row)==='active').length;
     const ready=sources.material.loaded&&sources.booking.loaded&&sources.assessment.loaded;
     const partialError=['material','booking','assessment'].some(key=>sources[key].error);
-    return `<div class="transaction-attention" aria-label="待处理事务"><h2>待处理事务</h2>${partialError?'<p>部分记录无法核对，仍可查看已加载的分类。</p>':!ready?'<p>正在核对本人记录，已有记录可继续查看。</p>':!returned&&!active&&!attempts?'<p>目前没有需要你处理的事务。</p>':''}<div class="transaction-attention-items">${returned?`<button type="button" data-action="transactions-attention" data-domain="material">${icon('file')} <span>${returned} 笔材料需要补充</span></button>`:''}${attempts?`<button type="button" data-action="transactions-attention" data-domain="learning">${icon('book')} <span>${attempts} 场测验正在答题</span></button>`:''}${active?`<button type="button" data-action="transactions-attention" data-domain="booking">${icon('users')} <span>${active} 笔即将使用的预约</span></button>`:''}</div></div>`;
+    return `<div class="transaction-attention" ${copyAttrs("aria-label","student.transactions.pending_activities")}><h2>${copy("student.transactions.pending_activities")}</h2>${partialError?`<p>${copy("student.transactions.some_records_could_not_be_verified_loaded_categories_remain_available")}</p>`:!ready?`<p>${copy("student.transactions.verifying_your_records_existing_records_remain_available")}</p>`:!returned&&!active&&!attempts?`<p>${copy("student.transactions.there_are_no_activities_for_you_to_handle")}</p>`:''}<div class="transaction-attention-items">${returned?`<button type="button" data-action="transactions-attention" data-domain="material">${icon('file')} <span>${copy("student.transactions.documents_need_information",{count:returned})}</span></button>`:''}${attempts?`<button type="button" data-action="transactions-attention" data-domain="learning">${icon('book')} <span>${copy("student.transactions.assessments_answering",{count:attempts})}</span></button>`:''}${active?`<button type="button" data-action="transactions-attention" data-domain="booking">${icon('users')} <span>${copy("student.transactions.bookings_upcoming",{count:active})}</span></button>`:''}</div></div>`;
   }
-  function tabsHTML(compact=false){return `<nav class="transaction-categories" aria-label="事务分类">${[['all','全部'],...Object.entries(domains)].map(([key,title])=>`<button type="button" data-action="transactions-category" data-category="${key}" aria-pressed="${key===(compact?homeCategory:category)}">${title}</button>`).join('')}</nav>`;}
-  function bodyHTML(compact=false){return authorized()?`${compact?'':`<div data-transactions-overview>${overviewHTML()}</div>`}${tabsHTML(compact)}${Object.keys(domains).map(kind=>panelHTML(kind,compact)).join('')}`:'<p>请使用学生账户查看本人的事务。</p>';}
-  function pageHTML(){return `<div class="transactions-shell transactions-page"><div class="page-heading"><div><h1>每一件事，都有进展。</h1><p>预约、报修、材料与学习记录，按各自的进度查看。</p></div></div>${bodyHTML()}</div>`;}
+  function tabsHTML(compact=false){return `<nav class="transaction-categories" ${copyAttrs("aria-label","student.transactions.activity_categories")}>${[['all',t("student.administration.all")],...Object.entries(domains)].map(([key,title])=>`<button type="button" data-action="transactions-category" data-category="${key}" aria-pressed="${key===(compact?homeCategory:category)}">${systemHTML(title)}</button>`).join('')}</nav>`;}
+  function bodyHTML(compact=false){return authorized()?`${compact?'':`<div data-transactions-overview>${overviewHTML()}</div>`}${tabsHTML(compact)}${Object.keys(domains).map(kind=>panelHTML(kind,compact)).join('')}`:`<p>${copy("student.transactions.use_a_student_account_to_view_your_activities")}</p>`;}
+  function pageHTML(){return `<div class="transactions-shell transactions-page"><div class="page-heading"><div><h1>${copy("student.transactions.see_how_every_activity_is_progressing")}</h1><p>${copy("student.transactions.track_bookings_repairs_documents_and_learning_records_by_their_own_progress")}</p></div></div>${bodyHTML()}</div>`;}
   function homeHTML(){return `<div class="transactions-shell transactions-home">${bodyHTML(true)}</div>`;}
   function update(){
     for(const host of hosts()){
@@ -153,7 +155,7 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
       source.loaded=true;
     }catch(error){
       if(owner!==epoch||ticket!==source.version)return;
-      source.error=error.message||'读取失败';
+      source.error=error.message||t("student.transactions.read_failed");
       if(error.status===401)onUnauthorized();
     }finally{if(owner===epoch&&ticket===source.version){source.loading=false;update();changed();}}
   }
@@ -191,7 +193,7 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
     else if(action==='transactions-record'){
       const {kind,id}=node.dataset;
       // Revalidate against this account's loaded records, not a DOM-supplied ID.
-      if(!sources[kind]?.rows.some(row=>row.id===id)){notify('这条记录已更新，请重新核对列表。',true);return;}
+      if(!sources[kind]?.rows.some(row=>row.id===id)){notify(t("student.transactions.this_record_changed_check_the_list_again"),true);return;}
       // Opening an original modal does not leave the transaction route. Keep
       // its read lifecycle alive; the route owner calls leave on real navigation.
       if(pageMounted)scroll=view?.scrollY||0;
@@ -204,3 +206,12 @@ export function createTransactionsUI({root=globalThis.document,request=pilotRequ
     get viewState(){return {category,homeCategory,scroll,domains:structuredClone(state)};},
     subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn);}};
 }
+
+const systemHTML=value=>{const id=studentCopyId(value);return id?copy(id):esc(value);};
+const systemAttr=(attribute,value)=>{const id=studentCopyId(value);return id?copyAttrs(attribute,id):`${attribute}="${esc(value)}"`;};
+const emptyState=(symbol,title,text)=>baseEmptyState(symbol,systemHTML(title),systemHTML(text));
+const refreshButton=(label,action,attrs='')=>baseRefreshButton('',action,`${systemAttr('aria-label',label)} ${systemAttr('title',label)} ${attrs}`).replace('aria-label="" title="" ','');
+
+const rawHTML=value=>`<span data-i18n-preserve>${esc(value)}</span>`;
+
+function setSystem(node,value){if(!node)return;node.textContent=String(value??"");node.innerHTML=systemHTML(value);}

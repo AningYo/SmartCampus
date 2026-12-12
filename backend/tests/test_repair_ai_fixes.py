@@ -127,7 +127,7 @@ def test_saved_endpoint_is_readonly_sources_truthful_and_rejections_do_not_call_
         data=response.json(); assert data['request_version']==8
         if case=='C05':
             assert data['location']=='3栋512' and data['missing_fields']==[]
-            assert data['field_sources']['location']=='server_extraction'
+            assert data['field_sources']['location']=='text'
         if case=='C13': assert data['field_sources']['description']=='server_extraction' and data['uncertain_fields']==['device']
         if case=='C15': assert data['field_sources']['device']=='online_ai'
         if case in ('C16','C17','C18','C21','C22'):

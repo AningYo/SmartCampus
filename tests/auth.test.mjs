@@ -20,7 +20,7 @@ test('login has labelled keyboard fields, role comes from server and no CDK choi
   const f=fixture(async(path)=>{if(path==='/api/auth/session')throw error(401);return {id:'staff-one',role:'staff',name:'工作人员'};});
   await f.ui.refresh();assert.match(f.ui.loginHTML(),/autocomplete="username"/);assert.match(f.ui.loginHTML(),/autocomplete="current-password"/);
   assert.doesNotMatch(f.ui.loginHTML(),/CDK|pilot-code|select|规则模拟/);
-  await f.submit();assert.equal(f.routes.at(-1),'staff-repair');assert.equal(f.identities.at(-1)[0].role,'staff');
+  await f.submit();assert.equal(f.routes.at(-1),'workspace');assert.equal(f.identities.at(-1)[0].role,'staff');
 });
 test('wrong password stays on login, retains username and exposes no server detail',async()=>{
   const f=fixture(async()=>{throw error(401);});await f.ui.refresh();await f.submit();
@@ -46,7 +46,7 @@ test('account switching waits for server logout, clears draft identity and requi
   release({ok:true});await first;
   assert.deepEqual(f.identities.at(-1),[null,true]);assert.equal(f.routes.at(-1),'login');assert.match(f.ui.loginHTML(),/value=""/);
   assert.match(f.notices.at(-1)[0],/请登录其他账号/);assert.equal(control.disabled,false);
-  f.form.data.username='staff';await f.submit();assert.equal(f.routes.at(-1),'staff-repair');assert.equal(f.identities.at(-1)[0].role,'staff');
+  f.form.data.username='staff';await f.submit();assert.equal(f.routes.at(-1),'workspace');assert.equal(f.identities.at(-1)[0].role,'staff');
 });
 test('failed account switching retains identity; business operation blocks switching',async()=>{
   const event={target:{closest:()=>({dataset:{action:'account-switch'},disabled:false})}};

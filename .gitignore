@@ -22,6 +22,8 @@ backend/.runtime/
 backend/uploads/
 backend/data/uploads/
 backend/config.local.yml
+ai.local.yml
+demo-credentials.json
 # Local copies of approved planning input and browser verification evidence.
 /output/planning/registration-academic-2026-10-11/
 /output/verification/REG-CLASS-PROFILE-01/
